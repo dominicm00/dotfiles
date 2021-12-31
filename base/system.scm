@@ -2,25 +2,10 @@
 
 (use-modules (gnu)
              (gnu system nss)
-             (gnu packages gnome)
-             (gnu packages xorg)
+
              (gnu packages linux)
              (nongnu packages linux)
-             (nongnu system linux-initrd)
-
-             ;; Packages
-             (gnu packages version-control)
-             (gnu packages vim)
-             (gnu packages file-systems)
-             (gnu packages disk)
-             (gnu packages ssh)
-             (gnu packages tls)
-             (gnu packages file)
-             (gnu packages ncurses)
-             (gnu packages package-management))
-
-(use-service-modules cups desktop networking xorg nix)
-(use-package-modules certs gnome)
+             (nongnu system linux-initrd))
 
 (define %colemak-layout (keyboard-layout "us" "colemak_dh"))
 
@@ -69,6 +54,24 @@
                   %base-file-systems))
 
    (name-service-switch %mdns-host-lookup-nss)))
+
+(use-modules (gnu packages version-control)
+             (gnu packages file)
+             (gnu packages tls)
+             (gnu packages ssh)
+             (gnu packages linux)
+             (gnu packages vim)
+             (gnu packages xorg)
+             (gnu packages disk)
+             (gnu packages ncurses)
+             (gnu packages file-systems)
+             (gnu packages gnome)
+             (gnu packages certs)
+             (gnu packages package-management)
+
+             (gnu services desktop)
+             (gnu services xorg)
+             (gnu services nix))
 
 (define-public %system-packages (cons*
                                  ;; Essentials
