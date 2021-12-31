@@ -50,7 +50,8 @@
 
    (simple-service 'dotfile-script-service
                    home-environment-variables-service-type
-                   `(("PATH" . "$PATH:$HOME/.dotfiles/bin")))))
+                   `(("PATH" . "$PATH:$HOME/.dotfiles/bin")
+                     ("GUILE_LOAD_PATH" . "$GUILE_LOAD_PATH:$HOME/.dotfiles")))))
 
 (define-public %shell-home-module
   (make-home-module %shell-packages %shell-services))

@@ -199,7 +199,8 @@
 
    (simple-service 'dotfile-script-service
                    home-environment-variables-service-type
-                   `(("PATH" . "$PATH:$HOME/.dotfiles/bin")))))
+                   `(("PATH" . "$PATH:$HOME/.dotfiles/bin")
+                     ("GUILE_LOAD_PATH" . "$GUILE_LOAD_PATH:$HOME/.dotfiles")))))
 
 (define-public %shell-home-module
   (make-home-module %shell-packages %shell-services))
@@ -841,4 +842,24 @@ nix-channel --update
 We also need to remove the existing IBus cache so that the Anthy input will be detected; see [[Japanese Input]].
 #+begin_src shell :tangle bin/init-user
 rm -rf ~/.cache/ibus
+#+end_src
+
+** Guix Weather
+~guix weather~ requires a plain package manifest to check packages, so we create a redundant manifest to make it easier to check substitute status for system/home packages.
+#+begin_src scheme :tangle base/weather-manifest.scm
+(use-modules (base system)
+             (base home))
+
+(packages->manifest (append %system-packages %home-packages))
+#+end_src
+
+Then our weather script just invokes ~guix weather~ on the above manifest.
+#+begin_src shell :noweb yes :shebang "#!/usr/bin/env bash" :tangle bin/weather
+<<script-utils>>
+
+script_init
+
+guix weather --manifest=base/weather-manifest.scm
+
+script_cleanup
 #+end_src
