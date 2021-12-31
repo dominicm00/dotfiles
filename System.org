@@ -859,7 +859,7 @@ Then our weather script just invokes ~guix weather~ on the above manifest.
 
 script_init
 
-guix weather --manifest=base/weather-manifest.scm
+guix weather --manifest=base/weather-manifest.scm --display-missing
 
 script_cleanup
 #+end_src

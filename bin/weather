@@ -19,6 +19,6 @@ function machine_script_init {
 
 script_init
 
-guix weather --manifest=base/weather-manifest.scm
+guix weather --manifest=base/weather-manifest.scm --display-missing
 
 script_cleanup
