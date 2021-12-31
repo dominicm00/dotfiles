@@ -71,7 +71,8 @@
 
              (gnu services desktop)
              (gnu services xorg)
-             (gnu services nix))
+             (gnu services nix)
+             (gnu services cups))
 
 (define-public %system-packages (cons*
                                  ;; Essentials
@@ -114,6 +115,9 @@
 
                                  ;; Nix daemon
                                  (service nix-service-type)
+
+                                 ;; CUPS printing
+                                 (service cups-service-type)
 
                                  ;; Xorg keyboard layout
                                  (set-xorg-configuration
