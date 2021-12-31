@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-guix system -L . reconfigure machines/${1}-system.scm
+guix system -L . reconfigure --max-jobs=4 machines/${1}-system.scm
 
 cat << EOF >> /boot/grub/grub.cfg
 menuentry "Windows" {

@@ -782,7 +782,7 @@ function machine_script_init {
 ** Reconfigure System
 We need to initialize the script with the current user to capture their environment, but then the system reconfiguration and bootloader entry all need to be done with the root user. To do this, we create a script intended to be run with sudo that is passed the necessary values from the overall script.
 #+begin_src shell :shebang "#!/usr/bin/env bash" :tangle bin/rs-sudo-subscript
-guix system -L . reconfigure machines/${1}-system.scm
+guix system -L . reconfigure --max-jobs=4 machines/${1}-system.scm
 
 cat << EOF >> /boot/grub/grub.cfg
 menuentry "Windows" {
@@ -814,7 +814,7 @@ script_cleanup
 #+begin_src shell :noweb yes :tangle bin/reconfigure-home
 machine_script_init
 
-guix home -L . reconfigure machines/${MACHINE}-home.scm
+guix home -L . reconfigure --max-jobs=4 machines/${MACHINE}-home.scm
 nix-env -iA <<nix-packages>>
 
 script_cleanup
