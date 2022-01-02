@@ -230,7 +230,10 @@
              (gnu packages haskell-xyz)
              (gnu packages haskell-apps)
              (gnu packages python-xyz)
-             (gnu packages aspell))
+             (gnu packages rust-apps)
+             (gnu packages aspell)
+             (gnu packages imagemagick)
+             (gnu packages mail))
 
 (define-public %emacs-packages (list
                                 emacs
@@ -239,10 +242,15 @@
                                 python-isort
                                 emacs-py-isort
                                 nixfmt
+                                fd
                                 ;; TODO: The rust analyzer package is broken as of 2021-12-25
                                 ;; rust-analyzer
                                 shellcheck
-                                ispell))
+                                ispell
+                                ;; Mu4e
+                                imagemagick
+                                isync
+                                mu))
 
 (define-public %emacs-services
   (list
@@ -252,7 +260,12 @@
                    home-files-service-type
                    `(("doom.d/init.el" ,(local-file "../doom-emacs/init.el"))
                      ("doom.d/config.el" ,(local-file "../doom-emacs/config.el"))
-                     ("doom.d/packages.el" ,(local-file "../doom-emacs/packages.el"))))))
+                     ("doom.d/packages.el" ,(local-file "../doom-emacs/packages.el"))
+                     ("mbsyncrc" ,(local-file "../doom-emacs/mbsyncrc"))))
+
+   (simple-service 'doom-bin-service
+                   home-environment-variables-service-type
+                   `(("PATH" . "$PATH:$HOME/.emacs.d/bin")))))
 
 (define-public %emacs-home-module
   (make-home-module %emacs-packages %emacs-services))
@@ -297,13 +310,13 @@
        ;;hydra
        ;;indent-guides     ; highlighted indent columns
        ligatures         ; ligatures and symbols to make your code pretty again
-       ;;minimap           ; show a map of the code on the side
+       minimap           ; show a map of the code on the side
        modeline          ; snazzy, Atom-inspired modeline, plus API
        ;;nav-flash         ; blink cursor line after big motions
        ;;neotree           ; a project drawer, like NERDTree for vim
        ophints           ; highlight the region an operation acts on
        (popup +defaults)   ; tame sudden yet inevitable temporary windows
-       tabs              ; a tab bar for Emacs
+       ;;tabs              ; a tab bar for Emacs
        treemacs          ; a project drawer, like neotree but cooler
        ;;unicode           ; extended unicode support for various languages
        vc-gutter         ; vcs diff in the fringe
@@ -424,7 +437,7 @@
        ;;scala             ; java, but good
        (scheme +guile)   ; a fully conniving family of lisps
        sh                ; she sells {ba,z,fi}sh shells on the C xor
-       ;;sml
+       sml
        ;;solidity          ; do you need a blockchain? No.
        ;;swift             ; who asked for emoji variables?
        ;;terra             ; Earth and Moon in alignment for performance.
@@ -433,7 +446,7 @@
        ;;zig               ; C, but simpler
 
        :email
-       ;;(mu4e +org +gmail)
+       (mu4e +org +gmail)
        ;;notmuch
        ;;(wanderlust +gmail)
 
@@ -441,7 +454,7 @@
        ;;calendar
        ;;emms
        ;;everywhere        ; *leave* Emacs!? You must be joking
-       ;;irc               ; how neckbeards socialize
+       irc               ; how neckbeards socialize
        ;;(rss +org)        ; emacs as an RSS reader
        ;;twitter           ; twitter client https://twitter.com/vnought
 
@@ -562,6 +575,12 @@
 ;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
 ;(unpin! t)
 #+end_src
+**** Mail Setup
+#+begin_src :tangle doom-emacs/mbsyncrc
+IMAPAccount personal-gmail
+Host imap.gmail.com
+User martinez.dominic147@gmail.com
+#+end_src
 *** Programming Languages
 **** Rust
 #+begin_src scheme
@@ -633,8 +652,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
    (simple-service 'nix-env-service
                    home-environment-variables-service-type
-                   `(("PATH" . "$PATH:$HOME/.nix-profile/bin")
-                     ("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.nix-profile/share")
+                   `(("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.nix-profile/share")
                      ("XDG_CONFIG_DIRS" . "$XDG_CONFIG_DIRS:$HOME/.nix-profile/etc/xdg")))))
 
 (define-public %nix-home-module
@@ -677,6 +695,7 @@ nixpkgs.discord nixpkgs.slack nixpkgs.zoom-us nixpkgs.pdfmixtool nixpkgs._1passw
   (make-home-module (list
                      font-hack
                      font-adobe-source-han-sans
+                     font-wqy-zenhei
                      gnome-icon-theme
                      adwaita-icon-theme)
                     '()))
@@ -686,18 +705,24 @@ nixpkgs.discord nixpkgs.slack nixpkgs.zoom-us nixpkgs.pdfmixtool nixpkgs._1passw
 IBus requires the cache to be removed and the following environment variables to be set for Anthy to work. See [[https://issues.guix.gnu.org/35610]].
 
 #+begin_src scheme
-(use-modules (gnu packages ibus))
+(use-modules (gnu packages fcitx5))
 
 (define %jpn-input-packages (list
-                             ibus
-                             ibus-anthy))
+                             fcitx5
+                             fcitx5-qt
+                             fcitx5-gtk
+                             fcitx5-configtool
+                             fcitx5-chinese-addons))
 
 (define %jpn-input-services
   (list
    (simple-service 'jpn-input-service
                    home-environment-variables-service-type
                    `(("GUIX_GTK2_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-2.0/2.10.0/immodules-gtk2.cache")
-                     ("GUIX_GTK3_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-3.0/3.0.0/immodules-gtk3.cache")))))
+                     ("GUIX_GTK3_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-3.0/3.0.0/immodules-gtk3.cache")
+                     ("GTK_IM_MODULE" . "fcitx")
+                     ("QT_IM_MODULE" . "fcitx")
+                     ("XMODIFIERS" . "@im=fcitx")))))
 
 (define-public %jpn-input-home-module
   (make-home-module %jpn-input-packages %jpn-input-services))
@@ -815,7 +840,10 @@ script_cleanup
 machine_script_init
 
 guix home -L . reconfigure --max-jobs=4 machines/${MACHINE}-home.scm
+nix-env -e '.*'
 nix-env -iA <<nix-packages>>
+doom sync
+doom doctor
 
 script_cleanup
 #+end_src

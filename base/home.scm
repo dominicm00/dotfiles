@@ -76,7 +76,10 @@
              (gnu packages haskell-xyz)
              (gnu packages haskell-apps)
              (gnu packages python-xyz)
-             (gnu packages aspell))
+             (gnu packages rust-apps)
+             (gnu packages aspell)
+             (gnu packages imagemagick)
+             (gnu packages mail))
 
 (define-public %emacs-packages (list
                                 emacs
@@ -85,10 +88,15 @@
                                 python-isort
                                 emacs-py-isort
                                 nixfmt
+                                fd
                                 ;; TODO: The rust analyzer package is broken as of 2021-12-25
                                 ;; rust-analyzer
                                 shellcheck
-                                ispell))
+                                ispell
+                                ;; Mu4e
+                                imagemagick
+                                isync
+                                mu))
 
 (define-public %emacs-services
   (list
@@ -98,7 +106,11 @@
                    home-files-service-type
                    `(("doom.d/init.el" ,(local-file "../doom-emacs/init.el"))
                      ("doom.d/config.el" ,(local-file "../doom-emacs/config.el"))
-                     ("doom.d/packages.el" ,(local-file "../doom-emacs/packages.el"))))))
+                     ("doom.d/packages.el" ,(local-file "../doom-emacs/packages.el"))))
+
+   (simple-service 'doom-bin-service
+                   home-environment-variables-service-type
+                   `(("PATH" . "$PATH:$HOME/.emacs.d/bin")))))
 
 (define-public %emacs-home-module
   (make-home-module %emacs-packages %emacs-services))
@@ -152,8 +164,7 @@
 
    (simple-service 'nix-env-service
                    home-environment-variables-service-type
-                   `(("PATH" . "$PATH:$HOME/.nix-profile/bin")
-                     ("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.nix-profile/share")
+                   `(("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.nix-profile/share")
                      ("XDG_CONFIG_DIRS" . "$XDG_CONFIG_DIRS:$HOME/.nix-profile/etc/xdg")))))
 
 (define-public %nix-home-module
@@ -187,22 +198,29 @@
   (make-home-module (list
                      font-hack
                      font-adobe-source-han-sans
+                     font-wqy-zenhei
                      gnome-icon-theme
                      adwaita-icon-theme)
                     '()))
 
-(use-modules (gnu packages ibus))
+(use-modules (gnu packages fcitx5))
 
 (define %jpn-input-packages (list
-                             ibus
-                             ibus-anthy))
+                             fcitx5
+                             fcitx5-qt
+                             fcitx5-gtk
+                             fcitx5-configtool
+                             fcitx5-chinese-addons))
 
 (define %jpn-input-services
   (list
    (simple-service 'jpn-input-service
                    home-environment-variables-service-type
                    `(("GUIX_GTK2_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-2.0/2.10.0/immodules-gtk2.cache")
-                     ("GUIX_GTK3_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-3.0/3.0.0/immodules-gtk3.cache")))))
+                     ("GUIX_GTK3_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-3.0/3.0.0/immodules-gtk3.cache")
+                     ("GTK_IM_MODULE" . "fcitx")
+                     ("QT_IM_MODULE" . "fcitx")
+                     ("XMODIFIERS" . "@im=fcitx")))))
 
 (define-public %jpn-input-home-module
   (make-home-module %jpn-input-packages %jpn-input-services))
