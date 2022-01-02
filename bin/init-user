@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-nix-channel --add https://nixos.org/channels/nixpkgs-unstable
-nix-channel --update
-
-rm -rf ~/.cache/ibus
