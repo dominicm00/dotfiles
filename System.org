@@ -68,7 +68,11 @@
 #+end_src
 *** System Packages & Services
 #+begin_src scheme
-(use-modules (gnu packages version-control)
+(use-modules (guix packages)
+             (guix utils)
+             (ice-9 match)
+
+             (gnu packages version-control)
              (gnu packages gnupg)
              (gnu packages file)
              (gnu packages tls)
@@ -130,9 +134,34 @@
 
                                  %base-packages))
 
+;; Remove SSH agent from Gnome keyring so we can use the GnuPG agent instead
+(define-public gnome-keyring-sans-ssh-agent
+  (package
+   (inherit gnome-keyring)
+   (name "gnome-keyring-sans-ssh-agent")
+   (arguments
+    (substitute-keyword-arguments
+     (package-arguments gnome-keyring)
+     ((#:configure-flags flags)
+      `(cons "--disable-ssh-agent" ,flags))))))
+
+(define-public gnome-sans-ssh-agent
+  (package
+   (inherit gnome)
+   (name "gnome-sans-ssh-agent")
+   (propagated-inputs
+    (map (match-lambda
+           ((name package)
+            (if (equal? name "gnome-keyring")
+                (list name gnome-keyring-sans-ssh-agent)
+                (list name package))))
+         (package-propagated-inputs gnome)))))
+
 (define-public %system-services (cons*
                                  ;; Activate Gnome desktop
-                                 (service gnome-desktop-service-type)
+                                 (service gnome-desktop-service-type
+                                          (gnome-desktop-configuration
+                                           (gnome gnome-sans-ssh-agent)))
 
                                  ;; Nix daemon
                                  (service nix-service-type)
@@ -202,9 +231,7 @@
                            "zshrc"
                            (string-append
                             ;; Source nix environment variables
-                            "source /run/current-system/profile/etc/profile.d/nix.sh\n"
-                            ;; Use GnuPG as SSH agent
-                            "export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)\n"))))))
+                            "source /run/current-system/profile/etc/profile.d/nix.sh\n"))))))
 
    (simple-service 'zsh-shell-service
                    home-environment-variables-service-type
@@ -236,7 +263,12 @@ To generate/manage PGP keys, we need to configure a pinentry tool. We also let G
                      ("gnupg/sshcontrol"
                       ,(plain-file
                         "sshcontrol"
-                        "8968F324DCDDA92D8F6EF7AF5B316757687B2A93\n"))))))
+                        "8968F324DCDDA92D8F6EF7AF5B316757687B2A93\n"))))
+
+   ;; Use GnuPG agent for SSH
+   (simple-service 'gpg-ssh-agent-service
+                   home-environment-variables-service-type
+                   `(("SSH_AUTH_SOCK" . "$(gpgconf --list-dirs agent-ssh-socket)")))))
 
 (define-public %security-home-module
   (make-home-module '() %security-services))
