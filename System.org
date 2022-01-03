@@ -69,6 +69,7 @@
 *** System Packages & Services
 #+begin_src scheme
 (use-modules (gnu packages version-control)
+             (gnu packages gnupg)
              (gnu packages file)
              (gnu packages tls)
              (gnu packages ssh)
@@ -118,7 +119,14 @@
                                  ;; User mounts
                                  gvfs
 
+                                 ;; Nix is used for packages unavailable in Guix
                                  nix
+
+                                 ;; Dotfile tools
+                                 git-crypt
+                                 gnupg
+                                 pinentry-gnome3
+                                 seahorse
 
                                  %base-packages))
 
@@ -205,6 +213,46 @@
 (define-public %shell-home-module
   (make-home-module %shell-packages %shell-services))
 #+end_src
+*** Security
+To generate/manage PGP keys, we need to configure a pinentry tool.
+#+begin_src scheme
+(define %security-services
+  (list
+   ;; We need to tell GPG where the pinentry program is
+   (simple-service 'gpg-pinentry-config-service
+                   home-files-service-type
+                   `(("gnupg/gpg-agent.conf" ,(plain-file
+                                               "gpg-agent"
+                                               "pinentry-program /run/current-system/profile/bin/pinentry-gnome3\n"))))))
+
+(define-public %security-home-module
+  (make-home-module '() %security-services))
+#+end_src
+*** Git
+Git should be configured to use the correct identity and integrate with PGP.
+#+begin_src scheme
+(define %git-services
+  (list
+   (simple-service 'git-config-service
+                   home-files-service-type
+                   `(("gitconfig" ,(local-file "./dominic-gitconfig"))))))
+
+(define-public %git-home-module
+  (make-home-module '() %git-services))
+#+end_src
+
+#+begin_src gitconfig :tangle base/dominic-gitconfig
+[user]
+	email = dom@dominicm.dev
+	name = Dominic Martinez
+	signingKey = 44F2D37ED666838793A3CCD1A3DCD91F4C759B63
+
+[tag]
+	forceSignAnnotated = true
+
+[commit]
+	gpgSign = true
+#+end_src
 *** Utilities
 #+begin_src scheme
 (use-modules (gnu packages admin)
@@ -235,7 +283,7 @@
              (gnu packages imagemagick)
              (gnu packages mail))
 
-(define-public %emacs-packages (list
+(define %emacs-packages (list
                                 emacs
                                 ;; Doom extension dependencies
                                 pandoc
@@ -252,7 +300,7 @@
                                 isync
                                 mu))
 
-(define-public %emacs-services
+(define %emacs-services
   (list
    ;; We're temporarily using doom-emacs until we roll a custom config.
    ;; Doom sync/init currently must be run manually.
@@ -265,7 +313,11 @@
 
    (simple-service 'doom-bin-service
                    home-environment-variables-service-type
-                   `(("PATH" . "$PATH:$HOME/.emacs.d/bin")))))
+                   `(("PATH" . "$PATH:$HOME/.emacs.d/bin")))
+
+   (simple-service 'emacs-default-editor-service
+                   home-environment-variables-service-type
+                   `(("VISUAL" . "emacs")))))
 
 (define-public %emacs-home-module
   (make-home-module %emacs-packages %emacs-services))
@@ -576,7 +628,7 @@
 ;(unpin! t)
 #+end_src
 **** Mail Setup
-#+begin_src :tangle doom-emacs/mbsyncrc
+#+begin_src shell :tangle doom-emacs/mbsyncrc
 IMAPAccount personal-gmail
 Host imap.gmail.com
 User martinez.dominic147@gmail.com
@@ -749,6 +801,8 @@ IBus requires the cache to be removed and the following environment variables to
 (define-public %full-home-module
   (append-home-modules (list
                         %shell-home-module
+                        %security-home-module
+                        %git-home-module
                         %utilities-home-module
                         %emacs-home-module
                         %full-languages-home-module
