@@ -198,8 +198,13 @@
   (list
    (service home-zsh-service-type
             (home-zsh-configuration
-             (zshrc (list (plain-file "nix-env"
-                                      "source /run/current-system/profile/etc/profile.d/nix.sh")))))
+             (zshrc (list (plain-file
+                           "zshrc"
+                           (string-append
+                            ;; Source nix environment variables
+                            "source /run/current-system/profile/etc/profile.d/nix.sh\n"
+                            ;; Use GnuPG as SSH agent
+                            "export SSH_AUTH_SOCK=$(gpgconf --list-dirs agent-ssh-socket)\n"))))))
 
    (simple-service 'zsh-shell-service
                    home-environment-variables-service-type
@@ -212,18 +217,26 @@
 
 (define-public %shell-home-module
   (make-home-module %shell-packages %shell-services))
-#+end_src
+            #+end_src
 *** Security
-To generate/manage PGP keys, we need to configure a pinentry tool.
+To generate/manage PGP keys, we need to configure a pinentry tool. We also let GnuPG manage ssh authentication.
 #+begin_src scheme
 (define %security-services
   (list
    ;; We need to tell GPG where the pinentry program is
-   (simple-service 'gpg-pinentry-config-service
+   (simple-service 'gpg-config-service
                    home-files-service-type
-                   `(("gnupg/gpg-agent.conf" ,(plain-file
-                                               "gpg-agent"
-                                               "pinentry-program /run/current-system/profile/bin/pinentry-gnome3\n"))))))
+                   `(("gnupg/gpg-agent.conf"
+                      ,(plain-file
+                        "gpg-agent"
+                        (string-append "pinentry-program /run/current-system/profile/bin/pinentry-gnome3\n"
+                                       "enable-ssh-support\n")))
+
+                     ;; Enable auth key
+                     ("gnupg/sshcontrol"
+                      ,(plain-file
+                        "sshcontrol"
+                        "8968F324DCDDA92D8F6EF7AF5B316757687B2A93\n"))))))
 
 (define-public %security-home-module
   (make-home-module '() %security-services))
