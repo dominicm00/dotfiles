@@ -303,7 +303,8 @@ Git should be configured to use the correct identity and integrate with PGP.
 (use-modules (gnu packages admin)
              (gnu packages code)
              (gnu packages rust-apps)
-             (gnu packages terminals))
+             (gnu packages terminals)
+             (gnu packages compression))
 
 (define-public %utilities-home-module
   (make-home-module (list
@@ -312,7 +313,8 @@ Git should be configured to use the correct identity and integrate with PGP.
                      cloc
                      thefuck
                      ripgrep
-                     fzf)
+                     fzf
+                     unzip)
                     '()))
 #+end_src
 *** Emacs
@@ -767,20 +769,35 @@ The following Nix config allows unfree packages and sets variables for path/desk
              (gnu packages inkscape)
              (gnu packages gimp)
              (gnu packages video)
-             (gnu packages audio))
+             (gnu packages audio)
+             (gnu packages qt)
+             (gnu packages package-management))
+
+(define %applications-packages
+  (list
+   firefox
+   speedcrunch
+   libreoffice
+   inkscape
+   gimp
+   vlc
+   handbrake
+   ffmpeg
+   audacity
+   ;; QT apps require this module to use icons, and some apps
+   ;; incorrectly don't have it as a dependency.
+   qtsvg
+   ;; Some apps (namely anki) can't be effectively managed in Nix OR Guix, so we use flatpak instead.
+   flatpak))
+
+(define %applications-services
+  (list
+   (simple-service 'flatpak-integration-service
+                   home-environment-variables-service-type
+                   `(("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.local/share/flatpak/exports/share")))))
 
 (define-public %applications-home-module
-  (make-home-module (list
-                     firefox
-                     speedcrunch
-                     libreoffice
-                     inkscape
-                     gimp
-                     vlc
-                     handbrake
-                     ffmpeg
-                     audacity)
-                    '()))
+  (make-home-module %applications-packages %applications-services))
 #+end_src
 
 Nix applications:
@@ -790,15 +807,20 @@ nixpkgs.discord nixpkgs.slack nixpkgs.zoom-us nixpkgs.pdfmixtool nixpkgs._1passw
 *** Fonts
 #+begin_src scheme
 (use-modules (gnu packages fonts)
-             (gnu packages gnome))
+             (gnu packages gnome)
+             (gnu packages gnome-xyz))
 
 (define-public %fonts-home-module
   (make-home-module (list
                      font-hack
-                     font-adobe-source-han-sans
-                     font-wqy-zenhei
+                     font-lato
+                     font-google-noto
+                     font-google-roboto
                      gnome-icon-theme
-                     adwaita-icon-theme)
+                     adwaita-icon-theme
+                     hicolor-icon-theme
+                     arc-icon-theme
+                     font-awesome)
                     '()))
 #+end_src
 *** Japanese
@@ -829,15 +851,51 @@ IBus requires the cache to be removed and the following environment variables to
   (make-home-module %jpn-input-packages %jpn-input-services))
 #+end_src
 **** Study Setup
-#+begin_src scheme
-(use-modules (gnu packages education))
+***** Anki Installation
+Currently the necessary version of Anki can't be packaged because of NPM dependencies. We have to use flatpak instead.
+#+begin_src shell :tangle no
+flatpak install --user flathub net.ankiweb.Anki
+#+end_src
 
+Downgrading to the Migaku supported version is /required/, as the Migaku addons refuse to run on any other version. As of /2021-01-05/, the Migaku supported version is ~v2.1.35~. The following script downgrades Anki to the correct version.
+#+begin_src shell :tangle no
+flatpak update --user \
+    --commit=4b3fce736cd9b2a63fa5639f72f74563c1d3bb108dc93516bbf0af89623975d2 \
+    net.ankiweb.Anki
+#+end_src
+
+When the Migaku supported version is bumped, the correct commit to pin can be found with the following command.
+#+begin_src shell :tangle no
+flatpak remote-info --log --user flathub net.ankiweb.Anki
+#+end_src
+
+For whatever reason, flatpak Anki cannot open a file dialog, meaning flatpak's sandbox prevents the install of a downloaded Anki addon. To fix this, we first override Anki's permissions, and can then double-click the downloaded addon to install it.
+#+begin_src shell :tangle no
+flatpak --user override net.ankiweb.Anki --filesystem=host:ro
+#+end_src
+
+We also have to manually put necessary fonts in ~~/.local/share/fonts~ since flatpak doesn't recognize Guix font directories. We also can't symlink because of flatpak's sandboxing, so our setup script has to copy them manually. See [[Reconfigure Apps]].
+#+begin_src scheme
 ;; TODO: Can we set Anki up declaratively?
 (define-public %jpn-study-home-module
-  (make-home-module (list
-                     anki)
-                    '()))
+  (make-home-module '() '()))
 #+end_src
+***** Anki Addons
+- Migaku Japanese: 278530045
+  Japanese accent audio is required for speech features.
+  + [[https://mega.nz/file/yiwlDIaA#e1CQot7oapShNt36Ys5XVOPwf-DsGT8lkw9nMeVG18o][Download]] audio
+  + Unzip audio to Migaku addon folder
+    #+begin_src shell :tangle no
+    unzip ~/Downloads/accentAudio.zip -d ~/.var/app/net.ankiweb.Anki/data/Anki2/addons21/278530045/user_files/
+    #+end_src
+- Migaku Kanji God: 1872210448
+- Migaku Dictionary: 1655992655
+- Migaku Vacation: 605638174
+- Migaku Retirement: 1666520655
+- Migaku Flexible Grading: [[https://www.patreon.com/posts/45682536]]
+  In Anki, click /Migaku > Enable Pass/Fail/.
+***** Migaku Browser Extension
+[[https://www.patreon.com/posts/46934225]]
 **** Full Japanese Configuration
 #+begin_src scheme
 (define-public %full-jpn-home-module
@@ -885,6 +943,10 @@ IBus requires the cache to be removed and the following environment variables to
             %home-services)))
 #+end_src
 * Scripts
+:PROPERTIES:
+:header-args:shell: :shebang "#!/usr/bin/env bash"
+:END:
+
 ** Script Utilities
 The following shebang is necessary in bash scripts since guix does not have bash in the normal FHS location. We also grab the machine name either from the argument or the env variable.
 #+name: script-utils
@@ -909,7 +971,7 @@ function machine_script_init {
 #+end_src
 ** Reconfigure System
 We need to initialize the script with the current user to capture their environment, but then the system reconfiguration and bootloader entry all need to be done with the root user. To do this, we create a script intended to be run with sudo that is passed the necessary values from the overall script.
-#+begin_src shell :shebang "#!/usr/bin/env bash" :tangle bin/rs-sudo-subscript
+#+begin_src shell :tangle bin/rs-sudo-subscript
 guix system -L . reconfigure --max-jobs=4 machines/${1}-system.scm
 
 cat << EOF >> /boot/grub/grub.cfg
@@ -923,7 +985,8 @@ menuentry "Windows" {
 EOF
 #+end_src
 
-#+begin_src shell :noweb yes :shebang "#!/usr/bin/env bash" :tangle bin/reconfigure-system
+
+#+begin_src shell :noweb yes :tangle bin/reconfigure-system
 <<script-utils>>
 #+end_src
 
@@ -935,46 +998,76 @@ sudo rs-sudo-subscript $MACHINE
 script_cleanup
 #+end_src
 ** Reconfigure Home
-#+begin_src shell :noweb yes :shebang "#!/usr/bin/env bash" :tangle bin/reconfigure-home
+:PROPERTIES:
+:header-args: :tangle bin/reconfigure-home
+:END:
+
+#+begin_src shell :noweb yes
 <<script-utils>>
 #+end_src
 
-#+begin_src shell :noweb yes :tangle bin/reconfigure-home
+#+begin_src shell
 machine_script_init
 
 guix home -L . reconfigure --max-jobs=4 machines/${MACHINE}-home.scm
+
+script_cleanup
+#+end_src
+** Reconfigure Apps
+:PROPERTIES:
+:header-args: :tangle bin/reconfigure-apps
+:END:
+
+Having nix/doom/etc in the reconfigure home script is both annoying and seems to cause issues, so we have them here instead.
+#+begin_src shell :noweb yes
+<<script-utils>>
+script_init
+#+end_src
+
+We need to import fonts for flatpak apps since flatpak doesn't use system fonts and can't use symlinks; see [[https://github.com/NixOS/nixpkgs/issues/119433]].
+#+begin_src shell
+# Make font directory if necessary
+mkdir -p ~/.local/share/fonts
+# Copy fonts
+cp flatpak-fonts/* ~/.local/share/fonts/
+#+end_src
+
+Now we can install nix, flatpak, and doom emacs packages.
+#+begin_src shell :noweb yes
 nix-env -e '.*'
 nix-env -iA <<nix-packages>>
+
 doom sync
 doom doctor
 
 script_cleanup
 #+end_src
 ** Pull Guix Channels
-#+begin_src shell :noweb yes :shebang "#!/usr/bin/env bash" :tangle bin/guix-pull
+:PROPERTIES:
+:header-args: :tangle bin/guix-pull
+:END:
+
+#+begin_src shell :noweb yes
 <<script-utils>>
 #+end_src
 
-#+begin_src shell :tangle bin/guix-pull
+#+begin_src shell
 script_init
 
 guix pull -C channels.scm
 
 script_cleanup
 #+end_src
-
 ** Initialize User
+:PROPERTIES:
+:header-args: :tangle bin/init-user
+:END:
+
 The main step here is setting up nix, which can be done with the following:
-#+begin_src shell :shebang "#!/usr/bin/env bash" :tangle bin/init-user
+#+begin_src shell
 nix-channel --add https://nixos.org/channels/nixpkgs-unstable
 nix-channel --update
 #+end_src
-
-We also need to remove the existing IBus cache so that the Anthy input will be detected; see [[Japanese Input]].
-#+begin_src shell :tangle bin/init-user
-rm -rf ~/.cache/ibus
-#+end_src
-
 ** Guix Weather
 ~guix weather~ requires a plain package manifest to check packages, so we create a redundant manifest to make it easier to check substitute status for system/home packages.
 #+begin_src scheme :tangle base/weather-manifest.scm
@@ -985,7 +1078,7 @@ rm -rf ~/.cache/ibus
 #+end_src
 
 Then our weather script just invokes ~guix weather~ on the above manifest.
-#+begin_src shell :noweb yes :shebang "#!/usr/bin/env bash" :tangle bin/weather
+#+begin_src shell :noweb yes :tangle bin/weather
 <<script-utils>>
 
 script_init
