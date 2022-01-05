@@ -749,7 +749,11 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
    (simple-service 'nix-env-service
                    home-environment-variables-service-type
-                   `(("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.nix-profile/share")
+                   ;; For desktop files to work we need to not only source the nix
+                   ;; env in our interactive shell, but also add the nix path to the
+                   ;; global profile
+                   `(("PATH" . "$PATH:$HOME/.nix-profile/bin")
+                     ("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.nix-profile/share")
                      ("XDG_CONFIG_DIRS" . "$XDG_CONFIG_DIRS:$HOME/.nix-profile/etc/xdg")))))
 
 (define-public %nix-home-module
