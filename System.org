@@ -1,12 +1,18 @@
 #+TITLE: System
 
+* Get Secret
+Fetch a secret value to tangle into the configuration.
+#+name: get-secret
+#+begin_src shell :var NAME="*"
+gpg --decrypt --quiet secrets/${NAME}.gpg
+#+end_src
 * Universal Configuration
 ** Base System Configuration
 :PROPERTIES:
 :header-args: :tangle base/system.scm
 :END:
 *** Functions/Modules
-#+begin_src scheme
+#+begin_src scheme :mkdirp yes
 (define-module (base system))
 
 (use-modules (gnu)
@@ -34,6 +40,7 @@
              (gnu packages gnome)
              (gnu packages certs)
              (gnu packages package-management)
+             (gnu packages freedesktop)
 
              (gnu services desktop)
              (gnu services xorg)
@@ -157,6 +164,11 @@ Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as h
               gnupg
               pinentry-gnome3
               seahorse
+
+              ;; Required for flatpak
+              ;; doesn't work when in home profile
+              xdg-desktop-portal-wlr
+              xdg-desktop-portal-gtk
 
               %base-packages))
 
@@ -317,7 +329,13 @@ Git should be configured to use the correct identity and integrate with PGP.
                      thefuck
                      ripgrep
                      fzf
-                     unzip)
+                     unzip
+                     ;; Logitech reciever support
+                     ;; 2021-01-05, currently doesn't work
+                     ;; /dev has restrictive permissions and doesn't launch
+                     ;; with sudo.
+                     ;; solaar
+                     )
                     '()))
 #+end_src
 *** Emacs
@@ -331,24 +349,28 @@ Git should be configured to use the correct identity and integrate with PGP.
              (gnu packages rust-apps)
              (gnu packages aspell)
              (gnu packages imagemagick)
-             (gnu packages mail))
+             (gnu packages mail)
+             (gnu packages sqlite)
+             (gnu packages graphviz))
 
 (define %emacs-packages (list
-                                emacs
-                                ;; Doom extension dependencies
-                                pandoc
-                                python-isort
-                                emacs-py-isort
-                                nixfmt
-                                fd
-                                ;; TODO: The rust analyzer package is broken as of 2021-12-25
-                                ;; rust-analyzer
-                                shellcheck
-                                ispell
-                                ;; Mu4e
-                                imagemagick
-                                isync
-                                mu))
+                         emacs
+                         ;; Doom extension dependencies
+                         pandoc
+                         python-isort
+                         emacs-py-isort
+                         nixfmt
+                         fd
+                         ;; TODO: The rust analyzer package is broken as of 2021-12-25
+                         ;; rust-analyzer
+                         shellcheck
+                         ispell
+                         ;; Mu4e
+                         imagemagick
+                         isync
+                         mu
+                         sqlite
+                         graphviz))
 
 (define %emacs-services
   (list
@@ -524,7 +546,7 @@ Git should be configured to use the correct identity and integrate with PGP.
        ;;nim               ; python + lisp at the speed of c
        ;;nix               ; I hereby declare "nix geht mehr!"
        ;;ocaml             ; an objective camel
-       org               ; organize your plain life in plain text
+       (org +roam2 +noter +pandoc +pomodoro +pretty)               ; organize your plain life in plain text
        ;;php               ; perl's insecure younger brother
        ;;plantuml          ; diagrams for confusing people more
        ;;purescript        ; javascript, but functional
@@ -678,7 +700,7 @@ Git should be configured to use the correct identity and integrate with PGP.
 ;(unpin! t)
 #+end_src
 **** Mail Setup
-#+begin_src shell :tangle doom-emacs/mbsyncrc
+#+begin_src shell :noweb yes :tangle doom-emacs/mbsyncrc
 IMAPAccount personal-gmail
 Host imap.gmail.com
 User martinez.dominic147@gmail.com
@@ -727,6 +749,13 @@ User martinez.dominic147@gmail.com
 (define-public %racket-home-module
   (make-home-module (list racket) '()))
 #+end_src
+**** SML
+#+begin_src scheme
+(use-modules (gnu packages sml))
+
+(define-public %sml-home-module
+  (make-home-module (list smlnj) '()))
+#+end_src
 **** Full Language Configuration
 #+begin_src scheme
 (define-public %full-languages-home-module
@@ -736,7 +765,8 @@ User martinez.dominic147@gmail.com
                         %c-home-module
                         %python-home-module
                         %haskell-home-module
-                        %racket-home-module)))
+                        %racket-home-module
+                        %sml-home-module)))
 #+end_src
 *** Nix
 Many useful applications are not available in the Guix package repository due to their licensing requirements. Until I learn to create Guix packages, the simplest solution is to use Nix packages. In the current setup, all Nix packages will be tangled together in the [[Reconfigure Home]] script. Nix is installed system-wide to accomadate it's daemon service. Nix shell setup is done in [[Shell]].
@@ -805,8 +835,12 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
 Nix applications:
 #+begin_src shell :noweb-ref nix-packages :noweb-sep " " :tangle no
-nixpkgs.discord nixpkgs.slack nixpkgs.zoom-us nixpkgs.pdfmixtool nixpkgs._1password-gui nixpkgs.spotify
+nixpkgs.discord nixpkgs.slack nixpkgs.pdfmixtool nixpkgs._1password-gui nixpkgs.spotify
 #+end_src
+
+Manually installed applications:
+- Zoom
+- Anki
 *** Fonts
 #+begin_src scheme
 (use-modules (gnu packages fonts)
@@ -927,7 +961,7 @@ We also have to manually put necessary fonts in ~~/.local/share/fonts~ since fla
 * Machine Configurations
 ** XPS 9700
 *** System
-#+begin_src scheme :tangle machines/xps-9700-system.scm
+#+begin_src scheme :tangle machines/xps-9700-system.scm :mkdirp yes
 (use-modules (base system))
 
 (operating-system
@@ -999,7 +1033,7 @@ function machine_script_init {
 #+end_src
 ** Reconfigure System
 We need to initialize the script with the current user to capture their environment, but then the system reconfiguration and bootloader entry all need to be done with the root user. To do this, we create a script intended to be run with sudo that is passed the necessary values from the overall script.
-#+begin_src shell :tangle bin/rs-sudo-subscript
+#+begin_src shell :tangle bin/rs-sudo-subscript :mkdirp yes
 guix system -L . reconfigure --max-jobs=4 machines/${1}-system.scm
 
 cat << EOF >> /boot/grub/grub.cfg
@@ -1114,4 +1148,29 @@ script_init
 guix weather --manifest=base/weather-manifest.scm --display-missing
 
 script_cleanup
+#+end_src
+
+** Create Secret
+:PROPERTIES:
+:header-args: :tangle bin/create-secret
+:END:
+
+Instead of using git-crypt and then having plain-text sensitive info in the home directory, we store secrets as encrypted GPG files and decrypt them on the fly as needed. While this means we have to input our GPG password more often, increasing the password cache timeout is better than keeping all secrets (especially email passwords) in plain text.
+#+begin_src shell :noweb yes
+<<script-utils>>
+#+end_src
+
+#+begin_src shell
+if [[ $# -ne 2 ]]; then
+    echo "Syntax: <secret> <name>"
+    exit 1
+fi
+
+script_init
+
+SECRET=$1
+NAME=$2
+
+cd secrets
+echo $SECRET | gpg --output ${NAME}.gpg --encrypt --recipient dom@dominicm.dev
 #+end_src
