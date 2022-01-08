@@ -1,0 +1,15 @@
+#+TITLE: Todo
+
+* [-] Logitech Universal Reciever
+The ~solaar~ package provides support for managing the logitech reciever, but the permissions on the device are too strict. We need to create a ~udev~ rule that lets the appropriate ~/dev/hidraw*~ device be managed from user space, since the ~solaar~ package breaks when run with sudo.
+* [?] XPS 9700 Fingerprint Reader
+The ~fprintd~ daemon provides general fingerprint functionality, but the XPS 9700 requires proprietary drivers. No idea how these would be included as of yet.
+*Resources*
+- [[https://wiki.archlinux.org/title/Dell_XPS_17_(9700)#Fingerprint_sensor][Arch Wiki article]]
+- [[https://git.launchpad.net/~oem-solutions-engineers/libfprint-2-tod1-goodix/+git/libfprint-2-tod1-goodix/?h=devel][Proprietary driver from Dell]]
+* HOLD Email
+mu setup is waiting on emacs config; secrets have already been set up.
+* [?] Keyboard layout
+The new OS organization doesn't take the system-specific keyboard layout; I guess inherit doesn't work with self referential records? Try another method like a helper function.
+* [ ] Sync
+Files like org need to be synced outside of git; a good solution seems to be [[https://github.com/syncthing/syncthing][Syncthing]].
