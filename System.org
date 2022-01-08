@@ -166,7 +166,6 @@ Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as h
               nix
 
               ;; Dotfile tools
-              git-crypt
               gnupg
               pinentry-gnome3
               seahorse
