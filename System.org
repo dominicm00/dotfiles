@@ -45,7 +45,8 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu services desktop)
              (gnu services xorg)
              (gnu services nix)
-             (gnu services cups))
+             (gnu services cups)
+             (gnu services authentication))
 #+end_src
 
 Gnome includes an SSH agent in it's keyring module, but we want to use the GnuPG SSH agent so we can use our PGP key for everything. Unfortunately, Gnome makes it very difficult to disable said SSH agent and overrides any custom ~SSH_AGENT_SOCK~. The following custom Gnome package removes the SSH agent from the Gnome keyring entirely.
@@ -101,8 +102,12 @@ Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as h
                  ;; change this with passwd
                  (password (crypt "pass" "$6$abc"))
                  (group "users")
-                 (supplementary-groups '("wheel" "netdev"
-                                         "audio" "video")))
+                 (supplementary-groups '("wheel"
+                                         "netdev"
+                                         "audio"
+                                         "video"
+                                         "input"
+                                         "kvm")))
                 %base-user-accounts))
 
    ;; Use the UEFI variant of GRUB
@@ -136,6 +141,7 @@ Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as h
               xterm
               gparted
               ncurses
+              fprintd
 
               ;; File system utils
               btrfs-progs
@@ -188,6 +194,9 @@ Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as h
               (set-xorg-configuration
                (xorg-configuration
                 (keyboard-layout keyboard-layout)))
+
+              ;; Fingerprint reader support
+              (service fprintd-service-type)
 
               %desktop-services))))
 #+end_src
