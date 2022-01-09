@@ -2,7 +2,7 @@
 
 * Get Secret
 Fetch a secret value to tangle into the configuration.
-#+name: get-secret
+#+name: secret
 #+begin_src shell :var NAME="*"
 gpg --decrypt --quiet secrets/${NAME}.gpg
 #+end_src
@@ -206,7 +206,7 @@ Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as h
 *** Functions/Modules
 #+begin_src scheme
 (define-module (base home)
-  #:export (make-home-module
+  #:export (home-module
             home-module?
 
             home-module-packages
@@ -220,17 +220,23 @@ Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as h
              (srfi srfi-9))
 
 (define-record-type <home-module>
-  (make-home-module packages services)
+  (home-module packages services)
   home-module?
   (packages home-module-packages)
   (services home-module-services))
 
+(define-public (package-module packages)
+  (home-module packages '()))
+
+(define-public (service-module services)
+  (home-module '() services))
+
 (define-public (append-home-modules modules)
-  (make-home-module
+  (home-module
    (reduce append '() (map home-module-packages modules))
    (reduce append '() (map home-module-services modules))))
 
-(define-public (make-machine-service machine)
+(define-public (machine-service machine)
   (simple-service 'dotfile-machine-name-environment-service
                   home-environment-variables-service-type
                   `(("DOTFILES_MACHINE" . ,machine))))
@@ -265,8 +271,8 @@ Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as h
                    `(("PATH" . "$PATH:$HOME/.dotfiles/bin")
                      ("GUILE_LOAD_PATH" . "$GUILE_LOAD_PATH:$HOME/.dotfiles")))))
 
-(define-public %shell-home-module
-  (make-home-module %shell-packages %shell-services))
+(define-public %shell-module
+  (home-module %shell-packages %shell-services))
             #+end_src
 *** Security
 To generate/manage PGP keys, we need to configure a pinentry tool. We also let GnuPG manage ssh authentication.
@@ -293,8 +299,8 @@ To generate/manage PGP keys, we need to configure a pinentry tool. We also let G
                    home-environment-variables-service-type
                    `(("SSH_AUTH_SOCK" . "$(gpgconf --list-dirs agent-ssh-socket)")))))
 
-(define-public %security-home-module
-  (make-home-module '() %security-services))
+(define-public %security-module
+  (service-module %security-services))
 #+end_src
 *** Git
 Git should be configured to use the correct identity and integrate with PGP.
@@ -305,8 +311,8 @@ Git should be configured to use the correct identity and integrate with PGP.
                    home-files-service-type
                    `(("gitconfig" ,(local-file "./dominic-gitconfig"))))))
 
-(define-public %git-home-module
-  (make-home-module '() %git-services))
+(define-public %git-module
+  (service-module %git-services))
 #+end_src
 
 #+begin_src gitconfig :tangle base/dominic-gitconfig
@@ -329,452 +335,278 @@ Git should be configured to use the correct identity and integrate with PGP.
              (gnu packages terminals)
              (gnu packages compression))
 
-(define-public %utilities-home-module
-  (make-home-module (list
-                     ;; CLI tools
-                     htop
-                     cloc
-                     thefuck
-                     ripgrep
-                     fzf
-                     unzip
-                     ;; Logitech reciever support
-                     ;; 2021-01-05, currently doesn't work
-                     ;; /dev has restrictive permissions and doesn't launch
-                     ;; with sudo.
-                     ;; solaar
-                     )
-                    '()))
+(define-public %utilities-module
+  (package-module (list
+                   ;; CLI tools
+                   htop
+                   cloc
+                   thefuck
+                   ripgrep
+                   fzf
+                   unzip
+                   ;; Logitech reciever support
+                   ;; 2021-01-05, currently doesn't work
+                   ;; /dev has restrictive permissions and doesn't launch
+                   ;; with sudo.
+                   ;; solaar
+                   )))
 #+end_src
 *** Emacs
-**** Packages
+:PROPERTIES:
+:header-args:scheme:    :tangle base/home.scm
+:header-args:elisp:     :tangle emacs/init.el
+:END:
+**** Modules
 #+begin_src scheme
-(use-modules (gnu packages emacs)
-             (gnu packages emacs-xyz)
-             (gnu packages haskell-xyz)
-             (gnu packages haskell-apps)
-             (gnu packages python-xyz)
-             (gnu packages rust-apps)
-             (gnu packages aspell)
-             (gnu packages imagemagick)
-             (gnu packages mail)
-             (gnu packages sqlite)
-             (gnu packages graphviz))
-
-(define %emacs-packages (list
-                         emacs
-                         ;; Doom extension dependencies
-                         pandoc
-                         python-isort
-                         emacs-py-isort
-                         nixfmt
-                         fd
-                         ;; TODO: The rust analyzer package is broken as of 2021-12-25
-                         ;; rust-analyzer
-                         shellcheck
-                         ispell
-                         ;; Mu4e
-                         imagemagick
-                         isync
-                         mu
-                         sqlite
-                         graphviz))
-
-(define %emacs-services
-  (list
-   ;; We're temporarily using doom-emacs until we roll a custom config.
-   ;; Doom sync/init currently must be run manually.
-   (simple-service 'doom-config-service
-                   home-files-service-type
-                   `(("doom.d/init.el" ,(local-file "../doom-emacs/init.el"))
-                     ("doom.d/config.el" ,(local-file "../doom-emacs/config.el"))
-                     ("doom.d/packages.el" ,(local-file "../doom-emacs/packages.el"))
-                     ("mbsyncrc" ,(local-file "../doom-emacs/mbsyncrc"))))
-
-   (simple-service 'doom-bin-service
-                   home-environment-variables-service-type
-                   `(("PATH" . "$PATH:$HOME/.emacs.d/bin")))
-
-   (simple-service 'emacs-default-editor-service
-                   home-environment-variables-service-type
-                   `(("VISUAL" . "emacs")))))
-
-(define-public %emacs-home-module
-  (make-home-module %emacs-packages %emacs-services))
+  (use-modules (gnu packages emacs)
+               (gnu packages emacs-xyz))
 #+end_src
-**** init.el
-#+begin_src scheme :tangle doom-emacs/init.el
-;;; init.el -*- lexical-binding: t; -*-
-
-;; This file controls what Doom modules are enabled and what order they load
-;; in. Remember to run 'doom sync' after modifying it!
-
-;; NOTE Press 'SPC h d h' (or 'C-h d h' for non-vim users) to access Doom's
-;;      documentation. There you'll find a "Module Index" link where you'll find
-;;      a comprehensive list of Doom's modules and what flags they support.
-
-;; NOTE Move your cursor over a module's name (or its flags) and press 'K' (or
-;;      'C-c c k' for non-vim users) to view its documentation. This works on
-;;      flags as well (those symbols that start with a plus).
-;;
-;;      Alternatively, press 'gd' (or 'C-c c d') on a module to browse its
-;;      directory (for easy access to its source code).
-
-(doom! :input
-       ;;chinese
-       ;;japanese
-       ;;layout            ; auie,ctsrnm is the superior home row
-
-       :completion
-       company           ; the ultimate code completion backend
-       ;;helm              ; the *other* search engine for love and life
-       ;;ido               ; the other *other* search engine...
-       ;;ivy               ; a search engine for love and life
-       vertico           ; the search engine of the future
-
-       :ui
-       ;;deft              ; notational velocity for Emacs
-       doom              ; what makes DOOM look the way it does
-       doom-dashboard    ; a nifty splash screen for Emacs
-       doom-quit         ; DOOM quit-message prompts when you quit Emacs
-       ;;(emoji +unicode)  ; 🙂
-       hl-todo           ; highlight TODO/FIXME/NOTE/DEPRECATED/HACK/REVIEW
-       ;;hydra
-       ;;indent-guides     ; highlighted indent columns
-       ligatures         ; ligatures and symbols to make your code pretty again
-       minimap           ; show a map of the code on the side
-       modeline          ; snazzy, Atom-inspired modeline, plus API
-       ;;nav-flash         ; blink cursor line after big motions
-       ;;neotree           ; a project drawer, like NERDTree for vim
-       ophints           ; highlight the region an operation acts on
-       (popup +defaults)   ; tame sudden yet inevitable temporary windows
-       ;;tabs              ; a tab bar for Emacs
-       treemacs          ; a project drawer, like neotree but cooler
-       ;;unicode           ; extended unicode support for various languages
-       vc-gutter         ; vcs diff in the fringe
-       vi-tilde-fringe   ; fringe tildes to mark beyond EOB
-       ;;window-select     ; visually switch windows
-       workspaces        ; tab emulation, persistence & separate workspaces
-       ;;zen               ; distraction-free coding or writing
-
-       :editor
-       (evil +everywhere); come to the dark side, we have cookies
-       file-templates    ; auto-snippets for empty files
-       fold              ; (nigh) universal code folding
-       (format +onsave)  ; automated prettiness
-       ;;god               ; run Emacs commands without modifier keys
-       ;;lispy             ; vim for lisp, for people who don't like vim
-       ;;multiple-cursors  ; editing in many places at once
-       ;;objed             ; text object editing for the innocent
-       ;;parinfer          ; turn lisp into python, sort of
-       ;;rotate-text       ; cycle region at point between text candidates
-       snippets          ; my elves. They type so I don't have to
-       ;;word-wrap         ; soft wrapping with language-aware indent
-
-       :emacs
-       dired             ; making dired pretty [functional]
-       electric          ; smarter, keyword-based electric-indent
-       ;;ibuffer         ; interactive buffer management
-       undo              ; persistent, smarter undo for your inevitable mistakes
-       vc                ; version-control and Emacs, sitting in a tree
-
-       :term
-       eshell            ; the elisp shell that works everywhere
-       ;;shell             ; simple shell REPL for Emacs
-       term              ; basic terminal emulator for Emacs
-       ;;vterm             ; the best terminal emulation in Emacs
-
-       :checkers
-       syntax              ; tasing you for every semicolon you forget
-       (spell +flyspell) ; tasing you for misspelling mispelling
-       grammar           ; tasing grammar mistake every you make
-
-       :tools
-       ;;ansible
-       ;;debugger          ; FIXME stepping through code, to help you add bugs
-       ;;direnv
-       ;;docker
-       ;;editorconfig      ; let someone else argue about tabs vs spaces
-       ;;ein               ; tame Jupyter notebooks with emacs
-       (eval +overlay)     ; run code, run (also, repls)
-       ;;gist              ; interacting with github gists
-       lookup              ; navigate your code and its documentation
-       lsp               ; M-x vscode
-       magit             ; a git porcelain for Emacs
-       ;;make              ; run make tasks from Emacs
-       ;;pass              ; password manager for nerds
-       pdf               ; pdf enhancements
-       ;;prodigy           ; FIXME managing external services & code builders
-       ;;rgb               ; creating color strings
-       ;;taskrunner        ; taskrunner for all your projects
-       ;;terraform         ; infrastructure as code
-       ;;tmux              ; an API for interacting with tmux
-       ;;upload            ; map local to remote projects via ssh/ftp
-
-       :os
-       (:if IS-MAC macos)  ; improve compatibility with macOS
-       ;;tty               ; improve the terminal Emacs experience
-
-       :lang
-       ;;agda              ; types of types of types of types...
-       ;;beancount         ; mind the GAAP
-       (cc +lsp)                ; C > C++ == 1
-       ;;clojure           ; java with a lisp
-       ;;common-lisp       ; if you've seen one lisp, you've seen them all
-       ;;coq               ; proofs-as-programs
-       ;;crystal           ; ruby at the speed of c
-       ;;csharp            ; unity, .NET, and mono shenanigans
-       ;;data              ; config/data formats
-       ;;(dart +flutter)   ; paint ui and not much else
-       ;;dhall
-       ;;elixir            ; erlang done right
-       ;;elm               ; care for a cup of TEA?
-       emacs-lisp        ; drown in parentheses
-       ;;erlang            ; an elegant language for a more civilized age
-       ;;ess               ; emacs speaks statistics
-       ;;factor
-       ;;faust             ; dsp, but you get to keep your soul
-       ;;fsharp            ; ML stands for Microsoft's Language
-       ;;fstar             ; (dependent) types and (monadic) effects and Z3
-       ;;gdscript          ; the language you waited for
-       ;;(go +lsp)         ; the hipster dialect
-       (haskell +lsp)    ; a language that's lazier than I am
-       ;;hy                ; readability of scheme w/ speed of python
-       ;;idris             ; a language you can depend on
-       ;;json              ; At least it ain't XML
-       ;;(java +meghanada) ; the poster child for carpal tunnel syndrome
-       javascript        ; all(hope(abandon(ye(who(enter(here))))))
-       ;;julia             ; a better, faster MATLAB
-       ;;kotlin            ; a better, slicker Java(Script)
-       latex             ; writing papers in Emacs has never been so fun
-       ;;lean              ; for folks with too much to prove
-       ;;ledger            ; be audit you can be
-       ;;lua               ; one-based indices? one-based indices
-       markdown          ; writing docs for people to ignore
-       ;;nim               ; python + lisp at the speed of c
-       ;;nix               ; I hereby declare "nix geht mehr!"
-       ;;ocaml             ; an objective camel
-       (org +roam2 +noter +pandoc +pomodoro +pretty)               ; organize your plain life in plain text
-       ;;php               ; perl's insecure younger brother
-       ;;plantuml          ; diagrams for confusing people more
-       ;;purescript        ; javascript, but functional
-       (python +lsp)            ; beautiful is better than ugly
-       ;;qt                ; the 'cutest' gui framework ever
-       racket            ; a DSL for DSLs
-       ;;raku              ; the artist formerly known as perl6
-       ;;rest              ; Emacs as a REST client
-       ;;rst               ; ReST in peace
-       ;;(ruby +rails)     ; 1.step {|i| p "Ruby is #{i.even? ? 'love' : 'life'}"}
-       (rust +lsp)              ; Fe2O3.unwrap().unwrap().unwrap().unwrap()
-       ;;scala             ; java, but good
-       (scheme +guile)   ; a fully conniving family of lisps
-       sh                ; she sells {ba,z,fi}sh shells on the C xor
-       sml
-       ;;solidity          ; do you need a blockchain? No.
-       ;;swift             ; who asked for emoji variables?
-       ;;terra             ; Earth and Moon in alignment for performance.
-       web               ; the tubes
-       yaml              ; JSON, but readable
-       ;;zig               ; C, but simpler
-
-       :email
-       (mu4e +org +gmail)
-       ;;notmuch
-       ;;(wanderlust +gmail)
-
-       :app
-       ;;calendar
-       ;;emms
-       ;;everywhere        ; *leave* Emacs!? You must be joking
-       irc               ; how neckbeards socialize
-       ;;(rss +org)        ; emacs as an RSS reader
-       ;;twitter           ; twitter client https://twitter.com/vnought
-
-       :config
-       ;;literate
-       (default +bindings +smartparens))
-#+end_src
-**** config.el
-#+begin_src scheme :tangle doom-emacs/config.el
-;;; $DOOMDIR/config.el -*- lexical-binding: t; -*-
-
-;; Place your private configuration here! Remember, you do not need to run 'doom
-;; sync' after modifying this file!
-
-
-;; Some functionality uses this to identify you, e.g. GPG configuration, email
-;; clients, file templates and snippets.
-(setq user-full-name "Dominic Martinez"
-      user-mail-address "martinez.dominic147@gmail.com")
-
-;; Doom exposes five (optional) variables for controlling fonts in Doom. Here
-;; are the three important ones:
-;;
-;; + `doom-font'
-;; + `doom-variable-pitch-font'
-;; + `doom-big-font' -- used for `doom-big-font-mode'; use this for
-;;   presentations or streaming.
-;;
-;; They all accept either a font-spec, font string ("Input Mono-12"), or xlfd
-;; font string. You generally only need these two:
-;; (setq doom-font (font-spec :family "monospace" :size 12 :weight 'semi-light)
-;;       doom-variable-pitch-font (font-spec :family "sans" :size 13))
-(setq doom-font (font-spec :family "Hack"))
-
-;; There are two ways to load a theme. Both assume the theme is installed and
-;; available. You can either set `doom-theme' or manually load a theme with the
-;; `load-theme' function. This is the default:
-(setq doom-theme 'doom-monokai-pro)
-
-;; If you use `org' and don't want your org files in the default location below,
-;; change `org-directory'. It must be set before org loads!
-(setq org-directory "~/org/")
-
-;; This determines the style of line numbers in effect. If set to `nil', line
-;; numbers are disabled. For relative line numbers, set this to `relative'.
-(setq display-line-numbers-type 'relative)
-
-;; Continuously scroll PDFs
-(setq doc-view-continuous t)
-
-;; Here are some additional functions/macros that could help you configure Doom:
-;;
-;; - `load!' for loading external *.el files relative to this one
-;; - `use-package!' for configuring packages
-;; - `after!' for running code after a package has loaded
-;; - `add-load-path!' for adding directories to the `load-path', relative to
-;;   this file. Emacs searches the `load-path' when you load packages with
-;;   `require' or `use-package'.
-;; - `map!' for binding new keys
-;;
-;; To get information about any of these functions/macros, move the cursor over
-;; the highlighted symbol at press 'K' (non-evil users must press 'C-c c k').
-;; This will open documentation for it, including demos of how they are used.
-;;
-;; You can also try 'gd' (or 'C-c c d') to jump to their definition and see how
-;; they are implemented.
-#+end_src
-**** packages.el
-#+begin_src scheme :tangle doom-emacs/packages.el
-;; -*- no-byte-compile: t; -*-
-;;; $DOOMDIR/packages.el
-
-;; To install a package with Doom you must declare them here and run 'doom sync'
-;; on the command line, then restart Emacs for the changes to take effect -- or
-;; use 'M-x doom/reload'.
-
-
-;; To install SOME-PACKAGE from MELPA, ELPA or emacsmirror:
-;(package! some-package)
-
-;; To install a package directly from a remote git repo, you must specify a
-;; `:recipe'. You'll find documentation on what `:recipe' accepts here:
-;; https://github.com/raxod502/straight.el#the-recipe-format
-;(package! another-package
-;  :recipe (:host github :repo "username/repo"))
-
-;; If the package you are trying to install does not contain a PACKAGENAME.el
-;; file, or is located in a subdirectory of the repo, you'll need to specify
-;; `:files' in the `:recipe':
-;(package! this-package
-;  :recipe (:host github :repo "username/repo"
-;           :files ("some-file.el" "src/lisp/*.el")))
-
-;; If you'd like to disable a package included with Doom, you can do so here
-;; with the `:disable' property:
-;(package! builtin-package :disable t)
-
-;; You can override the recipe of a built in package without having to specify
-;; all the properties for `:recipe'. These will inherit the rest of its recipe
-;; from Doom or MELPA/ELPA/Emacsmirror:
-;(package! builtin-package :recipe (:nonrecursive t))
-;(package! builtin-package-2 :recipe (:repo "myfork/package"))
-
-;; Specify a `:branch' to install a package from a particular branch or tag.
-;; This is required for some packages whose default branch isn't 'master' (which
-;; our package manager can't deal with; see raxod502/straight.el#279)
-;(package! builtin-package :recipe (:branch "develop"))
-
-;; Use `:pin' to specify a particular commit to install.
-;(package! builtin-package :pin "1a2b3c4d5e")
-
-
-;; Doom's packages are pinned to a specific commit and updated from release to
-;; release. The `unpin!' macro allows you to unpin single packages...
-;(unpin! pinned-package)
-;; ...or multiple packages
-;(unpin! pinned-package another-pinned-package)
-;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
-;(unpin! t)
-#+end_src
-**** Mail Setup
-#+begin_src shell :noweb yes :tangle doom-emacs/mbsyncrc
-IMAPAccount personal-gmail
-Host imap.gmail.com
-User martinez.dominic147@gmail.com
-#+end_src
-*** Programming Languages
-**** Rust
+**** Base
+We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lines.
 #+begin_src scheme
-(use-modules (gnu packages rust))
+  (define %emacs-base-packages
+    (list emacs
+          emacs-use-package
+          emacs-delight))
 
-(define-public %rust-home-module
-  (make-home-module (list rust) '()))
-#+end_src
-**** Node
-#+begin_src scheme
-(use-modules (gnu packages node))
+  (define %emacs-base-services
+    (list
+     (simple-service 'emacs-config-service
+                     home-files-service-type
+                     `(("emacs.d/init.el" ,(local-file "../emacs/init.el"))))))
 
-(define-public %node-home-module
-  (make-home-module (list node) '()))
+  (define-public %emacs-base-module
+    (home-module %emacs-base-packages %emacs-base-services))
 #+end_src
-**** C/C++
-#+begin_src scheme
-(use-modules (gnu packages llvm))
 
-(define-public %c-home-module
-  (make-home-module (list clang-toolchain) '()))
+#+begin_src elisp :mkdirp yes
+  (eval-when-compile (require 'use-package))
 #+end_src
-**** Python
+**** Theme
 #+begin_src scheme
-(use-modules (gnu packages python))
+  (define-public %emacs-theme-module
+    (package-module (list emacs-all-the-icons
+                          emacs-doom-themes
+                          emacs-solaire-mode
+                          emacs-doom-modeline)))
+#+end_src
 
-(define-public %python-home-module
-  (make-home-module (list python) '()))
-#+end_src
-**** Haskell
-#+begin_src scheme
-(use-modules (gnu packages haskell)
-             (gnu packages haskell-apps))
+Install icons only if not installed. See [[https://github.com/domtronn/all-the-icons.el/issues/120]].
+#+begin_src elisp
+  (defun dm/font-installed (font-name)
+    "Check if font with FONT-NAME is available."
+    (if (find-font (font-spec :name font-name))
+        t
+      nil))
 
-(define-public %haskell-home-module
-  (make-home-module (list ghc hoogle) '()))
+  (use-package all-the-icons
+    :config
+    (when (and (not (dm/font-installed "all-the-icons"))
+               (window-system))
+      (all-the-icons-install-fonts t)))
 #+end_src
-**** Racket
-#+begin_src scheme
-(use-modules (gnu packages racket))
 
-(define-public %racket-home-module
-  (make-home-module (list racket) '()))
-#+end_src
-**** SML
-#+begin_src scheme
-(use-modules (gnu packages sml))
+Use the ~doom-monokai-pro~ theme.
+#+begin_src elisp
+  (use-package doom-themes
+    :config
+    ;; Global settings (defaults)
+    (setq doom-themes-enable-bold t    ; if nil, bold is universally disabled
+          doom-themes-enable-italic t) ; if nil, italics is universally disabled
+    (load-theme 'doom-monokai-pro t)
 
-(define-public %sml-home-module
-  (make-home-module (list smlnj) '()))
+    ;; Enable flashing mode-line on errors
+    (doom-themes-visual-bell-config)
+    ;; Enable treemacs theme
+    (setq doom-themes-treemacs-theme "doom-atom") ; use "doom-colors" for less minimal icon theme
+    (doom-themes-treemacs-config)
+    ;; Corrects (and improves) org-mode's native fontification.
+    (doom-themes-org-config))
 #+end_src
-**** Full Language Configuration
+
+Dim non-source buffers
+#+begin_src elisp
+  (use-package solaire-mode
+    :init (solaire-global-mode))
+#+end_src
+
+Use ~doom-modeline~.
+#+begin_src elisp
+  (use-package doom-modeline
+    :init (doom-modeline-mode 1))
+#+end_src
+
+Let's also clean up the interface a bit.
+#+begin_src elisp
+  (scroll-bar-mode -1)    ; Disable visible scrollbar
+  (tool-bar-mode -1)      ; Disable the toolbar
+  (tooltip-mode -1)       ; Disable tooltips
+  (menu-bar-mode -1)      ; Disable the menu bar
+  (set-fringe-mode 10)    ; Give some breathing room
+#+end_src
+
+And improve scrolling.
+#+begin_src elisp
+  (setq mouse-wheel-scroll-amount '(1 ((shift) . 1))) ;; one line at a time
+  (setq mouse-wheel-progressive-speed nil) ;; don't accelerate scrolling
+  (setq mouse-wheel-follow-mouse 't) ;; scroll window under mouse
+  (setq scroll-step 1) ;; keyboard scroll one line at a time
+#+end_src
+**** Completion
 #+begin_src scheme
-(define-public %full-languages-home-module
-  (append-home-modules (list
-                        %rust-home-module
-                        %node-home-module
-                        %c-home-module
-                        %python-home-module
-                        %haskell-home-module
-                        %racket-home-module
-                        %sml-home-module)))
+  (define-public %emacs-completion-module
+    (package-module (list ripgrep
+                          emacs-which-key
+                          emacs-vertico
+                          emacs-orderless
+                          emacs-marginalia
+                          emacs-consult
+                          emacs-company)))
+#+end_src
+
+#+begin_src elisp
+  (use-package which-key
+    :init (which-key-mode)
+    ;; Don't display which-key mode
+    :delight
+    :config (setq which-key-idle-delay 0.3))
+#+end_src
+
+Vertico uses several companion packages.
+#+begin_src elisp
+  (use-package vertico
+    :init (vertico-mode)
+    ;; Don't display vertico mode
+    :delight)
+#+end_src
+
+Orderless lets you query for key words in any order. This is great when you don't know exactly what you are looking for.
+#+begin_src elisp
+  (use-package orderless
+    :custom (completion-styles '(orderless)))
+#+end_src
+
+Marginalia adds descriptions to the completion minibuffer.
+#+begin_src elisp
+  (use-package marginalia
+    :init (marginalia-mode)
+    :delight)
+#+end_src
+
+Consult provides search and navigation commands. See [[https://github.com/minad/consult#use-package-example]] for configuration options.
+#+begin_src elisp
+  (use-package consult)
+#+end_src
+
+Company provides general text completion.
+#+begin_src elisp
+  (use-package company
+    :init (company-mode)
+    :delight)
+#+end_src
+**** Utilities
+#+begin_src scheme
+  (define-public %emacs-utilities-module
+    (package-module (list emacs-projectile)))
+#+end_src
+
+Projectile provides project management tools.
+#+begin_src elisp
+  (use-package projectile
+    :init (projectile-mode)
+    :delight
+    :bind (("C-c p" . projectile-command-map)))
+#+end_src
+**** Languages
+***** Syntax Checking
+#+begin_src scheme
+  (define-public %emacs-syntax-module
+    (package-module (list emacs-lsp-mode
+                          emacs-lsp-ui
+                          emacs-flycheck)))
+#+end_src
+
+#+begin_src elisp
+  (use-package lsp-mode
+    :init (setq lsp-keymap-prefix "C-c l")
+    :hook ((lsp-mode . lsp-enable-which-key-integration)
+           ;; LSP-enabled languages
+           (c++-mode . lsp))
+    :commands lsp)
+
+  (use-package lsp-ui :commands lsp-ui-mode)
+
+  (use-package flycheck
+    :init (global-flycheck-mode))
+#+end_src
+***** Lisp
+#+begin_src scheme
+  (define-public %emacs-lisp-module
+    (package-module (list emacs-geiser-guile
+                          emacs-geiser-racket
+                          emacs-rainbow-delimiters)))
+#+end_src
+
+#+begin_src elisp
+  (use-package geiser-guile
+    ;; Assume guile scheme by default
+    :config (setq geiser-default-implementation 'guile))
+  (use-package geiser-racket)
+  (use-package rainbow-delimiters
+    :hook (prog-mode . rainbow-delimiters-mode))
+#+end_src
+***** SML
+#+begin_src scheme
+  (use-modules (gnu packages sml))
+
+  (define-public %emacs-sml-module
+    (package-module (list smlnj
+                          emacs-sml-mode)))
+#+end_src
+
+#+begin_src elisp
+  (use-package sml-mode)
+#+end_src
+***** C/C++
+#+begin_src scheme
+  (use-modules (gnu packages llvm))
+
+  (define-public %emacs-c-module
+    (package-module (list clang-toolchain)))
+#+end_src
+***** Full Language Module
+#+begin_src scheme
+  (define-public %emacs-language-full-module
+    (append-home-modules (list %emacs-syntax-module
+                               %emacs-lisp-module)))
+#+end_src
+**** Org Mode
+#+begin_src scheme
+  (define-public %emacs-org-module
+    (package-module (list emacs-org
+                          emacs-org-roam)))
+#+end_src
+
+#+begin_src elisp
+  (use-package org
+    :config
+    ;; Indent content under headlines
+    (setq org-startup-indented t))
+
+  (use-package org-roam
+    ;; Disable v2 startup warning
+    :init (setq org-roam-v2-ack t))
+#+end_src
+**** Full Emacs Module
+#+begin_src scheme
+  (define-public %emacs-full-module
+    (append-home-modules
+     (list %emacs-base-module
+           %emacs-theme-module
+           %emacs-completion-module
+           %emacs-utilities-module
+           %emacs-org-module
+           %emacs-language-full-module)))
 #+end_src
 *** Nix
 Many useful applications are not available in the Guix package repository due to their licensing requirements. Until I learn to create Guix packages, the simplest solution is to use Nix packages. In the current setup, all Nix packages will be tangled together in the [[Reconfigure Home]] script. Nix is installed system-wide to accomadate it's daemon service. Nix shell setup is done in [[Shell]].
@@ -783,67 +615,67 @@ TODO: Use a nicer, Lisp solution to managing Nix packages.
 
 The following Nix config allows unfree packages and sets variables for path/desktop entries
 #+begin_src scheme
-(define %nix-services
-  (list
-   (simple-service 'nix-unfree-config-service
-                   home-files-service-type
-                   `(("config/nixpkgs/config.nix" ,(plain-file "nix-unfree-config"
-                                                                "{ allowUnfree = true; }"))))
+  (define %nix-services
+    (list
+     (simple-service 'nix-unfree-config-service
+                     home-files-service-type
+                     `(("config/nixpkgs/config.nix" ,(plain-file "nix-unfree-config"
+                                                                 "{ allowUnfree = true; }"))))
 
-   (simple-service 'nix-env-service
-                   home-environment-variables-service-type
-                   ;; For desktop files to work we need to not only source the nix
-                   ;; env in our interactive shell, but also add the nix path to the
-                   ;; global profile
-                   `(("PATH" . "$PATH:$HOME/.nix-profile/bin")
-                     ("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.nix-profile/share")
-                     ("XDG_CONFIG_DIRS" . "$XDG_CONFIG_DIRS:$HOME/.nix-profile/etc/xdg")))))
+     (simple-service 'nix-env-service
+                     home-environment-variables-service-type
+                     ;; For desktop files to work we need to not only source the nix
+                     ;; env in our interactive shell, but also add the nix path to the
+                     ;; global profile
+                     `(("PATH" . "$PATH:$HOME/.nix-profile/bin")
+                       ("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.nix-profile/share")
+                       ("XDG_CONFIG_DIRS" . "$XDG_CONFIG_DIRS:$HOME/.nix-profile/etc/xdg")))))
 
-(define-public %nix-home-module
-  (make-home-module '() %nix-services))
+  (define-public %nix-module
+    (home-module '() %nix-services))
 #+end_src
 *** Applications
 #+begin_src scheme
-(use-modules (nongnu packages mozilla)
-             (gnu packages maths)
-             (gnu packages libreoffice)
-             (gnu packages inkscape)
-             (gnu packages gimp)
-             (gnu packages video)
-             (gnu packages audio)
-             (gnu packages qt)
-             (gnu packages package-management))
+  (use-modules (nongnu packages mozilla)
+               (gnu packages maths)
+               (gnu packages libreoffice)
+               (gnu packages inkscape)
+               (gnu packages gimp)
+               (gnu packages video)
+               (gnu packages audio)
+               (gnu packages qt)
+               (gnu packages package-management))
 
-(define %applications-packages
-  (list
-   firefox
-   speedcrunch
-   libreoffice
-   inkscape
-   gimp
-   vlc
-   handbrake
-   ffmpeg
-   audacity
-   ;; QT apps require this module to use icons, and some apps
-   ;; incorrectly don't have it as a dependency.
-   qtsvg
-   ;; Some apps (namely anki) can't be effectively managed in Nix OR Guix, so we use flatpak instead.
-   flatpak))
+  (define %applications-packages
+    (list
+     firefox
+     speedcrunch
+     libreoffice
+     inkscape
+     gimp
+     vlc
+     handbrake
+     ffmpeg
+     audacity
+     ;; QT apps require this module to use icons, and some apps
+     ;; incorrectly don't have it as a dependency.
+     qtsvg
+     ;; Some apps (namely anki) can't be effectively managed in Nix OR Guix, so we use flatpak instead.
+     flatpak))
 
-(define %applications-services
-  (list
-   (simple-service 'flatpak-integration-service
-                   home-environment-variables-service-type
-                   `(("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.local/share/flatpak/exports/share")))))
+  (define %applications-services
+    (list
+     (simple-service 'flatpak-integration-service
+                     home-environment-variables-service-type
+                     `(("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.local/share/flatpak/exports/share")))))
 
-(define-public %applications-home-module
-  (make-home-module %applications-packages %applications-services))
+  (define-public %applications-module
+    (home-module %applications-packages %applications-services))
 #+end_src
 
 Nix applications:
 #+begin_src shell :noweb-ref nix-packages :noweb-sep " " :tangle no
-nixpkgs.discord nixpkgs.slack nixpkgs.pdfmixtool nixpkgs._1password-gui nixpkgs.spotify
+  nixpkgs.discord nixpkgs.slack nixpkgs.pdfmixtool nixpkgs._1password-gui nixpkgs.spotify
 #+end_src
 
 Manually installed applications:
@@ -851,79 +683,79 @@ Manually installed applications:
 - Anki
 *** Fonts
 #+begin_src scheme
-(use-modules (gnu packages fonts)
-             (gnu packages gnome)
-             (gnu packages gnome-xyz))
+  (use-modules (gnu packages fonts)
+               (gnu packages gnome)
+               (gnu packages gnome-xyz))
 
-(define-public %fonts-home-module
-  (make-home-module (list
-                     font-hack
-                     font-lato
-                     font-google-noto
-                     font-google-roboto
-                     gnome-icon-theme
-                     adwaita-icon-theme
-                     hicolor-icon-theme
-                     arc-icon-theme
-                     font-awesome)
-                    '()))
+  (define-public %fonts-module
+    (home-module (list
+                  font-hack
+                  font-lato
+                  font-google-noto
+                  font-google-roboto
+                  gnome-icon-theme
+                  adwaita-icon-theme
+                  hicolor-icon-theme
+                  arc-icon-theme
+                  font-awesome)
+                 '()))
 #+end_src
 *** Japanese
 **** Japanese Input
 IBus requires the cache to be removed and the following environment variables to be set for Anthy to work. See [[https://issues.guix.gnu.org/35610]].
 
 #+begin_src scheme
-(use-modules (gnu packages fcitx5))
+  (use-modules (gnu packages fcitx5))
 
-(define %jpn-input-packages (list
-                             fcitx5
-                             fcitx5-qt
-                             fcitx5-gtk
-                             fcitx5-configtool
-                             fcitx5-chinese-addons))
+  (define %jpn-input-packages (list
+                               fcitx5
+                               fcitx5-qt
+                               fcitx5-gtk
+                               fcitx5-configtool
+                               fcitx5-chinese-addons))
 
-(define %jpn-input-services
-  (list
-   (simple-service 'jpn-input-service
-                   home-environment-variables-service-type
-                   `(("GUIX_GTK2_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-2.0/2.10.0/immodules-gtk2.cache")
-                     ("GUIX_GTK3_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-3.0/3.0.0/immodules-gtk3.cache")
-                     ("GTK_IM_MODULE" . "fcitx")
-                     ("QT_IM_MODULE" . "fcitx")
-                     ("XMODIFIERS" . "@im=fcitx")))))
+  (define %jpn-input-services
+    (list
+     (simple-service 'jpn-input-service
+                     home-environment-variables-service-type
+                     `(("GUIX_GTK2_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-2.0/2.10.0/immodules-gtk2.cache")
+                       ("GUIX_GTK3_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-3.0/3.0.0/immodules-gtk3.cache")
+                       ("GTK_IM_MODULE" . "fcitx")
+                       ("QT_IM_MODULE" . "fcitx")
+                       ("XMODIFIERS" . "@im=fcitx")))))
 
-(define-public %jpn-input-home-module
-  (make-home-module %jpn-input-packages %jpn-input-services))
+  (define-public %jpn-input-module
+    (home-module %jpn-input-packages %jpn-input-services))
 #+end_src
 **** Study Setup
 ***** Anki Installation
 Currently the necessary version of Anki can't be packaged because of NPM dependencies. We have to use flatpak instead.
 #+begin_src shell :tangle no
-flatpak install --user flathub net.ankiweb.Anki
+  flatpak install --user flathub net.ankiweb.Anki
 #+end_src
 
 Downgrading to the Migaku supported version is /required/, as the Migaku addons refuse to run on any other version. As of /2021-01-05/, the Migaku supported version is ~v2.1.35~. The following script downgrades Anki to the correct version.
 #+begin_src shell :tangle no
-flatpak update --user \
-    --commit=4b3fce736cd9b2a63fa5639f72f74563c1d3bb108dc93516bbf0af89623975d2 \
-    net.ankiweb.Anki
+  flatpak update --user \
+          --commit=4b3fce736cd9b2a63fa5639f72f74563c1d3bb108dc93516bbf0af89623975d2 \
+          net.ankiweb.Anki
 #+end_src
 
 When the Migaku supported version is bumped, the correct commit to pin can be found with the following command.
 #+begin_src shell :tangle no
-flatpak remote-info --log --user flathub net.ankiweb.Anki
+  flatpak remote-info --log --user flathub net.ankiweb.Anki
 #+end_src
 
 For whatever reason, flatpak Anki cannot open a file dialog, meaning flatpak's sandbox prevents the install of a downloaded Anki addon. To fix this, we first override Anki's permissions, and can then double-click the downloaded addon to install it.
 #+begin_src shell :tangle no
-flatpak --user override net.ankiweb.Anki --filesystem=host:ro
+  flatpak --user override net.ankiweb.Anki --filesystem=host:ro
 #+end_src
 
 We also have to manually put necessary fonts in ~~/.local/share/fonts~ since flatpak doesn't recognize Guix font directories. We also can't symlink because of flatpak's sandboxing, so our setup script has to copy them manually. See [[Reconfigure Apps]].
 #+begin_src scheme
-;; TODO: Can we set Anki up declaratively?
-(define-public %jpn-study-home-module
-  (make-home-module '() '()))
+  ;; TODO: Can we set Anki up declaratively?
+  (define-public %jpn-study-module
+    (home-module '() '()))
 #+end_src
 ***** Anki Addons
 - Migaku Japanese: 278530045
@@ -931,7 +763,7 @@ We also have to manually put necessary fonts in ~~/.local/share/fonts~ since fla
   + [[https://mega.nz/file/yiwlDIaA#e1CQot7oapShNt36Ys5XVOPwf-DsGT8lkw9nMeVG18o][Download]] audio
   + Unzip audio to Migaku addon folder
     #+begin_src shell :tangle no
-    unzip ~/Downloads/accentAudio.zip -d ~/.var/app/net.ankiweb.Anki/data/Anki2/addons21/278530045/user_files/
+      unzip ~/Downloads/accentAudio.zip -d ~/.var/app/net.ankiweb.Anki/data/Anki2/addons21/278530045/user_files/
     #+end_src
 - Migaku Kanji God: 1872210448
 - Migaku Dictionary: 1655992655
@@ -943,28 +775,27 @@ We also have to manually put necessary fonts in ~~/.local/share/fonts~ since fla
 [[https://www.patreon.com/posts/46934225]]
 **** Full Japanese Configuration
 #+begin_src scheme
-(define-public %full-jpn-home-module
-  (append-home-modules (list
-                        %jpn-input-home-module
-                        %jpn-study-home-module)))
+  (define-public %jpn-full-module
+    (append-home-modules (list
+                          %jpn-input-module
+                          %jpn-study-module)))
 #+end_src
 *** Full Configuration
 #+begin_src scheme
-(define-public %full-home-module
-  (append-home-modules (list
-                        %shell-home-module
-                        %security-home-module
-                        %git-home-module
-                        %utilities-home-module
-                        %emacs-home-module
-                        %full-languages-home-module
-                        %nix-home-module
-                        %applications-home-module
-                        %fonts-home-module
-                        %full-jpn-home-module)))
+  (define-public %full-module
+    (append-home-modules (list
+                          %shell-module
+                          %security-module
+                          %git-module
+                          %utilities-module
+                          %emacs-full-module
+                          %nix-module
+                          %applications-module
+                          %fonts-module
+                          %jpn-full-module)))
 
-(define-public %home-packages (home-module-packages %full-home-module))
-(define-public %home-services (home-module-services %full-home-module))
+  (define-public %home-packages (home-module-packages %full-module))
+  (define-public %home-services (home-module-services %full-module))
 #+end_src
 * Machine Configurations
 ** XPS 9700
@@ -983,7 +814,7 @@ We also have to manually put necessary fonts in ~~/.local/share/fonts~ since fla
 (home-environment
  (packages %home-packages)
  (services (cons*
-            (make-machine-service "xps-9700")
+            (machine-service "xps-9700")
             %home-services)))
 #+end_src
 ** Phanteks Desktop
@@ -1001,7 +832,7 @@ We also have to manually put necessary fonts in ~~/.local/share/fonts~ since fla
 (home-environment
  (packages %home-packages)
  (services (cons*
-            (make-machine-service "phanteks-desktop")
+            (machine-service "phanteks-desktop")
             %home-services)))
 #+end_src
 * Scripts
