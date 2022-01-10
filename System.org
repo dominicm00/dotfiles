@@ -1,4 +1,5 @@
 #+TITLE: System
+#+STARTUP: content
 
 * Get Secret
 Fetch a secret value to tangle into the configuration.
@@ -384,11 +385,13 @@ We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lin
 #+end_src
 **** Theme
 #+begin_src scheme
-  (define-public %emacs-theme-module
-    (package-module (list emacs-all-the-icons
-                          emacs-doom-themes
-                          emacs-solaire-mode
-                          emacs-doom-modeline)))
+      (define-public %emacs-theme-module
+        (package-module (list emacs-all-the-icons
+                              emacs-doom-themes
+                              emacs-solaire-mode
+                              emacs-doom-modeline
+                              emacs-page-break-lines
+                              emacs-dashboard)))
 #+end_src
 
 Install icons only if not installed. See [[https://github.com/domtronn/all-the-icons.el/issues/120]].
@@ -434,6 +437,26 @@ Use ~doom-modeline~.
 #+begin_src elisp
   (use-package doom-modeline
     :init (doom-modeline-mode 1))
+#+end_src
+
+Have a pretty home screen
+#+begin_src elisp
+  (use-package page-break-lines
+    :init (global-page-break-lines-mode))
+
+  (use-package dashboard
+    :config
+    (dashboard-setup-startup-hook)
+    ;; Work correctly with daemon mode
+    (setq initial-buffer-choice (lambda () (get-buffer "*dashboard*")))
+    (setq dashboard-banner-logo-title "Welcome to The Zone")
+    (setq dashboard-set-init-info t)
+    (setq dashboard-projects-backend 'projectile)
+    (setq dashboard-startup-banner 'logo)
+    (setq dashboard-items '((projects . 5)
+                            (bookmarks . 5)
+                            (recents . 5)
+                            (agenda . 10))))
 #+end_src
 
 Let's also clean up the interface a bit.
@@ -507,7 +530,15 @@ Company provides general text completion.
 **** Utilities
 #+begin_src scheme
   (define-public %emacs-utilities-module
-    (package-module (list emacs-projectile)))
+    (package-module (list emacs-magit
+                          emacs-projectile
+                          emacs-hl-todo
+                          emacs-treemacs-extra)))
+#+end_src
+
+Magit, because if you aren't using it what are you doing here?
+#+begin_src elisp
+  (use-package magit)
 #+end_src
 
 Projectile provides project management tools.
@@ -517,12 +548,52 @@ Projectile provides project management tools.
     :delight
     :bind (("C-c p" . projectile-command-map)))
 #+end_src
+
+hl-todo highlights TODO values
+#+begin_src elisp
+  (use-package emacs-hl-todo
+    :hook (prog-mode . hl-todo-mode)
+    :hook (yaml-mode . hl-todo-mode)
+    :config
+    (setq hl-todo-highlight-punctuation ":"
+          hl-todo-keyword-faces
+          `(;; For things that need to be done, just not today.
+            ("TODO" warning bold)
+            ;; For problems that will become bigger problems later if not
+            ;; fixed ASAP.
+            ("FIXME" error bold)
+            ;; For tidbits that are unconventional and not intended uses of the
+            ;; constituent parts, and may break in a future update.
+            ("HACK" font-lock-constant-face bold)
+            ;; For things that were done hastily and/or hasn't been thoroughly
+            ;; tested. It may not even be necessary!
+            ("REVIEW" font-lock-keyword-face bold)
+            ;; For especially important gotchas with a given implementation,
+            ;; directed at another user other than the author.
+            ("NOTE" success bold)
+            ;; For things that just gotta go and will soon be gone.
+            ("DEPRECATED" font-lock-doc-face bold)
+            ;; For a known bug that needs a workaround
+            ("BUG" error bold)
+            ;; For warning about a problematic or misguiding code
+            ("XXX" font-lock-constant-face bold))))
+#+end_src
+
+Treemacs for epic project directories. See [[https://github.com/Alexander-Miller/treemacs#installation]] for configuration options.
+#+begin_src elisp
+  ;;(use-package treemacs)
+  ;;(use-package treemacs-projectile
+  ;;  :after (treemacs projectile))
+  ;;(use-package treemacs-magit
+  ;;  :after (treemacs magit))
+#+end_src
 **** Languages
 ***** Syntax Checking
 #+begin_src scheme
   (define-public %emacs-syntax-module
     (package-module (list emacs-lsp-mode
                           emacs-lsp-ui
+                          emacs-lsp-treemacs
                           emacs-flycheck)))
 #+end_src
 
@@ -534,7 +605,8 @@ Projectile provides project management tools.
            (c++-mode . lsp))
     :commands lsp)
 
-  (use-package lsp-ui :commands lsp-ui-mode)
+  ;;(use-package lsp-ui :commands lsp-ui-mode)
+  ;;(use-package lsp-treemacs :commands lsp-treemacs-errors-list)
 
   (use-package flycheck
     :init (global-flycheck-mode))
@@ -578,7 +650,9 @@ Projectile provides project management tools.
 #+begin_src scheme
   (define-public %emacs-language-full-module
     (append-home-modules (list %emacs-syntax-module
-                               %emacs-lisp-module)))
+                               %emacs-lisp-module
+                               %emacs-sml-module
+                               %emacs-c-module)))
 #+end_src
 **** Org Mode
 #+begin_src scheme
@@ -591,7 +665,35 @@ Projectile provides project management tools.
   (use-package org
     :config
     ;; Indent content under headlines
-    (setq org-startup-indented t))
+    (setq org-startup-indented t)
+    
+    ;; Borrowed from https://github.com/hlissner/doom-emacs/blob/develop/modules/lang/org/config.el
+    ;; HACK Face specs fed directly to `org-todo-keyword-faces' don't respect
+    ;;      underlying faces like the `org-todo' face does, so we define our own
+    ;;      intermediary faces that extend from org-todo.
+    (with-no-warnings
+      (custom-declare-face '+org-todo-active  '((t (:inherit (bold font-lock-constant-face org-todo)))) "")
+      (custom-declare-face '+org-todo-project '((t (:inherit (bold font-lock-doc-face org-todo)))) "")
+      (custom-declare-face '+org-todo-onhold  '((t (:inherit (bold warning org-todo)))) "")
+      (custom-declare-face '+org-todo-cancel  '((t (:inherit (bold error org-todo)))) ""))
+    (setq org-todo-keywords
+          '((sequence
+             "TODO(t)"  ; A task that needs doing & is ready to do
+             "PROJ(p)"  ; A project, which usually contains other tasks
+             "LOOP(r)"  ; A recurring task
+             "STRT(s)"  ; A task that is in progress
+             "WAIT(w)"  ; Something external is holding up this task
+             "HOLD(h)"  ; This task is paused/on hold because of me
+             "IDEA(i)"  ; An unconfirmed and unapproved task or notion
+             "|"
+             "DONE(d)"  ; Task successfully completed
+             "KILL(k)")) ; Task was cancelled, aborted or is no longer applicable
+          org-todo-keyword-faces
+          '(("STRT" . +org-todo-active)
+            ("WAIT" . +org-todo-onhold)
+            ("HOLD" . +org-todo-onhold)
+            ("PROJ" . +org-todo-project)
+            ("KILL" . +org-todo-cancel))))
 
   (use-package org-roam
     ;; Disable v2 startup warning
