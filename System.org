@@ -335,15 +335,15 @@ Git should be configured to use the correct identity and integrate with PGP.
 
 #+begin_src gitconfig :tangle base/dominic-gitconfig
 [user]
-        email = dom@dominicm.dev
-        name = Dominic Martinez
-        signingKey = 44F2D37ED666838793A3CCD1A3DCD91F4C759B63
+	email = dom@dominicm.dev
+	name = Dominic Martinez
+	signingKey = 44F2D37ED666838793A3CCD1A3DCD91F4C759B63
 
 [tag]
-        forceSignAnnotated = true
+	forceSignAnnotated = true
 
 [commit]
-        gpgSign = true
+	gpgSign = true
 #+end_src
 *** Utilities
 #+begin_src scheme
@@ -759,7 +759,7 @@ Adds support for git config/attributes/ignore modes.
           ("HOLD" . +org-todo-onhold)
           ("PROJ" . +org-todo-project)
           ("KILL" . +org-todo-cancel))))
-  #+end_src
+#+end_src
 ***** HOLD Org Roam
 This currently isn't working since it depends on non-existent functions to update the org roam
 file. We need to either package and use [[https://github.com/d12frosted/vulpea][Vulpea]] or create our own functions to tell if a file is an
@@ -809,10 +809,10 @@ tasks."
     #'car
     (org-roam-db-query
      [:select [nodes:file]
-	      :from tags
-	      :left-join nodes
-	      :on (= tags:node-id nodes:id)
-	      :where (like tag (quote "%\"todo\"%"))]))))
+              :from tags
+              :left-join nodes
+              :on (= tags:node-id nodes:id)
+              :where (like tag (quote "%\"todo\"%"))]))))
 
 (defun dm-roam/update-todo-files (&rest _)
   "Update the value of `org-agenda-files'."
