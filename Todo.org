@@ -1,7 +1,9 @@
 #+TITLE: Todo
 
-* TODO Logitech Universal Reciever
+* DONE Logitech Universal Reciever
 The ~solaar~ package provides support for managing the logitech reciever, but the permissions on the device are too strict. We need to create a ~udev~ rule that lets the appropriate ~/dev/hidraw*~ device be managed from user space, since the ~solaar~ package breaks when run with sudo.
+
+FIX: Can run ~solaar~ with ~sudo -E solaar~
 * TODO XPS 9700 Fingerprint Reader
 The ~fprintd~ daemon provides general fingerprint functionality, but the XPS 9700 requires proprietary drivers. No idea how these would be included as of yet.
 *Resources*
@@ -15,3 +17,11 @@ The new OS organization doesn't take the system-specific keyboard layout; I gues
 Files like org need to be synced outside of git; a good solution seems to be [[https://github.com/syncthing/syncthing][Syncthing]].
 * TODO Treemacs
 The treemacs package currently doesn't work due to missing dependencies that are not in Guix. Once we get our local Guix contributing setup ready these should be added.
+* TODO Wayland
+Zoom currently doesn't support Wayland, but the web client works because of Firefox. Until Zoom supports Wayland this is a valid option.
+* PROJ Guix Issues
+** TODO Git Modes
+Named ~git-modes~ instead of ~emacs-git-modes~ for some reason.
+** TODO Fcitx Mozc
+** TODO Build local Guix packages
+Everything rides on this; why does ~./pre-inst-env~ not work?
