@@ -416,6 +416,13 @@ We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lin
 (setq-default indent-tabs-mode nil)
 #+end_src
 
+It's useful to add many items to an existing list so we define a small helper.
+#+begin_src elisp
+(defun dm/add-many-to-list (l &rest to-add)
+  "Add multiple items to a list."
+  (dolist (item to-add)
+    (add-to-list l item)))
+#+end_src
 **** Theme
 #+begin_src scheme
 (define-public %emacs-theme-module
@@ -893,17 +900,31 @@ User martinez.dominic147@gmail.com
 
 **** Messaging
 #+begin_src elisp :noweb yes
-(setq erc-server "irc.libera.chat"
-      erc-nick "dominicm"
-      erc-password "<<secret("irc-password")>>"
-      erc-user-full-name "Dominic Martinez"
-      erc-track-shorten-start 8
-      erc-autojoin-channels-alist '(("irc.libera.chat"
-                                     "#systemcrafters"
-                                     "#emacs"
-                                     "#guix"))
-      erc-kill-buffer-on-part t
-      erc-auto-query 'bury)
+;; Enable ERC modules
+(use-package erc
+  :init
+  (setq erc-server "irc.libera.chat"
+        erc-nick "dominicm"
+        erc-user-full-name "Dominic Martinez"
+        erc-track-shorten-start 8
+        erc-autojoin-channels-alist '(("libera.chat"
+                                       "#systemcrafters"
+                                       "#emacs"
+                                       "#guix"))
+        erc-kill-buffer-on-part t
+        erc-auto-query 'bury
+        ;; NickServ setup
+        erc-prompt-for-nickserv-password nil
+        erc-nickserv-passwords '((Libera.Chat (("dominicm" . "<<secret("irc-password")>>")))))
+
+  :config
+  (dm/add-many-to-list 'erc-modules
+                       'autoaway
+                       'notifications
+                       'services)
+  (erc-update-modules)
+  ;; NickServ setup
+  (erc-services-mode))
 #+end_src
 
 **** Full Emacs Module
