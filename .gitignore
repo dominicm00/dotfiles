@@ -1,7 +1,12 @@
-# Ignore everything but Org files, channels, and tangle script
+# Ignore everything but whitelisted files
 *
 !.gitignore
 !*.org
 !channels.scm
 !tangle.sh
+!secrets/
+!secrets/*
+!secrets/**/*
 !flatpak-fonts/
+!flatpak-fonts/*
+!flatpak-fonts/**/*
