@@ -4,14 +4,16 @@
 * Get Secret
 Fetch a secret value to tangle into the configuration.
 #+name: secret
-#+begin_src shell :var NAME="*"
+#+begin_src sh :var NAME="*"
 gpg --decrypt --quiet secrets/${NAME}.gpg
 #+end_src
+
 * Universal Configuration
 ** Base System Configuration
 :PROPERTIES:
 :header-args: :tangle base/system.scm
 :END:
+
 *** Functions/Modules
 #+begin_src scheme :mkdirp yes
 (define-module (base system))
@@ -84,6 +86,7 @@ custom layout has thus-far been a huge pain.
 #+begin_src scheme
 (define-public %colemak-layout (keyboard-layout "us" "colemak_dh"))
 #+end_src
+
 *** Base Operating System
 #+begin_src scheme
 (define-public %base-operating-system
@@ -213,10 +216,12 @@ custom layout has thus-far been a huge pain.
 
               %desktop-services))))
 #+end_src
+
 ** Base Home Configuration
 :PROPERTIES:
 :header-args: :tangle base/home.scm
 :END:
+
 *** Functions/Modules
 #+begin_src scheme
 (define-module (base home)
@@ -255,6 +260,7 @@ custom layout has thus-far been a huge pain.
                   home-environment-variables-service-type
                   `(("DOTFILES_MACHINE" . ,machine))))
 #+end_src
+
 *** Shell
 #+begin_src scheme
 (use-modules (gnu packages shells)
@@ -291,6 +297,7 @@ custom layout has thus-far been a huge pain.
 (define-public %shell-module
   (home-module %shell-packages %shell-services))
 #+end_src
+
 *** Security
 To generate/manage PGP keys, we need to configure a pinentry tool. We also let GnuPG manage ssh
 authentication.
@@ -320,6 +327,7 @@ authentication.
 (define-public %security-module
   (service-module %security-services))
 #+end_src
+
 *** Git
 Git should be configured to use the correct identity and integrate with PGP.
 #+begin_src scheme
@@ -345,6 +353,7 @@ Git should be configured to use the correct identity and integrate with PGP.
 [commit]
 	gpgSign = true
 #+end_src
+
 *** Utilities
 #+begin_src scheme
 (use-modules (gnu packages admin)
@@ -364,16 +373,19 @@ Git should be configured to use the correct identity and integrate with PGP.
                    unzip
                    solaar)))
 #+end_src
+
 *** Emacs
 :PROPERTIES:
 :header-args:scheme: :tangle base/home.scm
 :header-args:elisp: :tangle emacs/init.el
 :END:
+
 **** Modules
 #+begin_src scheme
 (use-modules (gnu packages emacs)
              (gnu packages emacs-xyz))
 #+end_src
+
 **** Base
 We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lines.
 #+begin_src scheme
@@ -403,6 +415,7 @@ We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lin
 ;; Spaces FTW
 (setq-default indent-tabs-mode nil)
 #+end_src
+
 **** Theme
 #+begin_src scheme
 (define-public %emacs-theme-module
@@ -495,6 +508,7 @@ And improve scrolling.
 (setq mouse-wheel-follow-mouse 't) ;; scroll window under mouse
 (setq scroll-step 1) ;; keyboard scroll one line at a time
 #+end_src
+
 **** TODO Completion
 #+begin_src scheme
 (define-public %emacs-completion-module
@@ -549,6 +563,7 @@ Company provides general text completion.
   :init (company-mode)
   :delight)
 #+end_src
+
 **** TODO Utilities
 #+begin_src scheme
 (define-public %emacs-utilities-module
@@ -610,6 +625,7 @@ for configuration options.
 ;;(use-package treemacs-magit
 ;;  :after (treemacs magit))
 #+end_src
+
 **** Languages
 ***** Syntax Checking
 #+begin_src scheme
@@ -634,6 +650,7 @@ for configuration options.
 (use-package flycheck
   :init (global-flycheck-mode))
 #+end_src
+
 ***** Lisp
 #+begin_src scheme
 (define-public %emacs-lisp-module
@@ -654,6 +671,7 @@ for configuration options.
 ;; Syntax checking
 (use-package flycheck-guile)
 #+end_src
+
 ***** SML
 #+begin_src scheme
 (use-modules (gnu packages sml))
@@ -666,6 +684,7 @@ for configuration options.
 #+begin_src elisp
 (use-package sml-mode)
 #+end_src
+
 ***** C/C++
 #+begin_src scheme
 (use-modules (gnu packages llvm))
@@ -673,6 +692,7 @@ for configuration options.
 (define-public %emacs-c-module
   (package-module (list clang-toolchain)))
 #+end_src
+
 ***** Configs
 Adds support for git config/attributes/ignore modes.
 #+begin_src scheme
@@ -683,6 +703,7 @@ Adds support for git config/attributes/ignore modes.
 #+begin_src elisp
 (use-package git-modes)
 #+end_src
+
 ***** TODO Python
 #+begin_src scheme
 (use-modules (gnu packages python))
@@ -701,6 +722,7 @@ Adds support for git config/attributes/ignore modes.
   :demand t
   :hook (python-mode . python-black-on-save-mode-enable-dwim))
 #+end_src
+
 ***** Full Language Module
 #+begin_src scheme
 (define-public %emacs-language-full-module
@@ -711,11 +733,14 @@ Adds support for git config/attributes/ignore modes.
                              %emacs-configs-module
                              %emacs-python-module)))
 #+end_src
+
 **** Org Mode
 ***** Modules
 #+begin_src scheme
-(define-public %emacs-org-module (package-module (list emacs-org emacs-org-roam)))
+(define-public %emacs-org-module
+  (package-module (list emacs-org emacs-org-roam)))
 #+end_src
+
 ***** Org Configuration
 #+begin_src elisp
 (use-package org
@@ -731,6 +756,12 @@ Adds support for git config/attributes/ignore modes.
 
   ;; Add "text" keyword for plaintext files
   (add-to-list 'org-src-lang-modes '("text" . fundamental))
+
+  ;; Add more languages to org babel
+  (org-babel-do-load-languages
+   'org-babel-load-languages
+   '((shell . t)
+     (python . t)))
 
   ;; Borrowed from https://github.com/hlissner/doom-emacs/blob/develop/modules/lang/org/config.el
   ;; HACK Face specs fed directly to `org-todo-keyword-faces' don't respect
@@ -760,6 +791,7 @@ Adds support for git config/attributes/ignore modes.
           ("PROJ" . +org-todo-project)
           ("KILL" . +org-todo-cancel))))
 #+end_src
+
 ***** HOLD Org Roam
 This currently isn't working since it depends on non-existent functions to update the org roam
 file. We need to either package and use [[https://github.com/d12frosted/vulpea][Vulpea]] or create our own functions to tell if a file is an
@@ -839,6 +871,7 @@ Then we hook in our helper functions.
   ;; Initialize org db mode; do this *after* configuration!
   (org-roam-db-autosync-mode))
 #+end_src
+
 **** TODO Mail
 #+begin_src scheme
 (use-modules (gnu packages mail))
@@ -857,6 +890,22 @@ IMAPAccount gmail
 Host imap.gmail.com
 User martinez.dominic147@gmail.com
 #+end_src
+
+**** Messaging
+#+begin_src elisp :noweb yes
+(setq erc-server "irc.libera.chat"
+      erc-nick "dominicm"
+      erc-password "<<secret("irc-password")>>"
+      erc-user-full-name "Dominic Martinez"
+      erc-track-shorten-start 8
+      erc-autojoin-channels-alist '(("irc.libera.chat"
+                                     "#systemcrafters"
+                                     "#emacs"
+                                     "#guix"))
+      erc-kill-buffer-on-part t
+      erc-auto-query 'bury)
+#+end_src
+
 **** Full Emacs Module
 #+begin_src scheme
 (define-public %emacs-full-module
@@ -868,6 +917,7 @@ User martinez.dominic147@gmail.com
          %emacs-org-module
          %emacs-language-full-module)))
 #+end_src
+
 *** TODO Nix
 Many useful applications are not available in the Guix package repository due to their licensing requirements. Until I learn
 to create Guix packages, the simplest solution is to use Nix packages. In the current setup, all Nix packages will be tangled
@@ -897,6 +947,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
 (define-public %nix-module
   (home-module '() %nix-services))
 #+end_src
+
 *** Applications
 #+begin_src scheme
 (use-modules (nongnu packages mozilla)
@@ -946,6 +997,7 @@ nixpkgs.discord nixpkgs.slack nixpkgs.pdfmixtool nixpkgs._1password-gui nixpkgs.
 Manually installed applications:
 - Zoom
 - Anki
+
 *** Fonts
 #+begin_src scheme
 (use-modules (gnu packages fonts)
@@ -965,6 +1017,7 @@ Manually installed applications:
                 font-awesome)
                '()))
 #+end_src
+
 *** Japanese
 **** TODO Japanese Input
 IBus requires the cache to be removed and the following environment variables to be set for Anthy to
@@ -993,6 +1046,7 @@ work. See [[https://issues.guix.gnu.org/35610]].
 (define-public %jpn-input-module
   (home-module %jpn-input-packages %jpn-input-services))
 #+end_src
+
 **** Study Setup
 ***** Anki Installation
 Currently the necessary version of Anki can't be packaged because of NPM dependencies. We have to
@@ -1031,6 +1085,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
 (define-public %jpn-study-module
   (home-module '() '()))
 #+end_src
+
 ***** Anki Addons
 - Migaku Japanese: 278530045
   Japanese accent audio is required for speech features.
@@ -1045,8 +1100,10 @@ script has to copy them manually. See [[Reconfigure Apps]].
 - Migaku Retirement: 1666520655
 - Migaku Flexible Grading: [[https://www.patreon.com/posts/45682536]]
   In Anki, click /Migaku > Enable Pass/Fail/.
+
 ***** Migaku Browser Extension
 [[https://www.patreon.com/posts/46934225]]
+
 **** Full Japanese Configuration
 #+begin_src scheme
 (define-public %jpn-full-module
@@ -1054,6 +1111,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
                         %jpn-input-module
                         %jpn-study-module)))
 #+end_src
+
 *** Full Configuration
 #+begin_src scheme
 (define-public %full-module
@@ -1071,6 +1129,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
 (define-public %home-packages (home-module-packages %full-module))
 (define-public %home-services (home-module-services %full-module))
 #+end_src
+
 * Machine Configurations
 ** XPS 9700
 *** System
@@ -1081,6 +1140,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
  (inherit %base-operating-system)
  (keyboard-layout %colemak-layout))
 #+end_src
+
 *** Home
 #+begin_src scheme :tangle machines/xps-9700-home.scm
 (use-modules (base home))
@@ -1091,6 +1151,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
             (machine-service "xps-9700")
             %home-services)))
 #+end_src
+
 ** Phanteks Desktop
 *** System
 #+begin_src scheme :tangle machines/phanteks-desktop-system.scm
@@ -1099,6 +1160,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
 (operating-system
  (inherit %base-operating-system))
 #+end_src
+
 *** Home
 #+begin_src scheme :tangle machines/phanteks-desktop-home.scm
 (use-modules (base home))
@@ -1109,6 +1171,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
             (machine-service "phanteks-desktop")
             %home-services)))
 #+end_src
+
 * Scripts
 :PROPERTIES:
 :header-args:shell: :shebang "#!/usr/bin/env bash"
@@ -1145,6 +1208,7 @@ function machine_script_init {
     script_init
 }
 #+end_src
+
 ** Reconfigure System
 We need to initialize the script with the current user to capture their environment, but then the
 system reconfiguration and bootloader entry all need to be done with the root user. To do this, we
@@ -1176,6 +1240,7 @@ sudo rs-sudo-subscript $MACHINE
 
 script_cleanup
 #+end_src
+
 ** Reconfigure Home
 :PROPERTIES:
 :header-args: :tangle bin/reconfigure-home
@@ -1192,6 +1257,7 @@ guix home -L . reconfigure --max-jobs=4 machines/${MACHINE}-home.scm
 
 script_cleanup
 #+end_src
+
 ** Reconfigure Apps
 :PROPERTIES:
 :header-args: :tangle bin/reconfigure-apps
@@ -1223,6 +1289,7 @@ doom doctor
 
 script_cleanup
 #+end_src
+
 ** Pull Guix Channels
 :PROPERTIES:
 :header-args: :tangle bin/guix-pull
@@ -1239,6 +1306,7 @@ guix pull -C channels.scm
 
 script_cleanup
 #+end_src
+
 ** Initialize User
 :PROPERTIES:
 :header-args: :tangle bin/init-user
@@ -1249,6 +1317,7 @@ The main step here is setting up nix, which can be done with the following:
 nix-channel --add https://nixos.org/channels/nixpkgs-unstable
 nix-channel --update
 #+end_src
+
 ** Guix Weather
 ~guix weather~ requires a plain package manifest to check packages, so we create a redundant
 manifest to make it easier to check substitute status for system/home packages.
@@ -1297,9 +1366,9 @@ NAME=$2
 cd secrets
 echo $SECRET | gpg --output ${NAME}.gpg --encrypt --recipient dom@dominicm.dev
 #+end_src
+
 ** Get Secret
 Fetch a secret value to use in a script.
-#+name: secret
 #+begin_src shell :noweb yes :tangle bin/get-secret
 <<script-utils>>
 script_init
