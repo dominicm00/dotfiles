@@ -889,13 +889,41 @@ Then we hook in our helper functions.
    (list
     (simple-service 'isync-mail-config-service
                     home-files-service-type
-                    `(("mbsyncrc" ,(local-file "./base/mbsyncrc")))))))
+                    `(("mbsyncrc" ,(local-file "./mbsyncrc")))))))
 #+end_src
 
 #+begin_src text :tangle base/mbsyncrc
 IMAPAccount gmail
 Host imap.gmail.com
 User martinez.dominic147@gmail.com
+PassCmd "get-secret gmail-password"
+SSLType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore gmail-remote
+Account gmail
+
+MaildirStore gmail-local
+SubFolders Verbatim
+# The trailing "/" is important
+Path ~/.mail/gmail/
+Inbox ~/.mail/gmail/Inbox
+
+Channel gmail
+Far :gmail-remote:
+Near :gmail-local:
+# Exclude everything under the internal [Gmail] folder, except the interesting folders
+Patterns * ![Gmail]* "[Gmail]/Sent Mail" "[Gmail]/Starred" "[Gmail]/All Mail"
+# Automatically create missing mailboxes, both locally and on the server
+Create Both
+# Sync the movement of messages between folders and deletions, add after making sure the sync works
+Expunge Both
+# Save the synchronization state files in the relevant directory
+SyncState *
+#+end_src
+
+#+begin_src elisp
+(use-package mu4e)
 #+end_src
 
 **** Messaging
@@ -936,7 +964,8 @@ User martinez.dominic147@gmail.com
          %emacs-completion-module
          %emacs-utilities-module
          %emacs-org-module
-         %emacs-language-full-module)))
+         %emacs-language-full-module
+         %emacs-mail-module)))
 #+end_src
 
 *** TODO Nix
@@ -1337,6 +1366,12 @@ The main step here is setting up nix, which can be done with the following:
 #+begin_src shell
 nix-channel --add https://nixos.org/channels/nixpkgs-unstable
 nix-channel --update
+#+end_src
+
+We also create necessary directories:
+#+begin_src shell
+mkdir ~/.mail/gmail
+mkdir ~/src
 #+end_src
 
 ** Guix Weather
