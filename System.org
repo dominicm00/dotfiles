@@ -101,9 +101,6 @@ custom layout has thus-far been a huge pain.
    (initrd microcode-initrd)
    (firmware (list linux-firmware))
 
-   ;; Use US layout by default
-   (keyboard-layout (keyboard-layout "us"))
-
    ;; Create personal user account
    (users (cons (user-account
                  (name "dominic")
@@ -204,11 +201,6 @@ custom layout has thus-far been a huge pain.
 
               ;; CUPS printing
               (service cups-service-type)
-
-              ;; Xorg keyboard layout
-              (set-xorg-configuration
-               (xorg-configuration
-                (keyboard-layout keyboard-layout)))
 
               ;; Bluetooth
               (bluetooth-service #:auto-enable? #t)
