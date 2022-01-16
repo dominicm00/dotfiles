@@ -45,6 +45,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu packages package-management)
              (gnu packages freedesktop)
              (gnu packages audio)
+             (gnu packages networking)
 
              (gnu services desktop)
              (gnu services xorg)
@@ -152,6 +153,7 @@ custom layout has thus-far been a huge pain.
               gparted
               ncurses
               fprintd
+              nethogs
 
               ;; File system utils
               btrfs-progs
