@@ -335,7 +335,8 @@ Git should be configured to use the correct identity and integrate with PGP.
   (list
    (simple-service 'git-config-service
                    home-files-service-type
-                   `(("gitconfig" ,(local-file "./dominic-gitconfig"))))))
+                   `(("gitconfig" ,(local-file "./dominic-gitconfig"))
+                     ("global-gitignore" ,(local-file "./global-gitignore"))))))
 
 (define-public %git-module
   (service-module %git-services))
@@ -352,6 +353,61 @@ Git should be configured to use the correct identity and integrate with PGP.
 
 [commit]
 	gpgSign = true
+
+[core]
+	excludesFile = ~/.global-gitignore
+#+end_src
+
+We add a global gitignore for the temp files Emacs creates.
+#+begin_src gitignore :tangle base/global-gitignore
+# -*- mode: gitignore; -*-
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# Org-mode
+.org-id-locations
+*_archive
+
+# flymake-mode
+*_flymake.*
+
+# eshell files
+/eshell/history
+/eshell/lastdir
+
+# elpa packages
+/elpa/
+
+# reftex files
+*.rel
+
+# AUCTeX auto folder
+/auto/
+
+# cask packages
+.cask/
+dist/
+
+# Flycheck
+flycheck_*.el
+
+# server auth directory
+/server/
+
+# projectiles files
+.projectile
+
+# directory configuration
+.dir-locals.el
+
+# network security
+/network-security.data         
 #+end_src
 
 *** Utilities
