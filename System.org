@@ -350,6 +350,9 @@ Git should be configured to use the correct identity and integrate with PGP.
 
 [core]
 	excludesFile = ~/.global-gitignore
+
+[init]
+	defaultBranch = main
 #+end_src
 
 We add a global gitignore for the temp files Emacs creates.
