@@ -537,11 +537,11 @@ Have a pretty home screen
 (use-package page-break-lines
   :init (global-page-break-lines-mode))
 
+(setq inhibit-startup-screen t)
 (use-package dashboard
-  :config
+  :init
   (dashboard-setup-startup-hook)
-  ;; Work correctly with daemon mode
-  (setq initial-buffer-choice (lambda () (get-buffer "*dashboard*")))
+  :config
   (setq dashboard-banner-logo-title "Welcome to The Zone")
   (setq dashboard-set-init-info t)
   (setq dashboard-projects-backend 'projectile)
