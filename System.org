@@ -491,7 +491,8 @@ It's useful to add many items to an existing list so we define a small helper.
                         emacs-solaire-mode
                         emacs-doom-modeline
                         emacs-page-break-lines
-                        emacs-dashboard)))
+                        emacs-dashboard
+                        emacs-emojify)))
 #+end_src
 
 Install icons only if not installed. See [[https://github.com/domtronn/all-the-icons.el/issues/120]].
@@ -557,6 +558,13 @@ Have a pretty home screen
                           (bookmarks . 5)
                           (recents . 5)
                           (agenda . 10))))
+#+end_src
+
+Let emacs display emoji (great for email & git!)
+#+begin_src elisp
+(use-package emojify
+  :init (global-emojify-mode)
+  :config (delete 'mu4e-headers-mode emojify-inhibit-major-modes))
 #+end_src
 
 Let's also clean up the interface a bit.
