@@ -635,8 +635,7 @@ Consult provides search and navigation commands. See
 Company provides general text completion.
 #+begin_src elisp
 (use-package company
-  :init (company-mode)
-  :delight)
+  :hook (prog-mode . company-mode))
 #+end_src
 
 **** TODO Utilities
