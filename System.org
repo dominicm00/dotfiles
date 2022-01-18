@@ -46,6 +46,8 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu packages freedesktop)
              (gnu packages audio)
              (gnu packages networking)
+             (gnu packages elf)
+             (gnu packages base)
 
              (gnu services desktop)
              (gnu services xorg)
@@ -151,6 +153,7 @@ custom layout has thus-far been a huge pain.
               ncurses
               fprintd
               nethogs
+              patchelf
 
               ;; File system utils
               btrfs-progs
@@ -207,6 +210,10 @@ custom layout has thus-far been a huge pain.
 
               ;; Fingerprint reader support
               (service fprintd-service-type)
+
+              ;; Allow binaries (like conda packages) to see glibc interpreter
+              (extra-special-file "/lib64/ld-linux-x86-64.so.2"
+                                  (file-append glibc "/lib/ld-linux-x86-64.so.2"))
 
               %desktop-services))))
 #+end_src
