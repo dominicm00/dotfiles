@@ -177,10 +177,7 @@ custom layout has thus-far been a huge pain.
 
               ;; User mounts
               gvfs
-
-              ;; Nix is used for packages unavailable in Guix
-              nix
-
+              
               ;; Dotfile tools
               gnupg
               pinentry-gnome3
@@ -260,6 +257,14 @@ custom layout has thus-far been a huge pain.
   (simple-service 'dotfile-machine-name-environment-service
                   home-environment-variables-service-type
                   `(("DOTFILES_MACHINE" . ,machine))))
+
+(define-public (profile-service script)
+  "Creates a service that sources a profile.d script provided by a package."
+  (simple-service 'profile.d-service
+                  home-shell-profile-service-type
+                  `(,(plain-file
+                      (string-append script "-profile")
+                      (string-append "source ~/.guix-home/profile/etc/profile.d/" script ".sh")))))
 #+end_src
 
 *** Shell
@@ -281,10 +286,11 @@ custom layout has thus-far been a huge pain.
              (zshrc (list (plain-file
                            "zshrc"
                            (string-append
-                            ;; Source nix environment variables
-                            "source /run/current-system/profile/etc/profile.d/nix.sh\n"
+                            ;; Conda is a special snowflake and needs to be sourced
+                            ;; in interactive shells again.
+                            "source ~/.guix-home/profile/etc/profile.d/conda.sh\n"
                             ;; Use direnv
-                            "eval \"$(direnv hook zsh)\""))))))
+                            "eval \"$(direnv hook zsh)\"\n"))))))
 
    (simple-service 'zsh-shell-service
                    home-environment-variables-service-type
@@ -1110,8 +1116,11 @@ TODO: Use a nicer, Lisp solution to managing Nix packages.
 
 The following Nix config allows unfree packages and sets variables for path/desktop entries
 #+begin_src scheme
+(use-modules (gnu packages package-management))
+
 (define %nix-services
   (list
+   (profile-service "nix")
    (simple-service 'nix-unfree-config-service
                    home-files-service-type
                    `(("config/nixpkgs/config.nix" ,(plain-file "nix-unfree-config"
@@ -1127,9 +1136,19 @@ The following Nix config allows unfree packages and sets variables for path/desk
                      ("XDG_CONFIG_DIRS" . "$XDG_CONFIG_DIRS:$HOME/.nix-profile/etc/xdg")))))
 
 (define-public %nix-module
-  (home-module '() %nix-services))
+  (home-module (list nix) %nix-services))
 #+end_src
 
+*** Conda
+#+begin_src scheme
+(use-modules (gnu packages package-management)
+             (gnu home services))
+
+(define-public %conda-module
+  (home-module
+   (list conda)
+   (list (profile-service "conda"))))
+#+end_src
 *** Applications
 #+begin_src scheme
 (use-modules (nongnu packages mozilla)
@@ -1163,9 +1182,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
 (define %applications-services
   (list
-   (simple-service 'flatpak-integration-service
-                   home-environment-variables-service-type
-                   `(("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.local/share/flatpak/exports/share")))))
+   (profile-service "flatpak")))
 
 (define-public %applications-module
   (home-module %applications-packages %applications-services))
@@ -1304,6 +1321,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
                         %utilities-module
                         %emacs-full-module
                         %nix-module
+                        %conda-module
                         %applications-module
                         %fonts-module
                         %jpn-full-module)))
