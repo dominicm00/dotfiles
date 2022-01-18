@@ -990,6 +990,32 @@ Expunge Both
 SyncState *
 #+end_src
 
+#+begin_src text :tangle base/mbsyncrc
+IMAPAccount personal
+Host mail.privateemail.com
+User dom@dominicm.dev
+PassCmd "get-secret personal-email-password"
+SSLType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore personal-remote
+Account personal
+
+MaildirStore personal-local
+SubFolders Verbatim
+Path ~/.mail/personal/
+Inbox ~/.mail/personal/Inbox
+Trash Trash
+
+Channel personal
+Far :personal-remote:
+Near :personal-local:
+Patterns * !Drafts
+Create Both
+Expunge Both
+SyncState *
+#+end_src
+
 #+begin_src elisp
 (use-package mu4e)
 
@@ -999,6 +1025,37 @@ SyncState *
 ;; add view to browser action for HTML mail
 (add-to-list 'mu4e-view-actions
              '("ViewInBrowser" . mu4e-action-view-in-browser) t)
+#+end_src
+
+Create mu4e contexts for different accounts.
+#+begin_src elisp
+(setq mu4e-contexts
+      (list
+       (make-mu4e-context
+        :name "Gmail"
+        :match-func
+          (lambda (msg)
+            (when msg
+              (string-prefix-p "/gmail" (mu4e-message-field msg :maildir))))
+        :vars '((user-mail-address . "martinez.dominic147@gmail.com")
+                (user-full-name    . "Dominic Martinez")
+                (mu4e-drafts-folder  . "/gmail/Drafts")
+                (mu4e-sent-folder  . "/gmail/[Gmail]/Sent Mail")
+                (mu4e-refile-folder  . "/gmail/[Gmail]/All Mail")
+                (mu4e-trash-folder  . "/gmail/[Gmail]/Trash")))
+
+       ;; Personal account
+       (make-mu4e-context
+        :name "Personal"
+        :match-func
+          (lambda (msg)
+            (when msg
+              (string-prefix-p "/personal" (mu4e-message-field msg :maildir))))
+        :vars '((user-mail-address . "dom@dominicm.dev")
+                (user-full-name    . "Dominic Martinez")
+                (mu4e-drafts-folder . "/personal/Drafts")
+                (mu4e-sent-folder  . "/personal/Sent")
+                (mu4e-trash-folder  . "/personal/Trash")))))
 #+end_src
 
 **** Messaging
@@ -1445,8 +1502,9 @@ nix-channel --update
 
 We also create necessary directories:
 #+begin_src shell
-mkdir ~/.mail/gmail
-mkdir ~/src
+mkdir -p ~/.mail/gmail
+mkdir -p ~/.mail/personal
+mkdir -p ~/src
 #+end_src
 
 ** Guix Weather
