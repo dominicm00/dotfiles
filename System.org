@@ -789,9 +789,16 @@ Adds support for git config/attributes/ignore modes.
 (use-modules (gnu packages python))
 
 (define %emacs-python-module
-  (package-module (list python
-                        emacs-py-isort
-                        emacs-python-black)))
+  (home-module
+   (list python
+         emacs-py-isort
+         emacs-python-black)
+   
+   (list
+    ;; Add pip to path
+    (simple-service 'pip-path-service
+                   home-environment-variables-service-type
+                   `(("PATH" . "$PATH:$HOME/.local/bin"))))))
 #+end_src
 
 #+begin_src elisp
