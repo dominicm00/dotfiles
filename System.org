@@ -1359,6 +1359,18 @@ script has to copy them manually. See [[Reconfigure Apps]].
             %home-services)))
 #+end_src
 
+*** Windows Grub Entry
+#+begin_src text :tangle machines/xps-9700-grub
+menuentry "Windows" {
+  insmod part_gpt
+  insmod fat
+  insmod chain
+  search --label --set=root BOOT
+  chainloader (\$root)/EFI/Microsoft/Boot/bootmgfw.efi
+}
+EOF
+#+end_src
+
 ** Phanteks Desktop
 *** System
 #+begin_src scheme :tangle machines/phanteks-desktop-system.scm
@@ -1377,6 +1389,18 @@ script has to copy them manually. See [[Reconfigure Apps]].
  (services (cons*
             (machine-service "phanteks-desktop")
             %home-services)))
+#+end_src
+
+*** Windows Grub Entry
+#+begin_src text :tangle machines/phanteks-desktop-grub
+menuentry "Windows" {
+  insmod part_gpt
+  insmod fat
+  insmod chain
+  search --label --set=root WINBOOT
+  chainloader (\$root)/EFI/Microsoft/Boot/bootmgfw.efi
+}
+EOF
 #+end_src
 
 * Scripts
@@ -1424,15 +1448,7 @@ script.
 #+begin_src shell :tangle bin/rs-sudo-subscript :mkdirp yes
 guix system -L . reconfigure --max-jobs=4 machines/${1}-system.scm
 
-cat << EOF >> /boot/grub/grub.cfg
-menuentry "Windows" {
-  insmod part_gpt
-  insmod fat
-  insmod chain
-  search --label --set=root BOOT
-  chainloader (\$root)/EFI/Microsoft/Boot/bootmgfw.efi
-}
-EOF
+cat machines/${1}-grub >> /boot/grub/grub.cfg
 #+end_src
 
 
