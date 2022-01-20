@@ -1228,6 +1228,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
    firefox
    ungoogled-chromium
    speedcrunch
+   qalculate-gtk
    libreoffice
    inkscape
    gimp
