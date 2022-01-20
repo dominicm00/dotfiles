@@ -133,9 +133,90 @@ Newer sof-firmware
              (list (string-append "v" ,version ".x/" "sof-tplg-v" ,version) "lib/firmware/intel/sof-tplg"))))))
 #+end_src
 
+*** Base Packages
+#+begin_src scheme
+(define-public %dm/system-packages
+  (cons*
+   ;; Essentials
+   git
+   file
+   openssl
+   openssh
+   kmod
+   vim
+   xterm
+   gparted
+   ncurses
+   fprintd
+   nethogs
+   patchelf
+
+   ;; File system utils
+   btrfs-progs
+   ntfs-3g
+   exfat-utils
+   fuse-exfat
+   dosfstools
+
+   ;; Gnome
+   gnome-tweaks
+   gnome-themes-extra
+   gnome-icon-theme
+   adwaita-icon-theme
+
+   ;; Bluetooth
+   bluez
+   bluez-alsa
+
+   ;; HTTPS access
+   nss-certs
+
+   ;; User mounts
+   gvfs
+
+   ;; Dotfile tools
+   gnupg
+   pinentry-gnome3
+   seahorse
+
+   ;; Required for flatpak
+   ;; doesn't work when in home profile
+   xdg-desktop-portal-wlr
+   xdg-desktop-portal-gtk
+
+   %base-packages))
+#+end_src
+
+*** Base Services
+#+begin_src scheme
+(define-public %dm/system-services
+  (cons*
+   ;; Activate Gnome desktop
+   (service gnome-desktop-service-type
+            (gnome-desktop-configuration
+             (gnome gnome-sans-ssh-agent)))
+
+   ;; Nix daemon
+   (service nix-service-type)
+
+   ;; CUPS printing
+   (service cups-service-type)
+
+   ;; Bluetooth
+   (bluetooth-service #:auto-enable? #t)
+
+   ;; Fingerprint reader support
+   (service fprintd-service-type)
+
+   ;; Allow binaries (like conda packages) to see glibc interpreter
+   (extra-special-file "/lib64/ld-linux-x86-64.so.2"
+                       (file-append glibc "/lib/ld-linux-x86-64.so.2"))
+
+   %desktop-services))
+#+end_src
 *** Base Operating System
 #+begin_src scheme
-(define-public %base-operating-system
+(define-public %dm/operating-system
   (operating-system
    (host-name "guix")
    (timezone "America/New_York")
@@ -183,79 +264,9 @@ Newer sof-firmware
 
    (name-service-switch %mdns-host-lookup-nss)
 
-   (packages (cons*
-              ;; Essentials
-              git
-              file
-              openssl
-              openssh
-              kmod
-              vim
-              xterm
-              gparted
-              ncurses
-              fprintd
-              nethogs
-              patchelf
+   (packages %dm/system-packages)
 
-              ;; File system utils
-              btrfs-progs
-              ntfs-3g
-              exfat-utils
-              fuse-exfat
-              dosfstools
-
-              ;; Gnome
-              gnome-tweaks
-              gnome-themes-extra
-              gnome-icon-theme
-              adwaita-icon-theme
-
-              ;; Bluetooth
-              bluez
-              bluez-alsa
-
-              ;; HTTPS access
-              nss-certs
-
-              ;; User mounts
-              gvfs
-              
-              ;; Dotfile tools
-              gnupg
-              pinentry-gnome3
-              seahorse
-
-              ;; Required for flatpak
-              ;; doesn't work when in home profile
-              xdg-desktop-portal-wlr
-              xdg-desktop-portal-gtk
-
-              %base-packages))
-
-   (services (cons*
-              ;; Activate Gnome desktop
-              (service gnome-desktop-service-type
-                       (gnome-desktop-configuration
-                        (gnome gnome-sans-ssh-agent)))
-
-              ;; Nix daemon
-              (service nix-service-type)
-
-              ;; CUPS printing
-              (service cups-service-type)
-
-              ;; Bluetooth
-              (bluetooth-service #:auto-enable? #t)
-
-              ;; Fingerprint reader support
-              (service fprintd-service-type)
-
-              ;; Allow binaries (like conda packages) to see glibc interpreter
-              (extra-special-file "/lib64/ld-linux-x86-64.so.2"
-                                  (file-append glibc "/lib/ld-linux-x86-64.so.2"))
-
-              %desktop-services))))
+   (services %dm/system-services)))
 #+end_src
 
 ** Base Home Configuration
@@ -1376,8 +1387,8 @@ script has to copy them manually. See [[Reconfigure Apps]].
                         %fonts-module
                         %jpn-full-module)))
 
-(define-public %home-packages (home-module-packages %full-module))
-(define-public %home-services (home-module-services %full-module))
+(define-public %dm/home-packages (home-module-packages %full-module))
+(define-public %dm/home-services (home-module-services %full-module))
 #+end_src
 
 * Machine Configurations
@@ -1385,12 +1396,10 @@ script has to copy them manually. See [[Reconfigure Apps]].
 *** System
 #+begin_src scheme :tangle machines/xps-9700-system.scm :mkdirp yes
 (use-modules (base system)
-             (gnu)
-             (nongnu packages linux))
+             (gnu))
 
 (operating-system
- (inherit %base-operating-system)
- (keyboard-layout %colemak-layout))
+ (inherit %dm/operating-system))
 #+end_src
 
 *** Home
@@ -1398,10 +1407,10 @@ script has to copy them manually. See [[Reconfigure Apps]].
 (use-modules (base home))
 
 (home-environment
- (packages %home-packages)
+ (packages %dm/home-packages)
  (services (cons*
             (machine-service "xps-9700")
-            %home-services)))
+            %dm/home-services)))
 #+end_src
 
 *** Windows Grub Entry
@@ -1417,11 +1426,13 @@ menuentry "Windows" {
 
 ** Phanteks Desktop
 *** System
+This doesn't work at the moment because of graphics issues :(. Look into modesetting?
 #+begin_src scheme :tangle machines/phanteks-desktop-system.scm
-(use-modules (base system))
+(use-modules (base system)
+             (gnu))
 
 (operating-system
- (inherit %base-operating-system))
+ (inherit %dm/operating-system))
 #+end_src
 
 *** Home
@@ -1429,10 +1440,10 @@ menuentry "Windows" {
 (use-modules (base home))
 
 (home-environment
- (packages %home-packages)
+ (packages %dm/home-packages)
  (services (cons*
             (machine-service "phanteks-desktop")
-            %home-services)))
+            %dm/home-services)))
 #+end_src
 
 *** Windows Grub Entry
@@ -1598,7 +1609,7 @@ manifest to make it easier to check substitute status for system/home packages.
 (use-modules (base system)
              (base home))
 
-(packages->manifest (append %system-packages %home-packages))
+(packages->manifest (append %dm/system-packages %dm/home-packages))
 #+end_src
 
 Then our weather script just invokes ~guix weather~ on the above manifest.
