@@ -1413,7 +1413,7 @@ menuentry "Windows" {
   insmod fat
   insmod chain
   search --label --set=root BOOT
-  chainloader (\$root)/EFI/Microsoft/Boot/bootmgfw.efi
+  chainloader ($root)/EFI/Microsoft/Boot/bootmgfw.efi
 }
 #+end_src
 
@@ -1444,7 +1444,7 @@ menuentry "Windows" {
   insmod fat
   insmod chain
   search --label --set=root WINBOOT
-  chainloader (\$root)/EFI/Microsoft/Boot/bootmgfw.efi
+  chainloader ($root)/EFI/Microsoft/Boot/bootmgfw.efi
 }
 #+end_src
 
