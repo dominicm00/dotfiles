@@ -1368,7 +1368,6 @@ menuentry "Windows" {
   search --label --set=root BOOT
   chainloader (\$root)/EFI/Microsoft/Boot/bootmgfw.efi
 }
-EOF
 #+end_src
 
 ** Phanteks Desktop
@@ -1400,7 +1399,6 @@ menuentry "Windows" {
   search --label --set=root WINBOOT
   chainloader (\$root)/EFI/Microsoft/Boot/bootmgfw.efi
 }
-EOF
 #+end_src
 
 * Scripts
