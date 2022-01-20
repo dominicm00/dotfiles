@@ -1390,8 +1390,6 @@ script has to copy them manually. See [[Reconfigure Apps]].
 
 (operating-system
  (inherit %base-operating-system)
- (firmware (list linux-firmware
-                 sof-firmware-1.8))
  (keyboard-layout %colemak-layout))
 #+end_src
 
