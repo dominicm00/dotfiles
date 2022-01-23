@@ -1405,10 +1405,19 @@ script has to copy them manually. See [[Reconfigure Apps]].
 *** System
 #+begin_src scheme :tangle machines/xps-9700-system.scm :mkdirp yes
 (use-modules (base system)
-             (gnu))
+             (gnu)
+             (gnu services xorg))
 
 (operating-system
- (inherit %dm/operating-system))
+ (inherit %dm/operating-system)
+ ;; Use colemak keyboard layout
+ (keyboard-layout %colemak-layout)
+ (services (cons*
+            (set-xorg-configuration
+             (xorg-configuration
+              (keyboard-layout %colemak-layout)))
+
+            %dm/system-services)))
 #+end_src
 
 *** Home
