@@ -214,6 +214,11 @@ Newer sof-firmware
 #+end_src
 *** Base Operating System
 #+begin_src scheme
+;; This is defined manually until nonguix updates linux 5.15 to the latest patch
+(define-public linux-5.15.16
+  ((@@ (nongnu packages linux) corrupt-linux) linux-libre-5.15 "5.15.16"
+   "150pzxra564z9xaaclmbbd29x4x9il8y78zz7szi50lzx0a0l2ms"))
+
 (define-public %dm/operating-system
   (operating-system
    (host-name "guix")
@@ -221,7 +226,7 @@ Newer sof-firmware
    (locale "en_US.utf8")
 
    ;; Use non-free linux kernel
-   (kernel linux)
+   (kernel linux-5.15.16)
    (initrd microcode-initrd)
    (firmware (list linux-firmware))
 
