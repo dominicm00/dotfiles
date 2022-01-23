@@ -822,12 +822,17 @@ for configuration options.
 (use-package sml-mode)
 #+end_src
 
-***** C/C++
+***** TODO C/C++
+Valgrind currently doesn't work due to libc issues.
 #+begin_src scheme
-(use-modules (gnu packages llvm))
+(use-modules (gnu packages llvm)
+             (gnu packages gdb)
+             (gnu packages valgrind))
 
 (define-public %emacs-c-module
-  (package-module (list clang-toolchain)))
+  (package-module (list clang-toolchain
+                        gdb
+                        valgrind)))
 #+end_src
 
 ***** Configs
