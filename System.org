@@ -148,7 +148,6 @@ Newer sof-firmware
    xterm
    gparted
    ncurses
-   fprintd
    nethogs
    patchelf
    inxi
@@ -206,9 +205,6 @@ Newer sof-firmware
 
    ;; Bluetooth
    (bluetooth-service #:auto-enable? #t)
-
-   ;; Fingerprint reader support
-   (service fprintd-service-type)
 
    ;; Allow binaries (like conda packages) to see glibc interpreter
    (extra-special-file "/lib64/ld-linux-x86-64.so.2"
