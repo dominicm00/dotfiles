@@ -40,6 +40,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu packages vim)
              (gnu packages xorg)
              (gnu packages disk)
+             (gnu packages admin)
              (gnu packages ncurses)
              (gnu packages file-systems)
              (gnu packages gnome)
@@ -150,6 +151,7 @@ Newer sof-firmware
    fprintd
    nethogs
    patchelf
+   inxi
 
    ;; File system utils
    btrfs-progs
