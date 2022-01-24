@@ -51,6 +51,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu packages networking)
              (gnu packages elf)
              (gnu packages base)
+             (gnu packages ibus)
 
              (gnu services desktop)
              (gnu services xorg)
@@ -179,6 +180,10 @@ Newer sof-firmware
    gnupg
    pinentry-gnome3
    seahorse
+
+   ;; Japanese input
+   ibus
+   ibus-anthy
 
    ;; Required for flatpak
    ;; doesn't work when in home profile
@@ -1342,17 +1347,17 @@ Manually installed applications:
 #+end_src
 
 *** Japanese
-**** TODO Japanese Input
+**** Japanese Input
 IBus requires the cache to be removed and the following environment variables to be set for Anthy to
 work. See [[https://issues.guix.gnu.org/35610]].
-
-#+begin_src scheme
-(use-modules (gnu packages fcitx5))
+#+begin_src shell :tangle no
+rm -rf ~/.cache/ibus
 #+end_src
 
 This package definition is temporary until it is merged into Guix proper.
 #+begin_src scheme
-(use-modules (gnu packages anthy)
+(use-modules (gnu packages fcitx5)
+             (gnu packages anthy)
              (gnu packages pretty-print)
              (gnu packages gettext)
              (gnu packages pkg-config)
@@ -1384,22 +1389,19 @@ This package definition is temporary until it is merged into Guix proper.
 #+end_src
 
 #+begin_src scheme
-(define %jpn-input-packages (list
-                             fcitx5
-                             fcitx5-anthy ;; only in local right now
-                             fcitx5-qt
-                             fcitx5-gtk
-                             fcitx5-configtool))
+(define %jpn-input-packages '())
 
 (define %jpn-input-services
   (list
    (simple-service 'jpn-input-service
                    home-environment-variables-service-type
-                   `(("GUIX_GTK2_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-2.0/2.10.0/immodules-gtk2.cache")
-                     ("GUIX_GTK3_IM_MODULE_FILE" . "$HOME/.guix-home/profile/lib/gtk-3.0/3.0.0/immodules-gtk3.cache")
-                     ("GTK_IM_MODULE" . "fcitx")
-                     ("QT_IM_MODULE" . "fcitx")
-                     ("XMODIFIERS" . "@im=fcitx")))))
+                   `(("GUIX_GTK2_IM_MODULE_FILE"
+                      . "/run/current-system/profile/lib/gtk-2.0/2.10.0/immodules-gtk2.cache")
+                     ("GUIX_GTK3_IM_MODULE_FILE"
+                      . "/run/current-system/profile/lib/gtk-3.0/3.0.0/immodules-gtk3.cache")
+                     ("GTK_IM_MODULE" . "ibus")
+                     ("QT_IM_MODULE" . "ibus")
+                     ("XMODIFIERS" . "@im=ibus")))))
 
 (define-public %jpn-input-module
   (home-module %jpn-input-packages %jpn-input-services))
