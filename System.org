@@ -290,6 +290,13 @@ Newer sof-firmware
              (gnu services)
              (gnu home)
              (gnu home services)
+
+             (guix packages)
+             (guix download)
+             (guix git-download)
+             (guix build-system cmake)
+             ((guix licenses) #:prefix license:)
+
              (srfi srfi-1)
              (srfi srfi-9))
 
@@ -1341,13 +1348,48 @@ work. See [[https://issues.guix.gnu.org/35610]].
 
 #+begin_src scheme
 (use-modules (gnu packages fcitx5))
+#+end_src
 
+This package definition is temporary until it is merged into Guix proper.
+#+begin_src scheme
+(use-modules (gnu packages anthy)
+             (gnu packages pretty-print)
+             (gnu packages gettext)
+             (gnu packages pkg-config)
+             (gnu packages kde-frameworks))
+
+(define-public fcitx5-anthy
+  (package
+    (name "fcitx5-anthy")
+    (version "5.0.8")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://download.fcitx-im.org/fcitx5"
+                           "/fcitx5-anthy/fcitx5-anthy-"
+                           version ".tar.xz"))
+       (sha256
+        (base32 "1g34b7y3jgwiqcdhrh10gmzx3ca6zr8hnakz218z3691drhiibbm"))))
+    (build-system cmake-build-system)
+    (arguments
+     `(#:tests? #f)) ;; no tests
+    (inputs (list fcitx5 anthy gettext-minimal fmt))
+    (native-inputs
+     (list extra-cmake-modules pkg-config))
+    (outputs '("out"))
+    (home-page "https://github.com/fcitx/fcitx5-anthy")
+    (synopsis "Anthy wrapper for Fcitx 5")
+    (description "Adds Anthy support to Fcitx 5")
+    (license license:gpl2+)))
+#+end_src
+
+#+begin_src scheme
 (define %jpn-input-packages (list
                              fcitx5
+                             fcitx5-anthy ;; only in local right now
                              fcitx5-qt
                              fcitx5-gtk
-                             fcitx5-configtool
-                             fcitx5-chinese-addons))
+                             fcitx5-configtool))
 
 (define %jpn-input-services
   (list
