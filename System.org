@@ -226,8 +226,14 @@ Newer sof-firmware
    %desktop-services))
 #+end_src
 *** Base Operating System
+This doesn't currently work; see [[https://issues.guix.gnu.org/53356]]
 #+begin_src scheme
-;; This is defined manually until nonguix updates linux 5.15 to the latest patch
+(define-public linux-5.16
+  ((@@ (nongnu packages linux) corrupt-linux) linux-libre-5.16 "5.16.2"
+   "0i1vcv2zi80ixmgjdcq6yk8qhwaqlbbmmrq0prxk41339lx87zh9"))
+#+end_src
+
+#+begin_src scheme
 (define-public linux-5.15.16
   ((@@ (nongnu packages linux) corrupt-linux) linux-libre-5.15 "5.15.16"
    "150pzxra564z9xaaclmbbd29x4x9il8y78zz7szi50lzx0a0l2ms"))
