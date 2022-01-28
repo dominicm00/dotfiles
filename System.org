@@ -1314,6 +1314,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
    ungoogled-chromium
    speedcrunch
    qalculate-gtk
+   octave
    libreoffice
    inkscape
    gimp
