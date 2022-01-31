@@ -351,6 +351,10 @@ This doesn't currently work; see [[https://issues.guix.gnu.org/53356]]
 #+end_src
 
 *** Shell
+:PROPERTIES:
+:header-args:shell: :tangle base/zshrc
+:END:
+
 #+begin_src scheme
 (use-modules (gnu packages shells)
              (gnu packages shellutils)
@@ -366,14 +370,7 @@ This doesn't currently work; see [[https://issues.guix.gnu.org/53356]]
   (list
    (service home-zsh-service-type
             (home-zsh-configuration
-             (zshrc (list (plain-file
-                           "zshrc"
-                           (string-append
-                            ;; Conda is a special snowflake and needs to be sourced
-                            ;; in interactive shells again.
-                            "source ~/.guix-home/profile/etc/profile.d/conda.sh\n"
-                            ;; Use direnv
-                            "eval \"$(direnv hook zsh)\"\n"))))))
+             (zshrc (list (local-file "./zshrc")))))
 
    (simple-service 'zsh-shell-service
                    home-environment-variables-service-type
@@ -386,6 +383,27 @@ This doesn't currently work; see [[https://issues.guix.gnu.org/53356]]
 
 (define-public %shell-module
   (home-module %shell-packages %shell-services))
+#+end_src
+
+Conda is a special snowflake and needs to be sourced in interactive shells.
+#+begin_src shell
+source ~/.guix-home/profile/etc/profile.d/conda.sh
+#+end_src
+
+Use direnv.
+#+begin_src shell
+eval "$(direnv hook zsh)"
+#+end_src
+
+Basic config.
+#+begin_src shell
+autoload -Uz compinit promptinit
+compinit
+promptinit
+
+prompt redhat
+
+zstyle ':completion:*' menu select
 #+end_src
 
 *** Security
