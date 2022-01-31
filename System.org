@@ -1097,8 +1097,8 @@ Account gmail
 MaildirStore gmail-local
 SubFolders Verbatim
 # The trailing "/" is important
-Path ~/.mail/gmail/
-Inbox ~/.mail/gmail/Inbox
+Path ~/Maildir/gmail/
+Inbox ~/Maildir/gmail/Inbox
 Trash [Gmail]/Trash
 
 Channel gmail
@@ -1127,13 +1127,39 @@ Account personal
 
 MaildirStore personal-local
 SubFolders Verbatim
-Path ~/.mail/personal/
-Inbox ~/.mail/personal/Inbox
+Path ~/Maildir/personal/
+Inbox ~/Maildir/personal/Inbox
 Trash Trash
 
 Channel personal
 Far :personal-remote:
 Near :personal-local:
+Patterns * !Drafts
+Create Both
+Expunge Both
+SyncState *
+#+end_src
+
+#+begin_src text :tangle base/mbsyncrc
+IMAPAccount duke
+Host mail.cs.duke.edu
+User dcm67
+PassCmd "get-secret duke-email-password"
+SSLType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore duke-remote
+Account duke
+
+MaildirStore duke-local
+SubFolders Verbatim
+Path ~/Maildir/duke/
+Inbox ~/Maildir/duke/Inbox
+Trash Trash
+
+Channel duke
+Far :duke-remote:
+Near :duke-local:
 Patterns * !Drafts
 Create Both
 Expunge Both
@@ -1152,7 +1178,11 @@ SyncState *
 
   ;; autosync
   (setq mu4e-get-mail-command "mbsync -a"
-        mu4e-update-interval 300))
+        mu4e-update-interval 300)
+
+  (setq mail-user-agent 'mu4e-user-agent
+        message-kill-buffer-on-exit t
+        mu4e-compose-format-flowed t))
 #+end_src
 
 Create mu4e contexts for different accounts.
@@ -1161,29 +1191,51 @@ Create mu4e contexts for different accounts.
       (list
        (make-mu4e-context
         :name "Gmail"
+        :enter-func (lambda () (mu4e-message "Entering Gmail context"))
+        :leave-func (lambda () (mu4e-message "Leaving Gmail context"))
         :match-func
-          (lambda (msg)
-            (when msg
-              (string-prefix-p "/gmail" (mu4e-message-field msg :maildir))))
+        (lambda (msg)
+          (when msg
+            (string-prefix-p "/gmail" (mu4e-message-field msg :maildir))))
         :vars '((user-mail-address . "martinez.dominic147@gmail.com")
                 (user-full-name    . "Dominic Martinez")
                 (mu4e-drafts-folder  . "/gmail/Drafts")
                 (mu4e-sent-folder  . "/gmail/[Gmail]/Sent Mail")
                 (mu4e-refile-folder  . "/gmail/[Gmail]/All Mail")
-                (mu4e-trash-folder  . "/gmail/[Gmail]/Trash")))
+                (mu4e-trash-folder  . "/gmail/[Gmail]/Trash")
+                (mu4e-maildir-shortcuts . (("/gmail/Inbox" . ?i)))))
 
        ;; Personal account
        (make-mu4e-context
         :name "Personal"
+        :enter-func (lambda () (mu4e-message "Entering Personal context"))
+        :leave-func (lambda () (mu4e-message "Leaving Personal context"))
         :match-func
-          (lambda (msg)
-            (when msg
-              (string-prefix-p "/personal" (mu4e-message-field msg :maildir))))
+        (lambda (msg)
+          (when msg
+            (string-prefix-p "/personal" (mu4e-message-field msg :maildir))))
         :vars '((user-mail-address . "dom@dominicm.dev")
                 (user-full-name    . "Dominic Martinez")
                 (mu4e-drafts-folder . "/personal/Drafts")
                 (mu4e-sent-folder  . "/personal/Sent")
-                (mu4e-trash-folder  . "/personal/Trash")))))
+                (mu4e-trash-folder  . "/personal/Trash")
+                (mu4e-maildir-shortcuts . (("/personal/Inbox" . ?i)))))
+
+       ;; Duke account
+       (make-mu4e-context
+        :name "Duke"
+        :enter-func (lambda () (mu4e-message "Entering Duke context"))
+        :leave-func (lambda () (mu4e-message "Leaving Duke context"))
+        :match-func
+        (lambda (msg)
+          (when msg
+            (string-prefix-p "/duke" (mu4e-message-field msg :maildir))))
+        :vars '((user-mail-address . "dcm67@cs.duke.edu")
+                (user-full-name    . "Dominic Martinez")
+                (mu4e-drafts-folder . "/duke/Drafts")
+                (mu4e-sent-folder  . "/duke/Sent")
+                (mu4e-trash-folder  . "/duke/Trash")
+                (mu4e-maildir-shortcuts . (("/duke/Inbox" . ?i)))))))
 #+end_src
 
 **** Messaging
@@ -1725,14 +1777,29 @@ nix-channel --update
 
 We also create necessary directories:
 #+begin_src shell
-mkdir -p ~/.mail/gmail
-mkdir -p ~/.mail/personal
+mkdir -p ~/Maildir/gmail
+mkdir -p ~/Maildir/personal
+mkdir -p ~/Maildir/duke
 mkdir -p ~/src
 #+end_src
 
 And empty files:
 #+begin_src shell
 touch ~/.emacs.d/custom.el
+#+end_src
+
+** Initialize ~mu~ Index
+:PROPERTIES:
+:header-args: :tangle bin/init-mu
+:END:
+
+#+begin_src shell
+mu init --maildir=~/Maildir \
+   --my-address=dom@dominicm.dev \
+   --my-address=dcm67@duke.edu \
+   --my-address=dominic.martinez@duke.edu \
+   --my-address=dcm67@cs.duke.edu \
+   --my-address=martinez.dominic147@gmail.com
 #+end_src
 
 ** Guix Weather
