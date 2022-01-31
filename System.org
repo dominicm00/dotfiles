@@ -401,7 +401,13 @@ authentication.
                       ,(plain-file
                         "gpg-agent"
                         (string-append "pinentry-program /run/current-system/profile/bin/pinentry-gnome3\n"
-                                       "enable-ssh-support\n")))
+                                       "enable-ssh-support\n"
+                                       ;; Cache timeout of 3 hours
+                                       "default-cache-ttl 10800\n"
+                                       "default-cache-ttl-ssh 10800\n"
+                                       ;; Maximum cache timeout of 1 day
+                                       "maximum-cache-ttl 86400\n"
+                                       "maximum-cache-ttl-ssh 86400\n")))
 
                      ;; Enable auth key
                      ("gnupg/sshcontrol"
