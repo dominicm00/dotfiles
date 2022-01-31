@@ -849,9 +849,13 @@ for configuration options.
 #+begin_src elisp
 (use-package lsp-mode
   :init (setq lsp-keymap-prefix "C-c l")
-  :hook ((lsp-mode . lsp-enable-which-key-integration)
+  :hook (lsp-mode . lsp-enable-which-key-integration)
          ;; LSP-enabled languages
-         (c++-mode . lsp))
+         (c++-mode . lsp)
+         ;; NOTE: install pyright through npm
+         (python-mode . (lambda ()
+                          (require 'lsp-pyright)
+                          (lsp)))
   :commands lsp)
 
 ;;(use-package lsp-ui :commands lsp-ui-mode)
@@ -887,25 +891,11 @@ for configuration options.
 (use-modules (gnu packages sml))
 
 (define-public %emacs-sml-module
-  (package-module (list smlnj
-                        emacs-sml-mode)))
+  (package-module (list emacs-sml-mode)))
 #+end_src
 
 #+begin_src elisp
 (use-package sml-mode)
-#+end_src
-
-***** TODO C/C++
-Valgrind currently doesn't work due to libc issues.
-#+begin_src scheme
-(use-modules (gnu packages llvm)
-             (gnu packages gdb)
-             (gnu packages valgrind))
-
-(define-public %emacs-c-module
-  (package-module (list clang-toolchain
-                        gdb
-                        valgrind)))
 #+end_src
 
 ***** Configs
@@ -919,21 +909,39 @@ Adds support for git config/attributes/ignore modes.
 (use-package git-modes)
 #+end_src
 
-***** TODO Python
+***** Python
+Get pyright working for LSP.
 #+begin_src scheme
-(use-modules (gnu packages python))
+(use-modules (gnu packages python)
+             (guix build-system emacs))
+
+(define-public emacs-lsp-pyright
+  (package
+    (name "emacs-lsp-pyright")
+    (version "0.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/emacs-lsp/lsp-pyright")
+             (commit "d428dbcf1802fbe147271c8dc74b073bd9cd7403")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0y31dajhd6jfla4h137k78clvwsfj1pdmgd61ni83yl6ackpvm8c"))))
+    (build-system emacs-build-system)
+    (propagated-inputs
+     (list emacs-lsp-mode))
+    (home-page "https://emacs-lsp.github.io/lsp-pyright/")
+    (synopsis "lsp-mode client leveraging the Pyright language server.")
+    (description
+     "lsp-mode client leveraging the Pyright language server.")
+    (license license:gpl3+)))
 
 (define %emacs-python-module
-  (home-module
-   (list python
-         emacs-py-isort
-         emacs-python-black)
-   
-   (list
-    ;; Add pip to path
-    (simple-service 'pip-path-service
-                   home-environment-variables-service-type
-                   `(("PATH" . "$PATH:$HOME/.local/bin"))))))
+  (package-module
+   (list emacs-py-isort
+         emacs-python-black
+         emacs-lsp-pyright)))
 #+end_src
 
 #+begin_src elisp
@@ -951,7 +959,6 @@ Adds support for git config/attributes/ignore modes.
   (append-home-modules (list %emacs-syntax-module
                              %emacs-lisp-module
                              %emacs-sml-module
-                             %emacs-c-module
                              %emacs-configs-module
                              %emacs-python-module)))
 #+end_src
@@ -1094,7 +1101,7 @@ Then we hook in our helper functions.
   (org-roam-db-autosync-mode))
 #+end_src
 
-**** TODO Mail
+**** Mail
 #+begin_src scheme
 (use-modules (gnu packages mail))
 
@@ -1314,6 +1321,7 @@ This should have a service that ensures a guix repo is in the correct directory.
 (setq copyright-names-regexp
       (format "%s <%s>" user-full-name user-mail-address))
 #+end_src
+
 **** Full Emacs Module
 #+begin_src scheme
 (define-public %emacs-full-module
@@ -1326,6 +1334,43 @@ This should have a service that ensures a guix repo is in the correct directory.
          %emacs-language-full-module
          %emacs-mail-module
          %emacs-guix-module)))
+#+end_src
+
+*** TODO Coding Tools
+Valgrind currently doesn't work due to libc issues.
+#+begin_src scheme
+(use-modules (gnu packages sml)
+             (gnu packages llvm)
+             (gnu packages gdb)
+             (gnu packages valgrind)
+             (gnu packages python)
+             (gnu packages node))
+
+(define-public %coding-module
+  (home-module
+   (list smlnj
+         clang-toolchain
+         gdb
+         valgrind
+         python
+         node-lts)
+
+   (list
+    ;; Add pip to path
+    (simple-service 'pip-path-service
+                    home-environment-variables-service-type
+                    `(("PATH" . "$PATH:$HOME/.local/bin")))
+
+    ;; Set npm config
+    (simple-service 'npm-config-service
+                    home-files-service-type
+                    `(("npmrc" ,(plain-file "npmrc"
+                                            "prefix=~/.npm_global\n"))))
+
+    ;; Add npm to path
+    (simple-service 'npm-path-service
+                    home-environment-variables-service-type
+                    `(("PATH" . "$PATH:$HOME/.npm_global/bin"))))))    
 #+end_src
 
 *** TODO Nix
@@ -1576,6 +1621,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
                         %git-module
                         %utilities-module
                         %emacs-full-module
+                        %coding-module
                         %nix-module
                         %conda-module
                         %applications-module
