@@ -1796,7 +1796,7 @@ system reconfiguration and bootloader entry all need to be done with the root us
 create a script intended to be run with sudo that is passed the necessary values from the overall
 script.
 #+begin_src shell :tangle bin/rs-sudo-subscript :mkdirp yes
-guix system -L . reconfigure --max-jobs=4 machines/${1}-system.scm
+guix system -L . reconfigure machines/${1}-system.scm
 
 cat machines/${1}-grub >> /boot/grub/grub.cfg
 #+end_src
@@ -1826,7 +1826,7 @@ script_cleanup
 #+begin_src shell
 machine_script_init $1
 
-guix home -L . reconfigure --max-jobs=4 machines/${MACHINE}-home.scm
+guix home -L . reconfigure machines/${MACHINE}-home.scm
 
 script_cleanup
 #+end_src
