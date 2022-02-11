@@ -942,6 +942,58 @@ Get pyright working for LSP.
   :hook (python-mode . python-black-on-save-mode-enable-dwim))
 #+end_src
 
+***** MIPS
+#+begin_src scheme
+(define-public emacs-mips-mode
+  (package
+    (name "emacs-mips-mode")
+    (version "1.1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/hlissner/emacs-mips-mode")
+             (commit "75152fc78baa762af4f83602f6cb3c8b9bcebca3")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1bk1jfqwwrq3jr6zasyjaz16rjjqbihrn7kakgfk3szv6grvsd7p"))))
+    (build-system emacs-build-system)
+    (home-page "https://github.com/hlissner/emacs-mips-mode")
+    (synopsis "Emacs major mode for MIPS assembly code ")
+    (description
+     "An Emacs major mode for MIPS assembly code ")
+    (license license:expat)))
+
+(define-public %emacs-mips-module
+  (package-module (list emacs-mips-mode)))
+#+end_src
+
+#+begin_src elisp
+(use-package mips-mode)
+#+end_src
+
+***** Latex
+#+begin_src scheme
+(use-modules (gnu packages tex))
+
+(define-public %emacs-latex-module
+  (package-module (list texlive
+                        emacs-auctex
+                        emacs-company-auctex
+                        emacs-adaptive-wrap)))
+#+end_src
+
+#+begin_src elisp
+(use-package tex)
+
+(use-package company-auctex
+  :init (company-auctex-init))
+
+(use-package adaptive-wrap
+  :hook (LaTeX-mode . adaptive-wrap-prefix-mode)
+  :init (setq-default adaptive-wrap-extra-indent 0))
+#+end_src
+
 ***** Full Language Module
 #+begin_src scheme
 (define-public %emacs-language-full-module
@@ -949,7 +1001,9 @@ Get pyright working for LSP.
                              %emacs-lisp-module
                              %emacs-sml-module
                              %emacs-configs-module
-                             %emacs-python-module)))
+                             %emacs-python-module
+                             %emacs-mips-module
+                             %emacs-latex-module)))
 #+end_src
 
 **** Org Mode
@@ -1191,6 +1245,9 @@ SyncState *
   :config
   ;; better HTML visibility
   (setq shr-color-visible-luminance-min 80)
+
+  ;; always use plaintext if available
+  (setq mu4e-view-html-plaintext-ratio-heuristic most-positive-fixnum)
 
   ;; add view to browser action for HTML mail
   (add-to-list 'mu4e-view-actions
