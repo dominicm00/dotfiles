@@ -1162,6 +1162,7 @@ Then we hook in our helper functions.
 #+end_src
 
 **** Mail
+***** Module
 #+begin_src scheme
 (use-modules (gnu packages mail))
 
@@ -1174,6 +1175,7 @@ Then we hook in our helper functions.
                     `(("mbsyncrc" ,(local-file "./mbsyncrc")))))))
 #+end_src
 
+***** Isync configuration
 #+begin_src text :tangle base/mbsyncrc
 IMAPAccount gmail
 Host imap.gmail.com
@@ -1257,6 +1259,7 @@ Expunge Both
 SyncState *
 #+end_src
 
+***** Mu4e Configuration
 #+begin_src elisp
 (use-package mu4e
   :config
@@ -1281,6 +1284,25 @@ SyncState *
 
 Create mu4e contexts for different accounts.
 #+begin_src elisp
+(defvar dm/mu4e-bookmarks
+  `((:name "Unread messages"
+           :query "flag:unread AND NOT flag:trashed"
+           :key ?u)
+    (:name "Today's messages"
+           :query "date:today..now"
+           :key ?t)
+    (:name "Last 7 days"
+           :query "date:7d..now"
+           :hide-unread t
+           :key ?w)
+    (:name "Sane Inbox"
+           :query ,(concat
+                    "NOT maildir:/gmail/"
+                    " AND NOT from:notification@edstem.org"
+                    " AND NOT list:guix-devel.gnu.org"
+                    " AND NOT list:bug-guix.gnu.org")
+           :key ?i)))
+
 (setq mu4e-contexts
       (list
        (make-mu4e-context
@@ -1291,13 +1313,14 @@ Create mu4e contexts for different accounts.
         (lambda (msg)
           (when msg
             (string-prefix-p "/gmail" (mu4e-message-field msg :maildir))))
-        :vars '((user-mail-address . "martinez.dominic147@gmail.com")
+        :vars `((user-mail-address . "martinez.dominic147@gmail.com")
                 (user-full-name    . "Dominic Martinez")
                 (mu4e-drafts-folder  . "/gmail/Drafts")
                 (mu4e-sent-folder  . "/gmail/[Gmail]/Sent Mail")
                 (mu4e-refile-folder  . "/gmail/[Gmail]/All Mail")
                 (mu4e-trash-folder  . "/gmail/[Gmail]/Trash")
-                (mu4e-maildir-shortcuts . (("/gmail/Inbox" . ?i)))))
+                (mu4e-maildir-shortcuts . (("/gmail/Inbox" . ?i)))
+                (mu4e-bookmarks . ,dm/mu4e-bookmarks)))
 
        ;; Personal account
        (make-mu4e-context
@@ -1308,12 +1331,19 @@ Create mu4e contexts for different accounts.
         (lambda (msg)
           (when msg
             (string-prefix-p "/personal" (mu4e-message-field msg :maildir))))
-        :vars '((user-mail-address . "dom@dominicm.dev")
+        :vars `((user-mail-address . "dom@dominicm.dev")
                 (user-full-name    . "Dominic Martinez")
                 (mu4e-drafts-folder . "/personal/Drafts")
                 (mu4e-sent-folder  . "/personal/Sent")
                 (mu4e-trash-folder  . "/personal/Trash")
-                (mu4e-maildir-shortcuts . (("/personal/Inbox" . ?i)))))
+                (mu4e-maildir-shortcuts . (("/personal/Inbox" . ?i)))
+                (mu4e-bookmarks . ,(append dm/mu4e-bookmarks
+                                           `((:name "Guix Development"
+                                                    :query "list:guix-devel.gnu.org"
+                                                    :key ?d)
+                                             (:name "Guix Bugs"
+                                                    :query "list:bug-guix.gnu.org"
+                                                    :key ?b))))))
 
        ;; Duke account
        (make-mu4e-context
@@ -1324,12 +1354,16 @@ Create mu4e contexts for different accounts.
         (lambda (msg)
           (when msg
             (string-prefix-p "/duke" (mu4e-message-field msg :maildir))))
-        :vars '((user-mail-address . "dcm67@cs.duke.edu")
+        :vars `((user-mail-address . "dcm67@cs.duke.edu")
                 (user-full-name    . "Dominic Martinez")
                 (mu4e-drafts-folder . "/duke/Drafts")
                 (mu4e-sent-folder  . "/duke/Sent")
                 (mu4e-trash-folder  . "/duke/Trash")
-                (mu4e-maildir-shortcuts . (("/duke/Inbox" . ?i)))))))
+                (mu4e-maildir-shortcuts . (("/duke/Inbox" . ?i)))
+                (mu4e-bookmarks . ,(append dm/mu4e-bookmarks
+                                           `((:name "Ed"
+                                                    :query "from:notification@edstem.org"
+                                                    :key ?e))))))))
 #+end_src
 
 **** Messaging
