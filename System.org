@@ -94,6 +94,17 @@ custom layout has thus-far been a huge pain.
 (define-public %colemak-layout (keyboard-layout "us" "colemak_dh"))
 #+end_src
 
+This helper function modifies a linux kernel package to use a local config file.
+#+begin_src scheme
+(define-public (use-kernel-config kernel config-name)
+  (package
+   (inherit kernel)
+   (native-inputs
+     `(("kconfig" ,(local-file config-name))
+      ,@(alist-delete "kconfig"
+                      (package-native-inputs linux-libre))))))
+#+end_src
+
 Newer sof-firmware
 #+begin_src scheme
 (use-modules (guix build utils)
@@ -226,6 +237,12 @@ Newer sof-firmware
    %desktop-services))
 #+end_src
 *** Base Operating System
+The default kernel and firmware is defined here to make it easier to extend.
+#+begin_src scheme
+(define-public %dm/kernel linux)
+(define-public %dm/firmware (list linux-firmware))
+#+end_src
+
 #+begin_src scheme
 (define-public %dm/operating-system
   (operating-system
@@ -234,9 +251,9 @@ Newer sof-firmware
    (locale "en_US.utf8")
 
    ;; Use non-free linux kernel
-   (kernel linux)
+   (kernel %dm/kernel)
    (initrd microcode-initrd)
-   (firmware (list linux-firmware))
+   (firmware %dm/firmware)
 
    ;; Create personal user account
    (users (cons (user-account
@@ -1688,6 +1705,9 @@ script has to copy them manually. See [[Reconfigure Apps]].
 
 (operating-system
  (inherit %dm/operating-system)
+ (kernel (use-kernel-config %dm/kernel "linux-configs/xps-9700.config"))
+ (firmware (cons* sof-firmware-2.0 %dm/firmware))
+ (packages (cons* sof-tools-2.0 %dm/system-packages))
  ;; Use colemak keyboard layout
  (keyboard-layout %colemak-layout)
  (services (cons*
@@ -1974,4 +1994,12 @@ Fetch a secret value to use in a script.
 script_init
 gpg --decrypt --quiet secrets/${1}.gpg
 script_cleanup
+#+end_src
+
+* Notes
+** Kernel Configuration
+To enter the linux configuration menu (while in the appropriate source tree):
+#+begin_src shell
+guix shell -D linux ncurses pkg-config
+make nconfig
 #+end_src

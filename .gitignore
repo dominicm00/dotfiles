@@ -10,3 +10,6 @@
 !flatpak-fonts/
 !flatpak-fonts/*
 !flatpak-fonts/**/*
+!linux-configs/
+!linux-configs/*
+!linux-configs/**/*
