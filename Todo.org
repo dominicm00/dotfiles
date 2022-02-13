@@ -9,19 +9,23 @@ The ~fprintd~ daemon provides general fingerprint functionality, but the XPS 970
 *Resources*
 - [[https://wiki.archlinux.org/title/Dell_XPS_17_(9700)#Fingerprint_sensor][Arch Wiki article]]
 - [[https://git.launchpad.net/~oem-solutions-engineers/libfprint-2-tod1-goodix/+git/libfprint-2-tod1-goodix/?h=devel][Proprietary driver from Dell]]
-* HOLD Email
-mu setup is waiting on emacs config; secrets have already been set up.
-* TODO Keyboard layout
-The new OS organization doesn't take the system-specific keyboard layout; I guess inherit doesn't work with self referential records? Try another method like a helper function.
 * TODO Sync
 Files like org need to be synced outside of git; a good solution seems to be [[https://github.com/syncthing/syncthing][Syncthing]].
 * TODO Treemacs
 The treemacs package currently doesn't work due to missing dependencies that are not in Guix. Once we get our local Guix contributing setup ready these should be added.
 * TODO Wayland
 Zoom currently doesn't support Wayland, but the web client works because of Firefox. Until Zoom supports Wayland this is a valid option.
+* PROJ Emacs
+** Transparency
+For some reason, transparancy doesn't work on faces on the Guix version of this setup. The same packages not from Guix work, so we should look for an outdated package somewhere.
+** Autocomplete
+Company and LSP need to be set up with more backends
+** Sending mail
+A send mail setup is needed
 * PROJ Guix Issues
 ** TODO Git Modes
 Named ~git-modes~ instead of ~emacs-git-modes~ for some reason.
 ** TODO Fcitx Mozc
-** TODO Build local Guix packages
-Everything rides on this; why does ~./pre-inst-env~ not work?
+** TODO Set up send-mail
+** TODO Submit Fcitx Anthy package
+** TODO Submit emacs-mips-mode package
