@@ -13,3 +13,7 @@
 !linux-configs/
 !linux-configs/*
 !linux-configs/**/*
+
+# Still ignore emacs artifacts
+*~
+\#*\#
