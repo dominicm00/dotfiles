@@ -1298,7 +1298,7 @@ Create mu4e contexts for different accounts.
     (:name "Sane Inbox"
            :query ,(concat
                     "NOT maildir:/gmail/"
-                    " AND NOT from:notification@edstem.org"
+                    " AND NOT from:/.*@edstem.org/"
                     " AND NOT list:guix-devel.gnu.org"
                     " AND NOT list:bug-guix.gnu.org")
            :key ?i)))
