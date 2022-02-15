@@ -540,7 +540,8 @@ flycheck_*.el
              (gnu packages code)
              (gnu packages rust-apps)
              (gnu packages terminals)
-             (gnu packages compression))
+             (gnu packages compression)
+             (gnu packages linux))
 
 (define-public %utilities-module
   (package-module (list
@@ -551,7 +552,8 @@ flycheck_*.el
                    ripgrep
                    fzf
                    unzip
-                   solaar)))
+                   solaar
+                   strace)))
 #+end_src
 
 *** Emacs
