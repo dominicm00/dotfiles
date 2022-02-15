@@ -751,6 +751,11 @@ Let's also clean up the interface a bit.
 (set-fringe-mode 10)    ; Give some breathing room
 #+end_src
 
+Display line numbers in code.
+#+begin_src elisp
+(add-hook 'prog-mode-hook 'display-line-numbers-mode)
+#+end_src
+
 And improve scrolling.
 #+begin_src elisp
 (setq mouse-wheel-scroll-amount '(1 ((shift) . 1))) ;; one line at a time
