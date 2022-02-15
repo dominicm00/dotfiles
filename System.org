@@ -2195,6 +2195,11 @@ make nconfig
 #+end_src
 
 ** Post-installation
+To set up the user:
+- Run ~df-init-user~
+- If ~df-weather~ is acceptable, then run ~df-reconfigure-system~ and ~df-reconfigure-home~
+- Reboot and do any necessary manual setup
+
 The following software has to be installed manually:
 - Anki
 - Pyright
