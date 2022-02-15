@@ -1430,6 +1430,12 @@ Create mu4e contexts for different accounts.
                                                     :key ?e))))))))
 #+end_src
 
+***** Authinfo
+To find our encrypted passwords, we need to add our ~authinfo.gpg~ to the list of auth sources.
+#+begin_src elisp
+(add-to-list 'auth-sources "~/.dotfiles/secrets/authinfo.gpg")
+#+end_src
+
 **** Messaging
 #+begin_src elisp :noweb yes
 ;; Enable ERC modules
