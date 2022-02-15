@@ -12,7 +12,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
 * Universal Configuration
 ** Base System Configuration
 :PROPERTIES:
-:header-args: :tangle base/system.scm
+:header-args+: :tangle base/system.scm
 :END:
 
 *** Functions/Modules
@@ -300,7 +300,7 @@ The default kernel and firmware is defined here to make it easier to extend.
 
 ** Base Home Configuration
 :PROPERTIES:
-:header-args: :tangle base/home.scm
+:header-args+: :tangle base/home.scm
 :END:
 
 *** Functions/Modules
@@ -359,7 +359,7 @@ The default kernel and firmware is defined here to make it easier to extend.
 
 *** Shell
 :PROPERTIES:
-:header-args:shell: :tangle base/zshrc
+:header-args+:shell: :tangle base/zshrc
 :END:
 
 #+begin_src scheme
@@ -558,8 +558,8 @@ flycheck_*.el
 
 *** Emacs
 :PROPERTIES:
-:header-args:scheme: :tangle base/home.scm
-:header-args:elisp: :tangle emacs/init.el
+:header-args+:scheme: :tangle base/home.scm
+:header-args+:elisp: :tangle emacs/init.el
 :END:
 
 **** Modules
@@ -1879,7 +1879,7 @@ menuentry "Windows" {
 
 * Scripts
 :PROPERTIES:
-:header-args:shell: :shebang "#!/usr/bin/env bash"
+:header-args+:shell: :shebang "#!/usr/bin/env bash"
 :END:
 
 ** Script Utilities
@@ -1940,7 +1940,7 @@ script_cleanup
 
 ** Reconfigure Home
 :PROPERTIES:
-:header-args: :tangle bin/df-reconfigure-home
+:header-args+: :tangle bin/df-reconfigure-home
 :END:
 
 #+begin_src shell :noweb yes
@@ -1957,7 +1957,7 @@ script_cleanup
 
 ** Reconfigure Apps
 :PROPERTIES:
-:header-args: :tangle bin/df-reconfigure-apps
+:header-args+: :tangle bin/df-reconfigure-apps
 :END:
 
 Having nix in the reconfigure home script is both annoying and seems to cause issues, so we
@@ -2037,7 +2037,7 @@ media. For convienence, tools we are likely to use are also included.
 
 *** ISO Script
 :PROPERTIES:
-:header-args: :tangle bin/df-create-installer
+:header-args+: :tangle bin/df-create-installer
 :END:
 
 The following guix script creates an install ISO that is put in the project directory.
@@ -2056,7 +2056,7 @@ script_cleanup
 
 ** Update Packages Definitions
 :PROPERTIES:
-:header-args: :tangle bin/df-update
+:header-args+: :tangle bin/df-update
 :END:
 
 #+begin_src shell :noweb yes
@@ -2074,7 +2074,7 @@ script_cleanup
 
 ** Initialize User
 :PROPERTIES:
-:header-args: :tangle bin/df-init-user
+:header-args+: :tangle bin/df-init-user
 :END:
 
 #+begin_src shell :noweb yes
@@ -2122,7 +2122,7 @@ script_cleanup
 
 ** Initialize ~mu~ Index
 :PROPERTIES:
-:header-args: :tangle bin/df-init-mu
+:header-args+: :tangle bin/df-init-mu
 :END:
 
 #+begin_src shell
@@ -2157,7 +2157,7 @@ script_cleanup
 
 ** Create Secret
 :PROPERTIES:
-:header-args: :tangle bin/df-create-secret
+:header-args+: :tangle bin/df-create-secret
 :END:
 
 Instead of using git-crypt and then having plain-text sensitive info in the home directory, we store
