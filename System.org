@@ -2154,3 +2154,11 @@ To enter the linux configuration menu (while in the appropriate source tree):
 guix shell -D linux ncurses pkg-config
 make nconfig
 #+end_src
+
+** Post-installation
+The following software has to be installed manually:
+- Anki
+- Pyright
+
+The ~reconfigure-apps~ script will automatically install some important packages, but this is
+purposefully kept minimal; software outside Guix should be installed on-demand.
