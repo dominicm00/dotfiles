@@ -1213,11 +1213,12 @@ Then we hook in our helper functions.
 **** Mail
 ***** Module
 #+begin_src scheme
-(use-modules (gnu packages mail))
+(use-modules (gnu packages mail)
+             (gnu packages tls))
 
 (define-public %emacs-mail-module
   (home-module
-   (list mu isync)
+   (list mu isync gnutls)
    (list
     (simple-service 'isync-mail-config-service
                     home-files-service-type
@@ -1308,7 +1309,7 @@ Expunge Both
 SyncState *
 #+end_src
 
-***** Mu4e Configuration
+***** TODO Mu4e Configuration
 #+begin_src elisp
 (use-package mu4e
   :config
@@ -1325,6 +1326,9 @@ SyncState *
   ;; autosync
   (setq mu4e-get-mail-command "mbsync -a"
         mu4e-update-interval 300)
+
+  ;; send mail with smtpmail
+  (setq message-send-mail-function 'smtpmail-send-it)
 
   (setq mail-user-agent 'mu4e-user-agent
         message-kill-buffer-on-exit t
@@ -1364,6 +1368,9 @@ Create mu4e contexts for different accounts.
             (string-prefix-p "/gmail" (mu4e-message-field msg :maildir))))
         :vars `((user-mail-address . "martinez.dominic147@gmail.com")
                 (user-full-name    . "Dominic Martinez")
+                (smtpmail-smtp-server . "smtp.gmail.com")
+                (smtpmail-smtp-services . 465)
+                (smtpmail-smtp-stream-type . ssl)
                 (mu4e-drafts-folder  . "/gmail/Drafts")
                 (mu4e-sent-folder  . "/gmail/[Gmail]/Sent Mail")
                 (mu4e-refile-folder  . "/gmail/[Gmail]/All Mail")
@@ -1382,6 +1389,9 @@ Create mu4e contexts for different accounts.
             (string-prefix-p "/personal" (mu4e-message-field msg :maildir))))
         :vars `((user-mail-address . "dom@dominicm.dev")
                 (user-full-name    . "Dominic Martinez")
+                (smtpmail-smtp-server . "mail.privateemail.com")
+                (smtpmail-smtp-service . 465)
+                (smtpmail-smtp-stream-type . ssl)
                 (mu4e-drafts-folder . "/personal/Drafts")
                 (mu4e-sent-folder  . "/personal/Sent")
                 (mu4e-trash-folder  . "/personal/Trash")
@@ -1405,6 +1415,9 @@ Create mu4e contexts for different accounts.
             (string-prefix-p "/duke" (mu4e-message-field msg :maildir))))
         :vars `((user-mail-address . "dcm67@cs.duke.edu")
                 (user-full-name    . "Dominic Martinez")
+                (smtpmail-smtp-server . "mail.cs.duke.edu")
+                (smtpmail-smtp-service . 25)
+                (smtpmail-smtp-stream-type . starttls)
                 (mu4e-drafts-folder . "/duke/Drafts")
                 (mu4e-sent-folder  . "/duke/Sent")
                 (mu4e-trash-folder  . "/duke/Trash")
