@@ -1311,7 +1311,7 @@ Expunge Both
 SyncState *
 #+end_src
 
-***** TODO Mu4e Configuration
+***** Mu4e Configuration
 #+begin_src elisp
 (use-package mu4e
   :config
