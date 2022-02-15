@@ -240,7 +240,7 @@ Newer sof-firmware
 *** Base Operating System
 The default kernel and firmware is defined here to make it easier to extend.
 #+begin_src scheme
-(define-public %dm/kernel linux)
+(define-public %dm/kernel (use-kernel-config linux "linux-configs/general.config"))
 (define-public %dm/firmware (list linux-firmware))
 #+end_src
 
@@ -1783,7 +1783,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
 
 (operating-system
  (inherit %dm/operating-system)
- (kernel (use-kernel-config %dm/kernel "linux-configs/xps-9700.config"))
+ ;; SOF binaries are required for our soundcard
  (firmware (cons* sof-firmware-2.0 %dm/firmware))
  (packages (cons* sof-tools-2.0 %dm/system-packages))
  ;; Use colemak keyboard layout
@@ -1957,6 +1957,76 @@ nix-env -iA <<nix-packages>>
 
 doom sync
 doom doctor
+
+script_cleanup
+#+end_src
+
+** Create Install USB
+*** Operating System Definition
+The following operating system definition is derived from our base system definition, but with
+~file-system~ and ~bootloader~ declarations from the official installation media. This is necessary
+since our file system and bootloader configuration is necessarily different than the install
+media. For convienence, tools we are likely to use are also included.
+#+begin_src scheme :tangle base/install.scm
+(use-modules (gnu)
+             (gnu system)
+             (gnu system file-systems)
+
+             (base system))
+
+;; The operating system used on installation images for USB sticks etc.
+(operating-system
+  (inherit %dm/operating-system)
+
+  (bootloader (bootloader-configuration
+               (bootloader grub-bootloader)
+               (targets '("/dev/sda"))))
+
+  (file-systems
+   ;; Note: the disk image build code overrides this root file system with
+   ;; the appropriate one.
+   (cons* (file-system
+            (mount-point "/")
+            (device (file-system-label "Guix_image"))
+            (type "ext4"))
+
+          ;; Make /tmp a tmpfs instead of keeping the overlayfs.  This
+          ;; originally was used for unionfs because FUSE creates
+          ;; '.fuse_hiddenXYZ' files for each open file, and this confuses
+          ;; Guix's test suite, for instance (see
+          ;; <http://bugs.gnu.org/23056>).  We keep this for overlayfs to be
+          ;; on the safe side.
+          (file-system
+            (mount-point "/tmp")
+            (device "none")
+            (type "tmpfs")
+            (check? #f))
+
+          %base-file-systems))
+
+  (users (list (user-account
+                (name "guest")
+                (group "users")
+                (supplementary-groups '("wheel")) ; allow use of sudo
+                (password "")
+                (comment "Guest of GNU")))))
+#+end_src
+
+*** ISO Script
+:PROPERTIES:
+:header-args: :tangle bin/guix-create-iso
+:END:
+
+The following guix script creates an install ISO that is put in the project directory.
+#+begin_src shell :noweb yes
+<<script-utils>>
+#+end_src
+
+#+begin_src shell
+script_init
+
+cp --no-preserve=mode $(guix system image -t iso9660 base/install.scm) installer.iso
+tput setaf 2; echo "Installation ISO successfully created at ./installer.iso"; tput sgr0
 
 script_cleanup
 #+end_src
