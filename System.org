@@ -1939,8 +1939,8 @@ script_cleanup
 :header-args: :tangle bin/reconfigure-apps
 :END:
 
-Having nix/doom/etc in the reconfigure home script is both annoying and seems to cause issues, so we
-have them here instead.
+Having nix in the reconfigure home script is both annoying and seems to cause issues, so we
+have it here instead.
 #+begin_src shell :noweb yes
 <<script-utils>>
 script_init
@@ -1955,13 +1955,10 @@ mkdir -p ~/.local/share/fonts
 cp flatpak-fonts/* ~/.local/share/fonts/
 #+end_src
 
-Now we can install nix, flatpak, and doom emacs packages.
+Now we can install nix packages.
 #+begin_src shell :noweb yes
 nix-env -e '.*'
 nix-env -iA <<nix-packages>>
-
-doom sync
-doom doctor
 
 script_cleanup
 #+end_src
