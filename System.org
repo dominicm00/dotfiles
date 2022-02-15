@@ -1,5 +1,6 @@
 #+TITLE: System
 #+STARTUP: content
+#+PROPERTY: header-args :mkdirp yes
 
 * Get Secret
 Fetch a secret value to tangle into the configuration.
@@ -15,7 +16,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
 :END:
 
 *** Functions/Modules
-#+begin_src scheme :mkdirp yes
+#+begin_src scheme
 (define-module (base system))
 
 (use-modules (gnu)
@@ -588,7 +589,7 @@ We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lin
   (home-module %emacs-base-packages %emacs-base-services))
 #+end_src
 
-#+begin_src elisp :mkdirp yes
+#+begin_src elisp
 (eval-when-compile (require 'use-package))
 
 ;; Spaces FTW
@@ -1775,7 +1776,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
 * Machine Configurations
 ** XPS 9700
 *** System
-#+begin_src scheme :tangle machines/xps-9700-system.scm :mkdirp yes
+#+begin_src scheme :tangle machines/xps-9700-system.scm
 (use-modules (base system)
              (gnu)
              (gnu services xorg))
@@ -1892,7 +1893,7 @@ We need to initialize the script with the current user to capture their environm
 system reconfiguration and bootloader entry all need to be done with the root user. To do this, we
 create a script intended to be run with sudo that is passed the necessary values from the overall
 script.
-#+begin_src shell :tangle bin/rs-sudo-subscript :mkdirp yes
+#+begin_src shell :tangle bin/rs-sudo-subscript
 guix system -L . reconfigure machines/${1}-system.scm
 
 cat machines/${1}-grub >> /boot/grub/grub.cfg
