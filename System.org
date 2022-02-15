@@ -1232,7 +1232,7 @@ Then we hook in our helper functions.
 IMAPAccount gmail
 Host imap.gmail.com
 User martinez.dominic147@gmail.com
-PassCmd "get-secret gmail-password"
+PassCmd "df-get-secret gmail-password"
 SSLType IMAPS
 CertificateFile /etc/ssl/certs/ca-certificates.crt
 
@@ -1263,7 +1263,7 @@ SyncState *
 IMAPAccount personal
 Host mail.privateemail.com
 User dom@dominicm.dev
-PassCmd "get-secret personal-email-password"
+PassCmd "df-get-secret personal-email-password"
 SSLType IMAPS
 CertificateFile /etc/ssl/certs/ca-certificates.crt
 
@@ -1289,7 +1289,7 @@ SyncState *
 IMAPAccount duke
 Host mail.cs.duke.edu
 User dcm67
-PassCmd "get-secret duke-email-password"
+PassCmd "df-get-secret duke-email-password"
 SSLType IMAPS
 CertificateFile /etc/ssl/certs/ca-certificates.crt
 
@@ -1913,28 +1913,28 @@ We need to initialize the script with the current user to capture their environm
 system reconfiguration and bootloader entry all need to be done with the root user. To do this, we
 create a script intended to be run with sudo that is passed the necessary values from the overall
 script.
-#+begin_src shell :tangle bin/rs-sudo-subscript
+#+begin_src shell :tangle bin/helpers/rs-sudo-subscript
 guix system -L . reconfigure machines/${1}-system.scm
 
 cat machines/${1}-grub >> /boot/grub/grub.cfg
 #+end_src
 
 
-#+begin_src shell :noweb yes :tangle bin/reconfigure-system
+#+begin_src shell :noweb yes :tangle bin/df-reconfigure-system
 <<script-utils>>
 #+end_src
 
-#+begin_src sh :tangle bin/reconfigure-system
+#+begin_src sh :tangle bin/df-reconfigure-system
 machine_script_init $1
 
-sudo rs-sudo-subscript $MACHINE
+sudo ./bin/helpers/rs-sudo-subscript $MACHINE
 
 script_cleanup
 #+end_src
 
 ** Reconfigure Home
 :PROPERTIES:
-:header-args: :tangle bin/reconfigure-home
+:header-args: :tangle bin/df-reconfigure-home
 :END:
 
 #+begin_src shell :noweb yes
@@ -1951,7 +1951,7 @@ script_cleanup
 
 ** Reconfigure Apps
 :PROPERTIES:
-:header-args: :tangle bin/reconfigure-apps
+:header-args: :tangle bin/df-reconfigure-apps
 :END:
 
 Having nix in the reconfigure home script is both annoying and seems to cause issues, so we
@@ -2031,7 +2031,7 @@ media. For convienence, tools we are likely to use are also included.
 
 *** ISO Script
 :PROPERTIES:
-:header-args: :tangle bin/guix-create-iso
+:header-args: :tangle bin/df-create-installer
 :END:
 
 The following guix script creates an install ISO that is put in the project directory.
@@ -2050,7 +2050,7 @@ script_cleanup
 
 ** Update Packages Definitions
 :PROPERTIES:
-:header-args: :tangle bin/update-packages
+:header-args: :tangle bin/df-update
 :END:
 
 #+begin_src shell :noweb yes
@@ -2068,8 +2068,16 @@ script_cleanup
 
 ** Initialize User
 :PROPERTIES:
-:header-args: :tangle bin/init-user
+:header-args: :tangle bin/df-init-user
 :END:
+
+#+begin_src shell :noweb yes
+<<script-utils>>
+#+end_src
+
+#+begin_src shell
+machine_script_init $1
+#+end_src
 
 The main step here is setting up nix, which can be done with the following:
 #+begin_src shell
@@ -2090,9 +2098,25 @@ And empty files:
 touch ~/.emacs.d/custom.el
 #+end_src
 
+Initialize required git repos:
+#+begin_src shell
+git clone https://git.savannah.gnu.org/git/guix.git ~/src/guix
+#+end_src
+
+Finally ensure guix is up to date
+#+begin_src shell
+./bin/guix-pull
+#+end_src
+
+We don't reconfigure system/home to give the user a chance to check the weather before deciding to
+do so.
+#+begin_src shell
+script_cleanup
+#+end_src
+
 ** Initialize ~mu~ Index
 :PROPERTIES:
-:header-args: :tangle bin/init-mu
+:header-args: :tangle bin/df-init-mu
 :END:
 
 #+begin_src shell
@@ -2115,7 +2139,7 @@ manifest to make it easier to check substitute status for system/home packages.
 #+end_src
 
 Then our weather script just invokes ~guix weather~ on the above manifest.
-#+begin_src shell :noweb yes :tangle bin/weather
+#+begin_src shell :noweb yes :tangle bin/df-weather
 <<script-utils>>
 
 script_init
@@ -2127,7 +2151,7 @@ script_cleanup
 
 ** Create Secret
 :PROPERTIES:
-:header-args: :tangle bin/create-secret
+:header-args: :tangle bin/df-create-secret
 :END:
 
 Instead of using git-crypt and then having plain-text sensitive info in the home directory, we store
@@ -2155,7 +2179,7 @@ echo $SECRET | gpg --output ${NAME}.gpg --encrypt --recipient dom@dominicm.dev
 
 ** Get Secret
 Fetch a secret value to use in a script.
-#+begin_src shell :noweb yes :tangle bin/get-secret
+#+begin_src shell :noweb yes :tangle bin/df-get-secret
 <<script-utils>>
 script_init
 gpg --decrypt --quiet secrets/${1}.gpg
