@@ -2033,9 +2033,9 @@ tput setaf 2; echo "Installation ISO successfully created at ./installer.iso"; t
 script_cleanup
 #+end_src
 
-** Pull Guix Channels
+** Update Packages Definitions
 :PROPERTIES:
-:header-args: :tangle bin/guix-pull
+:header-args: :tangle bin/update-packages
 :END:
 
 #+begin_src shell :noweb yes
@@ -2046,6 +2046,7 @@ script_cleanup
 script_init
 
 guix pull -C channels.scm
+nix-channel --update
 
 script_cleanup
 #+end_src
