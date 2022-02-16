@@ -359,7 +359,7 @@ The default kernel and firmware is defined here to make it easier to extend.
 
 *** Shell
 :PROPERTIES:
-:header-args+:shell: :tangle base/zshrc
+:header-args:shell: :tangle base/zshrc
 :END:
 
 #+begin_src scheme
@@ -558,8 +558,8 @@ flycheck_*.el
 
 *** Emacs
 :PROPERTIES:
-:header-args+:scheme: :tangle base/home.scm
-:header-args+:elisp: :tangle emacs/init.el
+:header-args:scheme: :tangle base/home.scm
+:header-args:elisp: :tangle emacs/init.el
 :END:
 
 **** Modules
@@ -1879,7 +1879,7 @@ menuentry "Windows" {
 
 * Scripts
 :PROPERTIES:
-:header-args+:shell: :shebang "#!/usr/bin/env bash"
+:header-args:shell: :shebang "#!/usr/bin/env bash"
 :END:
 
 ** Script Utilities
