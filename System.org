@@ -56,6 +56,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
 
              (gnu services desktop)
              (gnu services xorg)
+             (gnu services sddm)
              (gnu services nix)
              (gnu services cups)
              (gnu services authentication))
@@ -213,7 +214,7 @@ Newer sof-firmware
    %base-packages))
 #+end_src
 
-*** Base Services
+*** TODO Base Services
 #+begin_src scheme
 (define-public %dm/system-services
   (cons*
@@ -235,7 +236,16 @@ Newer sof-firmware
    (extra-special-file "/lib64/ld-linux-x86-64.so.2"
                        (file-append glibc "/lib/ld-linux-x86-64.so.2"))
 
-   %desktop-services))
+   ;; Use wayland
+   ;; TODO: Fix wayland not working with GDM
+   (service sddm-service-type
+            (sddm-configuration
+             (display-server "wayland")
+             (auto-login-user "dominic")
+             (theme "maya")))
+
+   (modify-services %desktop-services
+     (delete gdm-service-type))))
 #+end_src
 *** Base Operating System
 The default kernel and firmware is defined here to make it easier to extend.
@@ -1813,13 +1823,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
  (firmware (cons* sof-firmware-2.0 %dm/firmware))
  (packages (cons* sof-tools-2.0 %dm/system-packages))
  ;; Use colemak keyboard layout
- (keyboard-layout %colemak-layout)
- (services (cons*
-            (set-xorg-configuration
-             (xorg-configuration
-              (keyboard-layout %colemak-layout)))
-
-            %dm/system-services)))
+ (keyboard-layout %colemak-layout))
 #+end_src
 
 *** Home
