@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-guix shell emacs emacs-org emacs-geiser-guile -- emacs -q --batch \
+guix shell emacs-no-x emacs-org emacs-geiser-guile -- emacs -q --batch \
      --eval "(require 'org)" \
      --eval "(require 'geiser-guile)" \
      --eval "(setq geiser-default-implementation 'guile)" \
