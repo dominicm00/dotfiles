@@ -1993,46 +1993,58 @@ media. For convienence, tools we are likely to use are also included.
 #+begin_src scheme :tangle base/install.scm
 (use-modules (gnu)
              (gnu system)
+             (gnu system install)
              (gnu system file-systems)
+
+             (gnu packages gnupg)
+             (gnu packages file)
+             (gnu packages tls)
+             (gnu packages ssh)
+             (gnu packages linux)
+             (gnu packages disk)
+             (gnu packages admin)
+             (gnu packages ncurses)
+             (gnu packages file-systems)
+             (gnu packages networking)
+             (gnu packages emacs)
+             (gnu packages version-control)
 
              (base system))
 
 ;; The operating system used on installation images for USB sticks etc.
 (operating-system
-  (inherit %dm/operating-system)
+ (inherit installation-os)
+ (kernel %dm/kernel)
+ (firmware %dm/firmware)
 
-  (bootloader (bootloader-configuration
-               (bootloader grub-bootloader)
-               (targets '("/dev/sda"))))
+ ;; Add the 'net.ifnames' argument to prevent network interfaces
+ ;; from having really long names.  This can cause an issue with
+ ;; wpa_supplicant when you try to connect to a wifi network.
+ (kernel-arguments '("quiet" "modprobe.blacklist=radeon" "net.ifnames=0"))
 
-  (file-systems
-   ;; Note: the disk image build code overrides this root file system with
-   ;; the appropriate one.
-   (cons* (file-system
-            (mount-point "/")
-            (device (file-system-label "Guix_image"))
-            (type "ext4"))
+ ;; Add some extra packages useful for the installation process
+ (packages
+  (cons* emacs-no-x
 
-          ;; Make /tmp a tmpfs instead of keeping the overlayfs.  This
-          ;; originally was used for unionfs because FUSE creates
-          ;; '.fuse_hiddenXYZ' files for each open file, and this confuses
-          ;; Guix's test suite, for instance (see
-          ;; <http://bugs.gnu.org/23056>).  We keep this for overlayfs to be
-          ;; on the safe side.
-          (file-system
-            (mount-point "/tmp")
-            (device "none")
-            (type "tmpfs")
-            (check? #f))
+         ;; Essentials
+         git
+         gnupg
+         file
+         openssl
+         openssh
+         kmod
+         ncurses
+         nethogs
+         inxi
 
-          %base-file-systems))
+         ;; File system utils
+         btrfs-progs
+         ntfs-3g
+         exfat-utils
+         fuse-exfat
+         dosfstools
 
-  (users (list (user-account
-                (name "guest")
-                (group "users")
-                (supplementary-groups '("wheel")) ; allow use of sudo
-                (password "")
-                (comment "Guest of GNU")))))
+         (operating-system-packages installation-os))))
 #+end_src
 
 *** ISO Script
