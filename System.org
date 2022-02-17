@@ -374,12 +374,14 @@ The default kernel and firmware is defined here to make it easier to extend.
 #+begin_src scheme
 (use-modules (gnu packages shells)
              (gnu packages shellutils)
+             (gnu packages terminals)
              (gnu home services shells))
 
 (define %shell-packages (list
                          zsh
                          zsh-syntax-highlighting
                          zsh-autosuggestions
+                         alacritty ;; RIP Gnome terminal
                          direnv))
 
 (define %shell-services
