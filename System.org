@@ -241,8 +241,7 @@ Newer sof-firmware
    (service sddm-service-type
             (sddm-configuration
              (display-server "wayland")
-             (auto-login-user "dominic")
-             (theme "maya")))
+             (auto-login-user "dominic")))
 
    (modify-services %desktop-services
      (delete gdm-service-type))))
