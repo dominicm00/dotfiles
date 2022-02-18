@@ -848,7 +848,7 @@ YASnippet provides...well...snippets.
   (package-module (list emacs-magit
                         emacs-projectile
                         emacs-hl-todo
-                        emacs-treemacs-extra)))
+                        emacs-treemacs)))
 #+end_src
 
 Magit, because if you aren't using it what are you doing here?
@@ -897,7 +897,7 @@ hl-todo highlights TODO values
 Treemacs for epic project directories. See [[https://github.com/Alexander-Miller/treemacs#installation]]
 for configuration options.
 #+begin_src elisp
-;;(use-package treemacs)
+(use-package treemacs)
 ;;(use-package treemacs-projectile
 ;;  :after (treemacs projectile))
 ;;(use-package treemacs-magit
