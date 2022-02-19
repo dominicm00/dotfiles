@@ -1202,6 +1202,24 @@ Get pyright working for LSP.
   :init (setq-default adaptive-wrap-extra-indent 0))
 #+end_src
 
+***** Javascript
+#+begin_src scheme
+(define-public %emacs-javascript-module
+  (package-module
+   (list emacs-typescript-mode
+         emacs-tide)))
+#+end_src
+
+#+begin_src elisp
+(use-package typescript-mode)
+
+(use-package tide
+  :after (typescript-mode company flycheck)
+  :hook ((typescript-mode . tide-setup)
+         (typescript-mode . tide-hl-identifier-mode)
+         (before-save . tide-format-before-save)))
+#+end_src
+
 ***** Full Language Module
 #+begin_src scheme
 (define-public %emacs-language-full-module
@@ -1211,7 +1229,8 @@ Get pyright working for LSP.
                              %emacs-configs-module
                              %emacs-python-module
                              %emacs-mips-module
-                             %emacs-latex-module)))
+                             %emacs-latex-module
+                             %emacs-javascript-module)))
 #+end_src
 
 **** Org Mode
