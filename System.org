@@ -778,6 +778,7 @@ And improve scrolling.
 #+end_src
 
 **** TODO Completion
+***** Modules
 #+begin_src scheme
 (define-public %emacs-completion-module
   (package-module (list ripgrep
@@ -791,6 +792,7 @@ And improve scrolling.
                         emacs-yasnippet-snippets)))
 #+end_src
 
+***** Which Key
 #+begin_src elisp
 (use-package which-key
   :init (which-key-mode)
@@ -799,6 +801,7 @@ And improve scrolling.
   :config (setq which-key-idle-delay 0.3))
 #+end_src
 
+***** Vertico
 Vertico uses several companion packages.
 #+begin_src elisp
 (use-package vertico
@@ -807,6 +810,7 @@ Vertico uses several companion packages.
   :delight)
 #+end_src
 
+***** Orderless
 Orderless lets you query for key words in any order. This is great when you don't know exactly what
 you are looking for.
 #+begin_src elisp
@@ -814,6 +818,7 @@ you are looking for.
   :custom (completion-styles '(orderless)))
 #+end_src
 
+***** Marginalia
 Marginalia adds descriptions to the completion minibuffer.
 #+begin_src elisp
 (use-package marginalia
@@ -821,6 +826,7 @@ Marginalia adds descriptions to the completion minibuffer.
   :delight)
 #+end_src
 
+***** Consult
 Consult provides search and navigation commands. See
 [[https://github.com/minad/consult#use-package-example]] for configuration options.
 #+begin_src elisp
