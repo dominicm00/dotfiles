@@ -1999,7 +1999,6 @@ menuentry "Windows" {
 
 ** Phanteks Desktop
 *** System
-This doesn't work at the moment because of graphics issues :(. Look into modesetting?
 #+begin_src scheme :tangle machines/phanteks-desktop-system.scm
 (use-modules (base system)
              (gnu))
@@ -2278,7 +2277,7 @@ git clone https://git.savannah.gnu.org/git/guix.git ~/src/guix
 
 Finally ensure guix is up to date
 #+begin_src shell
-./bin/guix-pull
+./bin/df-update
 #+end_src
 
 We don't reconfigure system/home to give the user a chance to check the weather before deciding to
@@ -2367,15 +2366,99 @@ guix shell -D linux ncurses pkg-config
 make nconfig
 #+end_src
 
+** Installation
+NOTE: on Nvidia systems you might have to add ~nomodeset~ to the linux command line parameters until
+you install an X server.
+
+Clone dotfiles repo
+#+begin_src shell
+git clone https://github.com/dominicm00/dotfiles .dotfiles
+cd .dotfiles
+#+end_src
+
+Pull in nonguix + updated packages
+#+begin_src shell
+guix pull -C channels.scm
+hash guix
+#+end_src
+
+Tangle together sources. Right now the system configuration doesn't have any secrets, so you can say
+"no" at the script evaluation prompt to avoid having to set GPG up on the installer.
+#+begin_src shell
+./tangle.sh
+#+end_src
+
+To set up the file system for installation, you should have your main Btrfs partition labeled ~guix~
+on ~/mnt~, and your EFI partition on ~/mnt/boot/efi~. Obviously, getting to this point is up to your
+and your storage needs. If you've already set up your partitions with the correct labels, they can
+be mounted with the following:
+#+begin_src shell
+mount LABEL=guix /mnt
+mkdir -p /mnt/boot/efi
+mount LABEL=BOOT /mnt/boot/efi
+#+end_src
+
+Once you've checked that you've mounted the above partitions, we can initialize the store and
+system.
+
+The following command downloads packages to the mounted disk instead of the in-ram filesystem.
+#+begin_src shell
+herd start cow-store /mnt
+#+end_src
+
+Finally, initialize the system. In order to execute the system definition, ~$GUILE_LOAD_PATH~ needs
+to be augmented with the dotfiles repo.
+#+begin_src shell
+export GUILE_LOAD_PATH="$GUILE_LOAD_PATH:${HOME}/.dotfiles"
+guix system init machines/<system>-system.scm /mnt
+#+end_src
+
 ** Post-installation
+GPG pinentry may be needed to fully tangle the configuration; in this case, you must tell GPG what
+pinentry to use.
+#+begin_src shell
+echo "pinentry-program /run/current-system/profile/bin/pinentry-gnome3" >> .gnupg/gpg-agent.conf
+#+end_src
+
 To set up the user:
 - Run ~df-init-user~
-- If ~df-weather~ is acceptable, then run ~df-reconfigure-system~ and ~df-reconfigure-home~
+- If ~df-weather~ is acceptable, then run ~df-reconfigure-system~, ~df-reconfigure-home~, and
+  ~df-reconfigure-apps~. Since home services haven't been set up yet, the guile load path needs to
+  be augmented manually on the first run.
+  #+begin_src shell
+  export GUILE_LOAD_PATH="$GUILE_LOAD_PATH:${HOME}/.dotfiles"
+  #+end_src
 - Reboot and do any necessary manual setup
 
+Change the following Gnome settings:
+- Tweaks
+  + General
+    + Animations = off (if you have slow graphics)
+  + Appearance
+    + Applications = Adwaita-dark
+  + Fonts
+    + Interface/Document Text = Noto Sans Regular
+    + Monospace Text = Hack Regular
+    + Antialiasing = Subpixel
+  + Top Bar
+    + Battery Percentage = on
+    + Weekday = on
+  + Window Titlebars
+    + Maximize = on
+    + Minimize = on
+- Settings
+  + Add any necessary input methods
+  + Switch Applications = Alt+Tab
+  + Switch windows of an app directly = Super+Tab
+
 The following software has to be installed manually:
-- Anki
-- Pyright
+- *Flatpak*
+  - Anki
+- *NPM*
+  - Pyright
+  - Yarn
+  - Typescript
+  - ESLint
 
 The ~reconfigure-apps~ script will automatically install some important packages, but this is
 purposefully kept minimal; software outside Guix should be installed on-demand.
