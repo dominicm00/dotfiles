@@ -2956,6 +2956,11 @@ nix-channel --add https://nixos.org/channels/nixpkgs-unstable
 nix-channel --update
 #+end_src
 
+Add flatpak remote:
+#+begin_src shell
+flatpak --user remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+#+end_src
+
 We also create necessary directories:
 #+begin_src shell
 mkdir -p ~/Maildir/gmail
@@ -3155,6 +3160,8 @@ Change the following Gnome settings:
 The following software has to be installed manually:
 - *Flatpak*
   - Anki
+  - Slack
+  - Discord
 - *NPM*
   - Pyright
   - Yarn
