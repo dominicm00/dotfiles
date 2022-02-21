@@ -767,7 +767,7 @@ can graft onto it.
   (list (replace-mesa propagated-system)))
 #+end_src
 
-*** TODO Base Services
+*** Base Services
 **** Custom Services
 #+begin_src scheme
 (define-public %dm/custom-services
@@ -803,7 +803,9 @@ can graft onto it.
             (delete gdm-service-type))))
 #+end_src
 
-**** Nvidia Services
+**** TODO Nvidia Services
+TODO: Wayland isn't running for some reason.
+
 Certain services need to have modified packages to run with proprietary nvidia drivers.
 #+begin_src scheme
 (use-modules (gnu packages suckless)
@@ -891,7 +893,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
                                 (list %dm/nvidia-driver))
 
                 (service kernel-module-loader-service-type
-                         '("nvidia nvidia-drm nvidia-uvm nvidia-modeset ipmi_devintf"))
+                         '("nvidia nvidia_drm nvidia_uvm nvidia_modeset ipmi_devintf"))
 
                 (service gnome-desktop-service-type
                          (gnome-desktop-configuration
