@@ -699,6 +699,7 @@ requires mesa.")
   (cons*
    ;; Essentials
    git
+   (list git "send-email")
    file
    openssl
    openssh
