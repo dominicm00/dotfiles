@@ -2663,14 +2663,14 @@ can graft onto it.
 *** System
 #+begin_src scheme :tangle machines/xps-9700-system.scm
 (use-modules (base system)
-             (gnu)
-             (gnu services xorg))
+             (gnu system)
+             (gnu))
 
 (operating-system
- (inherit %dm/operating-system)
+ (inherit %dm/nvidia-operating-system)
  ;; SOF binaries are required for our soundcard
  (firmware (cons* sof-firmware-2.0 %dm/firmware))
- (packages (cons* sof-tools-2.0 %dm/system-packages))
+ (packages (cons* sof-tools-2.0 %dm/nvidia-system-packages))
  ;; Use colemak keyboard layout
  (keyboard-layout %colemak-layout))
 #+end_src
@@ -2680,7 +2680,7 @@ can graft onto it.
 (use-modules (base home))
 
 (home-environment
- (packages %dm/home-packages)
+ (packages %dm/nvidia-home-packages)
  (services (cons*
             (machine-service "xps-9700")
             %dm/home-services)))
