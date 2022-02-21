@@ -492,7 +492,7 @@ The default kernel and firmware is defined here to make it easier to extend.
       ("mesa" ,mesa)
       ("libx11" ,libx11)
       ("libxext" ,libxext)
-      ("linux" ,linux-lts)
+      ("linux" ,%dm/kernel)
       ("pango" ,pango)
       ("wayland" ,wayland)))
    (home-page "https://www.nvidia.com")
