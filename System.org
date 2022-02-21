@@ -59,7 +59,8 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu services sddm)
              (gnu services nix)
              (gnu services cups)
-             (gnu services authentication))
+             (gnu services authentication)
+             (gnu services linux))
 #+end_src
 
 Gnome includes an SSH agent in it's keyring module, but we want to use the GnuPG SSH agent so we can
@@ -746,10 +747,31 @@ requires mesa.")
    %base-packages))
 #+end_src
 
-*** TODO Base Services
+To propagate nvidia library changes, a filler package propagates all the system packages and then we
+can graft onto it.
 #+begin_src scheme
-(define-public %dm/system-services
-  (cons*
+(define propagated-system
+  (package
+    (name "propagated-system")
+    (version "0.0.1")
+    (source #f)
+    (build-system trivial-build-system)
+    (arguments '(#:builder (begin (mkdir %output) #t)))
+    (propagated-inputs %dm/system-packages)
+    (synopsis #f)
+    (description #f)
+    (license #f)
+    (home-page #f)))
+
+(define-public %dm/nvidia-system-packages
+  (list (replace-mesa propagated-system)))
+#+end_src
+
+*** TODO Base Services
+**** Custom Services
+#+begin_src scheme
+(define-public %dm/custom-services
+  (list
    ;; Activate Gnome desktop
    (service gnome-desktop-service-type
             (gnome-desktop-configuration
@@ -773,10 +795,125 @@ requires mesa.")
    (service sddm-service-type
             (sddm-configuration
              (display-server "wayland")
-             (auto-login-user "dominic")))
+             (auto-login-user "dominic")))))
 
-   (modify-services %desktop-services
-     (delete gdm-service-type))))
+(define-public %dm/system-services
+  (append %dm/custom-services
+          (modify-services %desktop-services
+            (delete gdm-service-type))))
+#+end_src
+
+**** Nvidia Services
+Certain services need to have modified packages to run with proprietary nvidia drivers.
+#+begin_src scheme
+(use-modules (gnu packages suckless)
+             (gnu packages xdisorg)
+             (gnu packages libusb)
+             (gnu packages nfs)
+             (gnu packages linux)
+             (gnu packages gnome)
+
+             (gnu services)
+             (gnu services shepherd)
+             (gnu services base)
+             (gnu services dbus)
+             (gnu services avahi)
+             (gnu services xorg)
+             (gnu services networking)
+             (gnu services sound)
+
+             (gnu system setuid)
+
+             (gnu services desktop))
+
+(define modified-default-services
+  (cons*
+   ;; Screen lockers are a pretty useful thing and these are small.
+   (screen-locker-service slock)
+   (screen-locker-service xlockmore "xlock")
+
+   ;; Add udev rules for MTP devices so that non-root users can access
+   ;; them.
+   (simple-service 'mtp udev-service-type (list libmtp))
+   ;; Add udev rules for scanners.
+   (service sane-service-type)
+   ;; Add polkit rules, so that non-root users in the wheel group can
+   ;; perform administrative tasks (similar to "sudo").
+   polkit-wheel-service
+
+   ;; Allow desktop users to also mount NTFS and NFS file systems
+   ;; without root.
+   (simple-service 'mount-setuid-helpers setuid-program-service-type
+                   (map (lambda (program)
+                          (setuid-program
+                           (program program)))
+                        (list (file-append nfs-utils "/sbin/mount.nfs")
+                              (file-append ntfs-3g "/sbin/mount.ntfs-3g"))))
+
+   ;; The global fontconfig cache directory can sometimes contain
+   ;; stale entries, possibly referencing fonts that have been GC'd,
+   ;; so mount it read-only.
+   fontconfig-file-system-service
+
+   ;; NetworkManager and its applet.
+   (service network-manager-service-type)
+   (service wpa-supplicant-service-type)    ;needed by NetworkManager
+   (simple-service 'network-manager-applet
+                   profile-service-type
+                   (list (replace-mesa network-manager-applet)))
+   (service modem-manager-service-type)
+   (service usb-modeswitch-service-type)
+
+   ;; The D-Bus clique.
+   (service avahi-service-type)
+   (udisks-service)
+   (service upower-service-type)
+   (accountsservice-service)
+   (service cups-pk-helper-service-type)
+   (service colord-service-type)
+   (geoclue-service)
+   (service polkit-service-type)
+   (elogind-service)
+   (dbus-service)
+
+   (service ntp-service-type)
+
+   x11-socket-directory-service
+
+   (service pulseaudio-service-type)
+   (service alsa-service-type)
+
+   %base-services))
+
+(define-public %dm/nvidia-system-services
+  (append (list (simple-service 'nvidia-udev-rules
+                                udev-service-type
+                                (list %dm/nvidia-driver))
+
+                (service kernel-module-loader-service-type
+                         '("nvidia nvidia-drm nvidia-uvm nvidia-modeset ipmi_devintf"))
+
+                (service gnome-desktop-service-type
+                         (gnome-desktop-configuration
+                          (gnome (replace-mesa gnome-sans-ssh-agent))))
+
+                ;; Wayland is not working for some reason
+                (service sddm-service-type
+                         (sddm-configuration
+                          (auto-login-user "dominic")
+                          (xorg-configuration
+                           (xorg-configuration
+                            (modules (cons* %dm/nvidia-driver %default-xorg-modules))
+                            (drivers '("nvidia" "modesetting"))
+                            (server (replace-mesa xorg-server)))))))
+
+          ;; Default services with fixed network manager
+          modified-default-services
+
+          ;; Custom services minus UI
+          (modify-services %dm/custom-services
+            (delete gnome-desktop-service-type)
+            (delete sddm-service-type))))
 #+end_src
 
 *** Base Operating System
@@ -832,6 +969,16 @@ requires mesa.")
    (packages %dm/system-packages)
 
    (services %dm/system-services)))
+
+(define-public %dm/nvidia-operating-system
+  (operating-system
+    (inherit %dm/operating-system)
+    (kernel-arguments (list "modprobe.blacklist=nouveau"
+                            "nvidia-drm.modeset=1"))
+
+    (kernel-loadable-modules (list %dm/nvidia-driver))
+    (services %dm/nvidia-system-services)
+    (packages %dm/nvidia-system-packages)))
 #+end_src
 
 ** Base Home Configuration
@@ -1069,7 +1216,7 @@ flycheck_*.el
 .dir-locals.el
 
 # network security
-/network-security.data         
+/network-security.data
 #+end_src
 
 *** Utilities
@@ -1119,7 +1266,7 @@ We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lin
    (simple-service 'emacs-config-service
                    home-files-service-type
                    `(("emacs.d/init.el" ,(local-file "../emacs/init.el"))))
-   
+
    (simple-service 'emacs-default-editor-service
                    home-environment-variables-service-type
                    `(("VISUAL" . "emacs")
@@ -1478,9 +1625,9 @@ Company provides general text completion.
 #+begin_src elisp
 (use-package company
   :hook (prog-mode . company-mode)
-  
+
   :config (setq company-idle-delay 0)
-  
+
   :custom-face
   (company-preview-common ((t (:inherit company-preview
                                         :foreground nil
@@ -1772,7 +1919,7 @@ Get pyright working for LSP.
 (use-package org
   :hook
   (org-mode . (lambda () (set-fill-column 100)))
-  
+
   :config
   ;; Indent content under headlines
   (setq org-startup-indented t)
@@ -1884,7 +2031,7 @@ Then we hook in our helper functions.
   ;;:hook
   ;;(org-roam-file-setup . dm-roam/update-todo-tag)
   ;;(before-save . dm-roam/update-todo-tag)
-  
+
   :init
   ;; Update org agenda with TODOs
   ;;(advice-add 'org-agenda :before #'dm-roam/update-todo-files)
@@ -2223,7 +2370,7 @@ Valgrind currently doesn't work due to libc issues.
     ;; Add npm to path
     (simple-service 'npm-path-service
                     home-environment-variables-service-type
-                    `(("PATH" . "$PATH:$HOME/.npm_global/bin"))))))    
+                    `(("PATH" . "$PATH:$HOME/.npm_global/bin"))))))
 #+end_src
 
 *** TODO Nix
@@ -2485,6 +2632,29 @@ script has to copy them manually. See [[Reconfigure Apps]].
 (define-public %dm/home-services (home-module-services %full-module))
 #+end_src
 
+To propagate nvidia library changes, a filler package propagates all the home packages and then we
+can graft onto it.
+#+begin_src scheme
+(use-modules (guix build-system trivial)
+             (base system))
+
+(define propagated-home
+  (package
+    (name "propagated-home")
+    (version "0.0.1")
+    (source #f)
+    (build-system trivial-build-system)
+    (arguments '(#:builder (begin (mkdir %output) #t)))
+    (propagated-inputs %dm/home-packages)
+    (synopsis #f)
+    (description #f)
+    (license #f)
+    (home-page #f)))
+
+(define-public %dm/nvidia-home-packages
+  (list (replace-mesa propagated-home)))
+#+end_src
+
 * Machine Configurations
 ** XPS 9700
 *** System
@@ -2528,48 +2698,11 @@ menuentry "Windows" {
 *** System
 #+begin_src scheme :tangle machines/phanteks-desktop-system.scm
 (use-modules (base system)
-             (gnu services sddm)
-             (gnu services xorg)
              (gnu system)
-             (gnu packages linux)
-             (gnu packages xorg)
-             (gnu services linux)
-             (gnu services desktop)
              (gnu))
 
 (operating-system
- (inherit %dm/operating-system)
- (kernel-arguments (list "modprobe.blacklist=nouveau"
-                         "nvidia-drm.modeset=1"))
- 
- (kernel-loadable-modules (list %dm/nvidia-driver))
- 
- (services (cons*
-            (simple-service 'nvidia-udev-rules
-                            udev-service-type
-                            (list %dm/nvidia-driver))
-            (service kernel-module-loader-service-type
-                     '("nvidia nvidia-drm nvidia-uvm nvidia-modeset ipmi_devintf"))
-
-            ;; (service %dm/nvidia-service-type %dm/nvidia-driver)
-
-            (service gnome-desktop-service-type
-                     (gnome-desktop-configuration
-                      (gnome (replace-mesa gnome-sans-ssh-agent))))
-
-            (service sddm-service-type
-                     (sddm-configuration
-                      (display-server "wayland")
-                      (auto-login-user "dominic")
-                      (xorg-configuration
-                       (xorg-configuration
-                        (modules (cons* %dm/nvidia-driver %default-xorg-modules))
-                        (drivers '("nvidia" "modesetting"))
-                        (server (replace-mesa xorg-server))))))
-
-            (modify-services %dm/system-services
-                             (delete sddm-service-type)
-                             (delete gnome-desktop-service-type)))))
+ (inherit %dm/nvidia-operating-system))
 #+end_src
 
 *** Home
@@ -2577,7 +2710,7 @@ menuentry "Windows" {
 (use-modules (base home))
 
 (home-environment
- (packages %dm/home-packages)
+ (packages %dm/nvidia-home-packages)
  (services (cons*
             (machine-service "phanteks-desktop")
             %dm/home-services)))
