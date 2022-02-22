@@ -2188,7 +2188,10 @@ Create mu4e contexts for different accounts.
                     "NOT maildir:/gmail/"
                     " AND NOT from:/.*@edstem.org/"
                     " AND NOT list:guix-devel.gnu.org"
-                    " AND NOT list:bug-guix.gnu.org")
+                    " AND NOT list:bug-guix.gnu.org"
+                    " AND NOT list:guix-patches.gnu.org"
+                    " AND NOT list:help-guix.gnu.org"
+                    " AND NOT list:info-guix.gnu.org")
            :key ?i)))
 
 (setq mu4e-contexts
@@ -2237,7 +2240,16 @@ Create mu4e contexts for different accounts.
                                                     :key ?d)
                                              (:name "Guix Bugs"
                                                     :query "list:bug-guix.gnu.org"
-                                                    :key ?b))))))
+                                                    :key ?b)
+                                             (:name "Guix Patches"
+                                                    :query "list:guix-patches.gnu.org"
+                                                    :key ?p)
+                                             (:name "Guix Help"
+                                                    :query "list:help-guix.gnu.org"
+                                                    :key ?h)
+                                             (:name "Guix Info"
+                                                    :query "list:info-guix.gnu.org"
+                                                    :key ?g))))))
 
        ;; Duke account
        (make-mu4e-context
