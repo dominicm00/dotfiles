@@ -1142,7 +1142,7 @@ authentication.
   (service-module %security-services))
 #+end_src
 
-*** Git
+*** TODO Git
 Git should be configured to use the correct identity and integrate with PGP.
 #+begin_src scheme
 (define %git-services
@@ -1173,6 +1173,23 @@ Git should be configured to use the correct identity and integrate with PGP.
 
 [init]
 	defaultBranch = main
+
+[sendemail]
+	from = dom@dominicm.dev
+	smtpserver = mail.privateemail.com
+	smtpuser = dom@dominicm.dev
+	smtpencryption = ssl
+	smtpserverport = 465
+	annotate = true
+
+#+end_src
+
+This really needs to be scoped to only trigger on sendmail but I can't figure out the URL to scope
+it to.
+#+begin_src gitconfig :tangle base/dominic-gitconfig
+[credential]
+	username = dom@dominicm.dev
+	helper = "!f() { test \"$1\" = get && echo \"password=$(df-get-secret personal-email-password)\"; }; f"
 #+end_src
 
 We add a global gitignore for the temp files Emacs creates.
