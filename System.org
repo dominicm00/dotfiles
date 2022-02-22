@@ -60,8 +60,9 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu services nix)
              (gnu services cups)
              (gnu services authentication)
-             (gnu services linux)
-             (gnu services virtualization))
+             (gnu services virtualization)
+             (gnu services security-token)
+             (gnu services linux))
 #+end_src
 
 Gnome includes an SSH agent in it's keyring module, but we want to use the GnuPG SSH agent so we can
@@ -787,6 +788,9 @@ can graft onto it.
 
    ;; Bluetooth
    (bluetooth-service #:auto-enable? #t)
+
+   ;; Smartcard (Yubikey) support
+   (service pcscd-service-type)
 
    ;; Allow binaries (like conda packages) to see glibc interpreter
    (extra-special-file "/lib64/ld-linux-x86-64.so.2"
