@@ -770,7 +770,7 @@ can graft onto it.
 #+end_src
 
 *** Base Services
-**** Custom Services
+**** TODO Custom Services
 #+begin_src scheme
 (define-public %dm/custom-services
   (list
@@ -796,12 +796,8 @@ can graft onto it.
             (qemu-binfmt-configuration
              (platforms (lookup-qemu-platforms "arm" "aarch64"))))
 
-   ;; Use wayland
-   ;; TODO: Fix wayland not working with GDM
-   (service sddm-service-type
-            (sddm-configuration
-             (display-server "wayland")
-             (auto-login-user "dominic")))))
+   ;; TODO: Fix buggy wayland
+   (service sddm-service-type)))
 
 (define-public %dm/system-services
   (append %dm/custom-services
