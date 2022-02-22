@@ -60,7 +60,8 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu services nix)
              (gnu services cups)
              (gnu services authentication)
-             (gnu services linux))
+             (gnu services linux)
+             (gnu services virtualization))
 #+end_src
 
 Gnome includes an SSH agent in it's keyring module, but we want to use the GnuPG SSH agent so we can
@@ -790,6 +791,10 @@ can graft onto it.
    ;; Allow binaries (like conda packages) to see glibc interpreter
    (extra-special-file "/lib64/ld-linux-x86-64.so.2"
                        (file-append glibc "/lib/ld-linux-x86-64.so.2"))
+
+   (service qemu-binfmt-service-type
+            (qemu-binfmt-configuration
+             (platforms (lookup-qemu-platforms "arm" "aarch64"))))
 
    ;; Use wayland
    ;; TODO: Fix wayland not working with GDM
