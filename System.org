@@ -742,10 +742,12 @@ requires mesa.")
    ibus
    ibus-anthy
 
-   ;; Required for flatpak
+   ;; Required for flatpak/desktop integration
    ;; doesn't work when in home profile
    xdg-desktop-portal-wlr
    xdg-desktop-portal-gtk
+   xdg-desktop-portal
+   xdg-utils
 
    %base-packages))
 #+end_src
@@ -3201,3 +3203,11 @@ The following software has to be installed manually:
 
 The ~reconfigure-apps~ script will automatically install some important packages, but this is
 purposefully kept minimal; software outside Guix should be installed on-demand.
+
+* Troubleshooting
+** Links are opening in Chromium instead of Firefox
+For some reason xdg can report Firefox as the default browser, but xdg-open will still use
+Chromium. Run the following to set the settings correctly.
+#+begin_src shell
+xdg-settings set default-web-browser firefox.desktop
+#+end_src
