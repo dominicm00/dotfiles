@@ -2215,9 +2215,25 @@ TODO: set up org-msg
   (setq mml-secure-openpgp-signers '("44F2D37ED666838793A3CCD1A3DCD91F4C759B63"))
   (add-hook 'message-send-hook 'mml-secure-message-sign-pgpmime)
 
+  ;; complete with vertico
+  (setq mu4e-completing-read-function 'completing-read)
+
   (setq mail-user-agent 'mu4e-user-agent
         message-kill-buffer-on-exit t
-        mu4e-compose-format-flowed t))
+        mu4e-compose-format-flowed t)
+
+  ;; Taken from https://github.com/hlissner/doom-emacs/blob/master/modules/email/mu4e/config.el
+  (setq mu4e-view-use-gnus t
+        mu4e-attachment-dir "~/Downloads"
+        mu4e-confirm-quit nil
+        mu4e-headers-thread-single-orphan-prefix '("─>" . "─▶")
+        mu4e-headers-thread-orphan-prefix '("┬>" . "┬▶ ")
+        mu4e-headers-thread-last-child-prefix '("└>" . "╰▶")
+        mu4e-headers-thread-child-prefix '("├>" . "├▶")
+        mu4e-headers-thread-connection-prefix '("│" . "│ ")
+
+        mail-user-agent 'mu4e-user-agent
+        message-mail-user-agent 'mu4e-user-agent))
 #+end_src
 
 Create mu4e contexts for different accounts.
