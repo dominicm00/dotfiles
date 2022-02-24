@@ -53,6 +53,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu packages elf)
              (gnu packages base)
              (gnu packages ibus)
+             (gnu packages security-token)
 
              (gnu services desktop)
              (gnu services xorg)
@@ -742,6 +743,11 @@ requires mesa.")
    ibus
    ibus-anthy
 
+   ;; Yubikey tools
+   yubikey-personalization
+   python-yubikey-manager
+   yubico-piv-tool
+
    ;; Required for flatpak/desktop integration
    ;; doesn't work when in home profile
    xdg-desktop-portal-wlr
@@ -793,6 +799,20 @@ can graft onto it.
 
    ;; Smartcard (Yubikey) support
    (service pcscd-service-type)
+   (udev-rules-service 'yubikey-rules
+                       (udev-rule
+                        "70-u2f.rules"
+                        (string-append
+                         ;; All keys
+                         "ACTION!=\"add|change\", GOTO=\"u2f_end\"\n"
+                         ;; Yubikey
+                         "KERNEL==\"hidraw*\", "
+                         "SUBSYSTEM==\"hidraw\", "
+                         "ATTRS{idVendor}==\"1050\", "
+                         "ATTRS{idProduct}==\"0113|0114|0115|0116|0120|0121|0200|0402|0403|0406|0407|0410\", "
+                         "TAG+=\"uaccess\", MODE=\"0660\"\n"
+                         ;; End all keys
+                         "LABEL=\"u2f_end\"")))
 
    ;; Allow binaries (like conda packages) to see glibc interpreter
    (extra-special-file "/lib64/ld-linux-x86-64.so.2"
