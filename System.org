@@ -818,6 +818,7 @@ can graft onto it.
    (extra-special-file "/lib64/ld-linux-x86-64.so.2"
                        (file-append glibc "/lib/ld-linux-x86-64.so.2"))
 
+   ;; Transparent binary emulation (for testing packages on various platforms)
    (service qemu-binfmt-service-type
             (qemu-binfmt-configuration
              (platforms (lookup-qemu-platforms "arm" "aarch64"))))
@@ -2188,7 +2189,8 @@ Expunge Both
 SyncState *
 #+end_src
 
-***** Mu4e Configuration
+***** TODO Mu4e Configuration
+TODO: set up org-msg
 #+begin_src elisp
 (use-package mu4e
   :config
