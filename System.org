@@ -3253,3 +3253,9 @@ Chromium. Run the following to set the settings correctly.
 #+begin_src shell
 xdg-settings set default-web-browser firefox.desktop
 #+end_src
+
+** Anthy is not showing as an input option
+Clear the IBus cache, then restart.
+#+begin_src shell
+rm -r ~/.cache/ibus
+#+end_src
