@@ -2096,9 +2096,27 @@ Then we hook in our helper functions.
 (use-modules (gnu packages mail)
              (gnu packages tls))
 
+(define-public emacs-message-view-patch
+  (let ((commit "40bc2e554fc1d0b6f0c403192c0a3ceaa019a78d")
+        (revision "2"))
+    (package
+     (inherit emacs-mu4e-patch)
+     (name "emacs-message-view-patch")
+     (version (git-version "0.1.0" revision commit))
+     (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/seanfarley/mu4e-patch")
+                    (commit commit)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0cmkiggrl42sjx31dwnzac32bs3q2ksmamkq1pjjl8fwshp4g8sv"))))
+     (inputs (list emacs-magit)))))
+
 (define-public %emacs-mail-module
   (home-module
-   (list mu isync gnutls)
+   (list mu isync gnutls emacs-message-view-patch)
    (list
     (simple-service 'isync-mail-config-service
                     home-files-service-type
@@ -2192,6 +2210,7 @@ SyncState *
 ***** TODO Mu4e Configuration
 TODO: set up org-msg
 #+begin_src elisp
+(use-package message-view-patch)
 (use-package mu4e
   :config
   ;; better HTML visibility
@@ -2221,6 +2240,9 @@ TODO: set up org-msg
   (setq mail-user-agent 'mu4e-user-agent
         message-kill-buffer-on-exit t
         mu4e-compose-format-flowed t)
+
+  ;; colorize patch-based emails
+  (add-hook 'gnus-part-display-hook 'message-view-patch-highlight)
 
   ;; Taken from https://github.com/hlissner/doom-emacs/blob/master/modules/email/mu4e/config.el
   (setq mu4e-view-use-gnus t
