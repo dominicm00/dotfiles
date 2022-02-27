@@ -1758,7 +1758,7 @@ Automatically revert buffers when files are changed.
 #+end_src
 
 **** Languages
-***** Syntax Checking
+***** TODO Syntax Checking
 #+begin_src scheme
 (define-public %emacs-syntax-module
   (package-module (list emacs-lsp-mode
@@ -1767,23 +1767,25 @@ Automatically revert buffers when files are changed.
                         emacs-flycheck)))
 #+end_src
 
-#+begin_src elisp
+TODO: For some reasons icons are not showing up in LSP menus.
+#+begin_src elisp :noweb yes
 (use-package lsp-mode
   :init (setq lsp-keymap-prefix "C-c l")
   :hook (lsp-mode . lsp-enable-which-key-integration)
-         ;; LSP-enabled languages
-         (c++-mode . lsp)
-         ;; NOTE: install pyright through npm
-         (python-mode . (lambda ()
-                          (require 'lsp-pyright)
-                          (lsp)))
+        <<lsp-hooks>>
+
   :commands lsp)
 
-;;(use-package lsp-ui :commands lsp-ui-mode)
-;;(use-package lsp-treemacs :commands lsp-treemacs-errors-list)
+(use-package lsp-ui :commands lsp-ui-mode)
+(use-package lsp-treemacs :commands lsp-treemacs-errors-list)
 
 (use-package flycheck
   :init (global-flycheck-mode))
+#+end_src
+
+***** C
+#+begin_src elisp :tangle no :noweb-ref lsp-hooks
+(c++-mode . lsp)
 #+end_src
 
 ***** Lisp
@@ -1831,7 +1833,6 @@ Adds support for git config/attributes/ignore modes.
 #+end_src
 
 ***** Python
-Get pyright working for LSP.
 #+begin_src scheme
 (use-modules (gnu packages python)
              (guix build-system emacs))
@@ -1863,6 +1864,13 @@ Get pyright working for LSP.
    (list emacs-py-isort
          emacs-python-black
          emacs-lsp-pyright)))
+#+end_src
+
+*NOTE:* Pyright must be installed through NPM
+#+begin_src elisp :tangle no :noweb-ref lsp-hooks
+(python-mode . (lambda ()
+                 (require 'lsp-pyright)
+                 (lsp)))
 #+end_src
 
 #+begin_src elisp
