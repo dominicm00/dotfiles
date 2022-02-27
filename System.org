@@ -2138,7 +2138,11 @@ Then we hook in our helper functions.
 
 (define-public %emacs-mail-module
   (home-module
-   (list mu isync gnutls emacs-message-view-patch)
+   (list mu
+         isync
+         gnutls
+         emacs-message-view-patch
+         emacs-w3m)
    (list
     (simple-service 'isync-mail-config-service
                     home-files-service-type
@@ -2233,10 +2237,14 @@ SyncState *
 TODO: set up org-msg
 #+begin_src elisp
 (use-package message-view-patch)
+(use-package w3m-load)
+
 (use-package mu4e
   :config
-  ;; better HTML visibility
-  (setq shr-color-visible-luminance-min 80)
+  ;; better HTML rendering
+  (setq mm-text-html-renderer 'w3m
+        mm-inline-text-html-with-images t
+        mm-w3m-safe-url-regexp nil)
 
   ;; always use plaintext if available
   (setq mu4e-view-html-plaintext-ratio-heuristic most-positive-fixnum)
