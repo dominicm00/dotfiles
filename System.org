@@ -1350,7 +1350,8 @@ customizations so the customization file is manually defined.
 (setq user-full-name "Dominic Martinez")
 (setq user-mail-address "dom@dominicm.dev")
 #+end_src
-**** Theme
+**** TODO Theme
+TODO: Make literate programming environments more readable like in [[https://github.com/kunalb/poet/][Poet]].
 #+begin_src scheme
 (define-public dm/emacs-doom-themes
   (let ((commit "f55e32cebb2c756c1c0019cad5aff59abb5882bb")
@@ -1782,6 +1783,9 @@ TODO: For some reasons icons are not showing up in LSP menus.
 (use-package flycheck
   :init (global-flycheck-mode))
 #+end_src
+
+***** TODO Prose
+Add spellcheck and niceties like [[https://github.com/amperser/proselint][Proselint]].
 
 ***** C
 #+begin_src elisp :tangle no :noweb-ref lsp-hooks
