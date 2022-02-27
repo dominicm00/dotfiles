@@ -1961,11 +1961,16 @@ Get pyright working for LSP.
 ***** Modules
 #+begin_src scheme
 (define-public %emacs-org-module
-  (package-module (list emacs-org emacs-org-roam)))
+  (package-module (list emacs-org
+                        emacs-org-roam
+                        ;; for code html export
+                        emacs-htmlize)))
 #+end_src
 
 ***** Org Configuration
 #+begin_src elisp
+(use-package htmlize)
+
 (use-package org
   :hook
   (org-mode . (lambda () (set-fill-column 100)))
