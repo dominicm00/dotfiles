@@ -1752,6 +1752,11 @@ for configuration options.
   :after (treemacs magit))
 #+end_src
 
+Automatically revert buffers when files are changed.
+#+begin_src elisp
+(global-auto-revert-mode 1)
+#+end_src
+
 **** Languages
 ***** Syntax Checking
 #+begin_src scheme
