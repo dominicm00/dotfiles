@@ -2449,12 +2449,14 @@ Valgrind currently doesn't work due to libc issues.
              (gnu packages gdb)
              (gnu packages valgrind)
              (gnu packages python)
-             (gnu packages node))
+             (gnu packages node)
+             (gnu packages commencement))
 
 (define-public %coding-module
   (home-module
    (list smlnj
          clang-toolchain
+         gcc-toolchain
          gdb
          valgrind
          python
