@@ -779,7 +779,7 @@ can graft onto it.
 #+end_src
 
 *** Base Services
-**** TODO Custom Services
+**** Custom Services
 #+begin_src scheme
 (define-public %dm/custom-services
   (list
@@ -832,7 +832,7 @@ can graft onto it.
             (delete gdm-service-type))))
 #+end_src
 
-**** TODO Nvidia Services
+**** Nvidia Services
 TODO: Wayland isn't running for some reason.
 
 Certain services need to have modified packages to run with proprietary nvidia drivers.
@@ -1690,7 +1690,7 @@ YASnippet provides...well...snippets.
   :after yasnippet)
 #+end_src
 
-**** TODO Utilities
+**** Utilities
 #+begin_src scheme
 (define-public %emacs-utilities-module
   (package-module (list emacs-magit
@@ -2486,8 +2486,7 @@ This should have a service that ensures a guix repo is in the correct directory.
          %emacs-guix-module)))
 #+end_src
 
-*** TODO Coding Tools
-Valgrind currently doesn't work due to libc issues.
+*** Coding Tools
 #+begin_src scheme
 (use-modules (gnu packages sml)
              (gnu packages llvm)

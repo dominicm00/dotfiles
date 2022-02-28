@@ -1,31 +1,56 @@
 #+TITLE: Todo
 
 * DONE Logitech Universal Reciever
-The ~solaar~ package provides support for managing the logitech reciever, but the permissions on the device are too strict. We need to create a ~udev~ rule that lets the appropriate ~/dev/hidraw*~ device be managed from user space, since the ~solaar~ package breaks when run with sudo.
+The ~solaar~ package provides support for managing the logitech reciever, but the permissions on the
+device are too strict. We need to create a ~udev~ rule that lets the appropriate ~/dev/hidraw*~
+device be managed from user space, since the ~solaar~ package breaks when run with sudo.
 
 FIX: Can run ~solaar~ with ~sudo -E solaar~
+
 * TODO XPS 9700 Fingerprint Reader
-The ~fprintd~ daemon provides general fingerprint functionality, but the XPS 9700 requires proprietary drivers. No idea how these would be included as of yet.
-*Resources*
+The ~fprintd~ daemon provides general fingerprint functionality, but the XPS 9700 requires
+proprietary drivers. No idea how these would be included as of yet.  *Resources*
 - [[https://wiki.archlinux.org/title/Dell_XPS_17_(9700)#Fingerprint_sensor][Arch Wiki article]]
 - [[https://git.launchpad.net/~oem-solutions-engineers/libfprint-2-tod1-goodix/+git/libfprint-2-tod1-goodix/?h=devel][Proprietary driver from Dell]]
+  
 * TODO Sync
 Files like org need to be synced outside of git; a good solution seems to be [[https://github.com/syncthing/syncthing][Syncthing]].
-* TODO Treemacs
-The treemacs package currently doesn't work due to missing dependencies that are not in Guix. Once we get our local Guix contributing setup ready these should be added.
+
+* TODO SSH
+We can't setup a dynamic DNS because of the NAT on the school network, but there are more robust
+solutions available. A promising one is self-hosting a [[https://github.com/slackhq/nebula][Nebula]] cluster.
+
 * TODO Wayland
-Zoom currently doesn't support Wayland, but the web client works because of Firefox. Until Zoom supports Wayland this is a valid option.
+Proprietary NVIDIA drivers don't work with wayland.
+
 * PROJ Emacs
-** Transparency
-For some reason, transparancy doesn't work on faces on the Guix version of this setup. The same packages not from Guix work, so we should look for an outdated package somewhere.
 ** Autocomplete
 Company and LSP need to be set up with more backends
-** Sending mail
-A send mail setup is needed
+
+** Better Literate Programming Themes
+Org mode literate programming is great, but a bit difficult to read because of the lack of
+distinction between text and code. Projects like [[https://github.com/kunalb/poet][Poet]] and [[https://github.com/minad/org-modern][Org Modern]] offer attractive solutions; we
+should look into them.
+
+** Org Roam
+Set up org roam with org agenda.
+
+* TODO Git sendmail password
+We have a git credential configuration that works with our dotfiles, but it isn't scoped correctly;
+we need to find the correct URL to scope it to.
+
+* Guix Home
+** Folder/repo services
+Services to ensure folders/repos are available
+
 * PROJ Guix Issues
 ** TODO Git Modes
 Named ~git-modes~ instead of ~emacs-git-modes~ for some reason.
+
 ** TODO Fcitx Mozc
-** TODO Set up send-mail
-** TODO Submit Fcitx Anthy package
+** HOLD Submit Fcitx Anthy package
+Submitted, but waiting on review.
+
 ** TODO Submit emacs-mips-mode package
+
+** TODO Create [[https://github.com/slackhq/nebula][Nebula]] package
