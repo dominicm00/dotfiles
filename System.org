@@ -2400,9 +2400,17 @@ To find our encrypted passwords, we need to add our ~authinfo.gpg~ to the list o
 #+end_src
 
 **** Messaging
+#+begin_src scheme
+(define-public %emacs-messaging-module
+  (package-module (list emacs-erc-hl-nicks)))
+#+end_src
+
 #+begin_src elisp :noweb yes
 ;; Enable ERC modules
+(use-package erc-hl-nicks)
+
 (use-package erc
+  :after (erc-hl-nicks)
   :init
   (setq erc-server "irc.libera.chat"
         erc-nick "dominicm"
@@ -2422,7 +2430,8 @@ To find our encrypted passwords, we need to add our ~authinfo.gpg~ to the list o
   (dm/add-many-to-list 'erc-modules
                        'autoaway
                        'notifications
-                       'services)
+                       'services
+                       'hl-nicks)
   (erc-update-modules)
   ;; NickServ setup
   (erc-services-mode))
@@ -2463,6 +2472,7 @@ This should have a service that ensures a guix repo is in the correct directory.
          %emacs-org-module
          %emacs-language-full-module
          %emacs-mail-module
+         %emacs-messaging-module
          %emacs-guix-module)))
 #+end_src
 
