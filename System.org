@@ -3310,6 +3310,36 @@ The following software has to be installed manually:
 The ~reconfigure-apps~ script will automatically install some important packages, but this is
 purposefully kept minimal; software outside Guix should be installed on-demand.
 
+** Yubikey Setup
+Default pin: 123456
+Default admin pin: 12345678
+
+To disable the annoying OTP input:
+#+begin_src shell
+ykman config usb -d otp
+#+end_src
+
+To increase retries for PGP pins:
+#+begin_src shell
+ykman openpgp access set-retries 10 10 10
+#+end_src
+
+To setup pins:
+#+begin_src shell
+gpg --card-edit
+admin
+# encrypted pin transport
+kdf-setup
+# set pins
+passwd
+#+end_src
+
+To export keys to Yubikey:
+#+begin_src shell
+gpg --key-edit <key-id>
+#+end_src
+Then for each key, select it (~key <num>~) and run ~keytocard~.
+
 * Troubleshooting
 ** Links are opening in Chromium instead of Firefox
 For some reason xdg can report Firefox as the default browser, but xdg-open will still use
