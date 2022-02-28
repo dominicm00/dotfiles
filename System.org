@@ -2142,7 +2142,8 @@ Then we hook in our helper functions.
          isync
          gnutls
          emacs-message-view-patch
-         emacs-w3m)
+         emacs-w3m
+         emacs-org-msg)
    (list
     (simple-service 'isync-mail-config-service
                     home-files-service-type
@@ -2239,12 +2240,22 @@ TODO: set up org-msg
 (use-package message-view-patch)
 (use-package w3m-load)
 
+(use-package org-msg
+  :init
+  (setq org-msg-default-alternatives
+        '((new             . (text html))
+          (reply-to-html   . (text html))
+          (reply-to-text   . (text)))
+
+        org-msg-options
+        "html-postamble:nil H:5 num:nil ^:{} toc:nil author:nil email:nil \\n:t")
+
+  (org-msg-mode))
+
 (use-package mu4e
   :config
   ;; better HTML rendering
-  (setq mm-text-html-renderer 'w3m
-        mm-inline-text-html-with-images t
-        mm-w3m-safe-url-regexp nil)
+  (setq mm-text-html-renderer 'w3m)
 
   ;; always use plaintext if available
   (setq mu4e-view-html-plaintext-ratio-heuristic most-positive-fixnum)
@@ -2268,6 +2279,8 @@ TODO: set up org-msg
   (setq mu4e-completing-read-function 'completing-read)
 
   (setq mail-user-agent 'mu4e-user-agent
+        message-mail-user-agent 'mu4e-user-agent
+        read-mail-command 'mu4e
         message-kill-buffer-on-exit t
         mu4e-compose-format-flowed t)
 
@@ -2282,10 +2295,7 @@ TODO: set up org-msg
         mu4e-headers-thread-orphan-prefix '("┬>" . "┬▶ ")
         mu4e-headers-thread-last-child-prefix '("└>" . "╰▶")
         mu4e-headers-thread-child-prefix '("├>" . "├▶")
-        mu4e-headers-thread-connection-prefix '("│" . "│ ")
-
-        mail-user-agent 'mu4e-user-agent
-        message-mail-user-agent 'mu4e-user-agent))
+        mu4e-headers-thread-connection-prefix '("│" . "│ ")))
 #+end_src
 
 Create mu4e contexts for different accounts.
