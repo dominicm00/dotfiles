@@ -2447,6 +2447,16 @@ To find our encrypted passwords, we need to add our ~authinfo.gpg~ to the list o
   (erc-services-mode))
 #+end_src
 
+**** Internet
+#+begin_src scheme
+(define-public %emacs-internet-module
+  (package-module (list emacs-elpher)))
+#+end_src
+
+#+begin_src elisp
+(use-package elpher)
+#+end_src
+
 **** TODO Guix Integration
 #+begin_src scheme
 (define %emacs-guix-module
@@ -2483,6 +2493,7 @@ This should have a service that ensures a guix repo is in the correct directory.
          %emacs-language-full-module
          %emacs-mail-module
          %emacs-messaging-module
+         %emacs-internet-module
          %emacs-guix-module)))
 #+end_src
 
