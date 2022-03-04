@@ -1928,6 +1928,9 @@ Adds support for git config/attributes/ignore modes.
 #+end_src
 
 #+begin_src elisp
+;; remove docview refresh prompt
+(setq revert-without-query '(".pdf"))
+
 (use-package tex)
 
 (use-package company-auctex
