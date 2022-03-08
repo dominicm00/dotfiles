@@ -1432,6 +1432,13 @@ Then we hook in our helper functions.
   ;;(org-roam-file-setup . dm-roam/update-todo-tag)
   ;;(before-save . dm-roam/update-todo-tag)
 
+  :bind (("C-c n l" . org-roam-buffer-toggle)
+         ("C-c n f" . org-roam-node-find)
+         ("C-c n i" . org-roam-node-insert)
+         ("C-c n h" . org-id-get-create)
+         ("C-c n t" . org-roam-tag-add)
+         ("C-c n u" . org-roam-tag-remove))
+
   :init
   ;; Update org agenda with TODOs
   ;;(advice-add 'org-agenda :before #'dm-roam/update-todo-files)
@@ -1441,6 +1448,8 @@ Then we hook in our helper functions.
   (setq org-roam-v2-ack t)
   ;; Use ~/org/roam as org-roam directory
   (setq org-roam-directory "~/org/roam")
+
+  :config
   ;; Initialize org db mode; do this *after* configuration!
   (org-roam-db-autosync-mode))
 #+end_src
