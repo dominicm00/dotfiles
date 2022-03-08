@@ -1366,10 +1366,6 @@ Adds support for git config/attributes/ignore modes.
 #+end_src
 
 ***** HOLD Org Roam
-This currently isn't working since it depends on non-existent functions to update the org roam
-file. We need to either package and use [[https://github.com/d12frosted/vulpea][Vulpea]] or create our own functions to tell if a file is an
-org roam file and manipulate tags.
-
 When org builds the agenda buffer, it opens every available ~.org~ file to find relevant
 TODOs. While this means we can just add ~~/org/roam~ to our org directories and call it a day, it
 would also be /tremendously/ slow on a large number of notes (i.e. how you should be using org-roam;
@@ -1394,18 +1390,10 @@ tasks."
 (defun dm-roam/update-todo-tag ()
   "Update TODO tag in the current buffer."
   (when (and (not (active-minibuffer-window))
-             (org-roam--org-file-p buffer-file-name))
-    (let* ((file (buffer-file-name (buffer-base-buffer)))
-           (all-tags (org-roam--extract-tags file))
-           (prop-tags (org-roam--extract-tags-prop file))
-           (tags prop-tags))
+             (org-roam-file-p buffer-file-name))
       (if (dm-roam/todo-p)
-          (setq tags (seq-uniq (cons "todo" tags)))
-        (setq tags (remove "todo" tags)))
-      (unless (equal prop-tags tags)
-        (org-roam--set-global-prop
-         "roam_tags"
-         (combine-and-quote-strings tags))))))
+          (org-roam-tag-add '("todo"))
+        (org-roam-tag-remove '("todo")))))
 
 (defun dm-roam/todo-files ()
   "Return a list of note files containing the 'todo' tag."
@@ -1428,9 +1416,9 @@ Then we hook in our helper functions.
 #+begin_src elisp
 (use-package org-roam
   :after org
-  ;;:hook
-  ;;(org-roam-file-setup . dm-roam/update-todo-tag)
-  ;;(before-save . dm-roam/update-todo-tag)
+  :hook
+  (org-roam-file-setup . dm-roam/update-todo-tag)
+  (before-save . dm-roam/update-todo-tag)
 
   :bind (("C-c n l" . org-roam-buffer-toggle)
          ("C-c n f" . org-roam-node-find)
@@ -1441,7 +1429,7 @@ Then we hook in our helper functions.
 
   :init
   ;; Update org agenda with TODOs
-  ;;(advice-add 'org-agenda :before #'dm-roam/update-todo-files)
+  (advice-add 'org-agenda :before 'dm-roam/update-todo-files)
   ;; Don't inherit custom project tag
   ;;(add-to-list 'org-tags-exclude-from-inheritance "project")
   ;; Disable v2 startup message
