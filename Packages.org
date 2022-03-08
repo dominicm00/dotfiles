@@ -1,0 +1,755 @@
+#+TITLE: Packages
+#+STARTUP: content
+#+PROPERTY: header-args :mkdirp yes
+#+PROPERTY: header-args:scheme :tangle base/packages.scm
+
+* Functions/Modules
+#+begin_src scheme
+(define-module (base packages))
+
+(use-modules (gnu)
+             (guix packages)
+             (guix utils)
+             (guix download)
+             (guix git-download)
+             ((guix licenses) #:prefix license:)
+             (ice-9 match))
+#+end_src
+
+* Personal
+** Gnome Sans SSH
+Gnome includes an SSH agent in it's keyring module, but we want to use the GnuPG SSH agent so we can
+use our PGP key for everything. Unfortunately, Gnome makes it very difficult to disable said SSH
+agent and overrides any custom ~SSH_AGENT_SOCK~. The following custom Gnome package removes the SSH
+agent from the Gnome keyring entirely.
+#+begin_src scheme
+(use-modules (gnu packages gnome))
+
+(define-public dm/gnome-keyring
+  (package
+   (inherit gnome-keyring)
+   (name "gnome-keyring-sans-ssh-agent")
+   (arguments
+    (substitute-keyword-arguments
+     (package-arguments gnome-keyring)
+     ((#:configure-flags flags)
+      `(cons "--disable-ssh-agent" ,flags))))))
+
+(define-public dm/gnome
+  (package
+   (inherit gnome)
+   (name "gnome-sans-ssh-agent")
+   (propagated-inputs
+    (map (match-lambda
+           ((name package)
+            (if (equal? name "gnome-keyring")
+                (list name gnome-keyring-sans-ssh-agent)
+                (list name package))))
+         (package-propagated-inputs gnome)))))
+#+end_src
+
+* To be Upstreamed
+** Sof Firmware
+Newer sof-firmware
+#+begin_src scheme
+(use-modules (guix build utils)
+             (gnu packages linux)
+             (nonguix build-system binary)
+             (nongnu packages linux))
+
+(define-public dm/sof-firmware
+  (let ((minor-version "1.9"))
+    (package
+     (inherit sof-firmware)
+     (name "sof-firmware")
+     (version "1.9.3")
+     (source
+      (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/thesofproject/sof-bin")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0dpwpk91xhawpjc2lyq0748ln822z30wn18pcyylp3ph95rv00cr"))))
+     (arguments
+      `(#:install-plan
+        `((,(string-append "v" ,minor-version ".x/" "sof-v" ,version) "lib/firmware/intel/sof")
+          (,(string-append "v" ,minor-version ".x/" "sof-tplg-v" ,version) "lib/firmware/intel/sof-tplg")))))))
+
+(define-public dm/sof-tools
+  (let ((minor-version "1.9"))
+    (package
+     (inherit sof-firmware)
+     (name "sof-tools")
+     (version "1.9.3")
+     (source
+      (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/thesofproject/sof-bin")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0dpwpk91xhawpjc2lyq0748ln822z30wn18pcyylp3ph95rv00cr"))))
+     (inputs (list alsa-lib))
+     (build-system binary-build-system)
+     (arguments
+      `(#:install-plan
+        `((,(string-append "v" ,minor-version ".x/" "tools-v" ,version) "bin"))
+        #:patchelf-plan
+        `((,(string-append "v" ,minor-version ".x/" "tools-v" ,version "/sof-ctl")
+           ("alsa-lib"))))))))
+#+end_src
+
+** Nvidia 495
+#+begin_src scheme
+(use-modules (nongnu packages nvidia)
+             (gnu packages xdisorg)
+             (guix packages)
+             (guix download)
+             (guix utils)
+             ((nonguix licenses) #:prefix license:)
+             (guix build-system linux-module)
+             (guix build-system copy)
+             (guix build-system gnu)
+             (guix build-system trivial)
+             (gnu packages base)
+             (gnu packages bash)
+             (gnu packages bootstrap)
+             (gnu packages compression)
+             (gnu packages elf)
+             (gnu packages freedesktop)
+             (gnu packages gcc)
+             (gnu packages gl)
+             (gnu packages glib)
+             (gnu packages gtk)
+             (gnu packages linux)
+             (gnu packages perl)
+             (gnu packages python)
+             (gnu packages xorg)
+             (gnu services)
+             (gnu services shepherd)
+             (nongnu packages linux)
+             (ice-9 match)
+             (ice-9 regex)
+             (ice-9 format)
+             (ice-9 textual-ports)
+             (ice-9 match)
+             (srfi srfi-1))
+
+(define-public %dm/nvidia-driver
+  (package
+   (name "nvidia-driver")
+   (version "495.46")
+   (source
+    (origin
+     (uri (format #f "http://us.download.nvidia.com/XFree86/Linux-x86_64/~a/~a.run"
+                  version
+                  (format #f "NVIDIA-Linux-x86_64-~a" version)))
+     (sha256 (base32 "1xb23kimlfsailpwy7kv4l217id5jpmdc4svm9kldid0gp8pffyq"))
+     (method url-fetch)
+     (file-name (string-append "nvidia-driver-" version "-checkout"))))
+   (build-system linux-module-build-system)
+   (arguments
+    `(#:linux ,%dm/kernel
+      #:phases
+      (modify-phases %standard-phases
+                     (replace 'unpack
+                              (lambda* (#:key inputs #:allow-other-keys #:rest r)
+                                (let ((source (assoc-ref inputs "source")))
+                                  (invoke "sh" source "--extract-only")
+                                  (chdir ,(format #f "NVIDIA-Linux-x86_64-~a" version))
+                                  #t)))
+                     (replace 'build
+                              (lambda* (#:key inputs outputs #:allow-other-keys)
+                                ;; We cannot use with-directory-excursion, because the install
+                                ;; phase needs to be in the kernel folder. Otherwise no .ko
+                                ;; would be installed.
+                                ;;
+                                ;; NOTE: new in 495 nvidia-drm.ko
+                                ;; see Chapter 35 "Direct Rendering Manager Kernel Modesetting (DRM KMS)"
+                                ;; - PRIME offload: CONFIG_DRM enabled
+                                ;; - Atomic Modeset: non-X11: CONFIG_DRM, CONFIG_DRM_KMS_HELPER enabled
+                                ;;     modprobe -r nvidia_drm ; modprobe nvidia_drm modeset=1
+                                ;; caveats: ( 495.46 >= )
+                                ;; - DRM KMS cannot use SLI mosaic
+                                ;; - no overlay plane, only primary & cursor
+                                ;; - allocation/submission to DRM KMS is not possible with GBM
+                                (chdir "kernel")
+                                ;; Patch Kbuild
+                                (substitute* "Kbuild"
+                                             (("/bin/sh") (string-append (assoc-ref inputs "bash-minimal") "/bin/sh")))
+                                (invoke "make"
+                                        "-j"
+                                        (string-append "SYSSRC="
+                                                       (assoc-ref inputs "linux-module-builder")
+                                                       "/lib/modules/build")
+                                        "CC=gcc")
+                                #t))
+                     (delete 'check)
+                     (delete 'strip)
+                     (add-after 'install 'install-copy
+                                (lambda* (#:key inputs native-inputs outputs #:allow-other-keys)
+                                  (chdir "..")
+                                  (use-modules (ice-9 ftw)
+                                               (ice-9 regex)
+                                               (ice-9 textual-ports))
+                                  (let* ((out (assoc-ref outputs "out"))
+                                         (libdir (string-append out "/lib"))
+                                         (bindir (string-append out "/bin"))
+                                         (etcdir (string-append out "/etc")))
+
+                                    ;; ------------------------------
+                                    ;; Copy .so files
+                                    (for-each
+                                     (lambda (file)
+                                       (format #t "Copying '~a'...~%" file)
+                                       (install-file file libdir))
+                                     (scandir "." (lambda (name)
+                                                    (string-contains name ".so"))))
+
+                                    (install-file "nvidia_drv.so"
+                                                  (string-append out "/lib/xorg/modules/drivers/"))
+                                    (install-file ,(string-append "libglxserver_nvidia.so." version)
+                                                  (string-append out "/lib/xorg/modules/extensions/"))
+
+                                    ;; ------------------------------
+                                    ;; Copy .json files
+                                    (for-each
+                                     (lambda (file)
+                                       (let ((dest (assoc file
+                                                          '(("nvidia_icd.json"        . "vulkan/icd.d")
+                                                            ("nvidia_layers.json"     . "vulkan/explicit_layer.d")
+                                                            ("10_nvidia.json"         . "glvnd/egl_vendor.d")
+                                                            ("10_nvidia_wayland.json" . "glvnd/egl_external_platform.d")
+                                                            ("15_nvidia_gbm.json"     . "glvnd/egl_external_platform.d")))))
+                                         (when dest
+                                           (format #t "Copying '~a' -> '~a' ...~%" file (cdr dest))
+                                           (install-file file (string-append out "/" (cdr dest))))))
+                                     (scandir "." (lambda (name)
+                                                    (string-contains name ".json"))))
+
+                                    (use-modules (ice-9 string-fun))
+                                    (let* ((outdir (string-append out "/vulkan/icd.d"))
+                                           (outfile (string-append outdir "/nvidia_icd.json")))
+                                      (mkdir-p outdir)
+                                      (call-with-output-file outfile
+                                        (lambda (port)
+                                          (put-string
+                                           port (call-with-input-file "nvidia_icd.json"
+                                                  (lambda (source)
+                                                    (string-replace-substring
+                                                     (get-string-all source)
+                                                     "libGLX_nvidia.so.0"
+                                                     "libEGL_nvidia.so.0")))))))
+
+                                    ;; ------------------------------
+                                    ;; ICD Loader for OpenCL
+                                    (let ((file (string-append etcdir "/OpenCL/vendors/nvidia.icd")))
+                                      (mkdir-p (string-append etcdir "/OpenCL/vendors/"))
+                                      (call-with-output-file file
+                                        (lambda (port)
+                                          (display (string-append out "/lib/libnvidia-opencl.so.1") port)))
+                                      (chmod file #o555))
+
+                                    ;; ------------------------------
+                                    ;; Add udev rules for nvidia
+                                    (let ((rulesdir (string-append out "/lib/udev/rules.d/"))
+                                          (rules    (string-append out "/lib/udev/rules.d/90-nvidia.rules"))
+                                          (sh       (string-append (assoc-ref inputs "bash-minimal") "/bin/sh"))
+                                          (mknod    (string-append (assoc-ref inputs "coreutils") "/bin/mknod"))
+                                          (cut      (string-append (assoc-ref inputs "coreutils") "/bin/cut"))
+                                          (grep     (string-append (assoc-ref inputs "grep") "/bin/grep")))
+                                      (mkdir-p rulesdir)
+                                      (call-with-output-file rules
+                                        (lambda (port)
+                                          (put-string port
+                                                      (string-append
+                                                       "KERNEL==\"nvidia\", "
+                                                       "RUN+=\"" sh " -c '" mknod " -m 666 /dev/nvidiactl c $$(" grep " nvidia-frontend /proc/devices | " cut " -d \\  -f 1) 255'\"" "\n"
+                                                       "KERNEL==\"nvidia_modeset\", "
+                                                       "RUN+=\"" sh " -c '" mknod " -m 666 /dev/nvidia-modeset c $$(" grep " nvidia-frontend /proc/devices | " cut " -d \\  -f 1) 254'\"" "\n"
+                                                       "KERNEL==\"card*\", SUBSYSTEM==\"drm\", DRIVERS==\"nvidia\", "
+                                                       "RUN+=\"" sh " -c '" mknod " -m 666 /dev/nvidia0 c $$(" grep " nvidia-frontend /proc/devices | " cut " -d \\  -f 1) 0'\"" "\n"
+                                                       "KERNEL==\"nvidia_uvm\", "
+                                                       "RUN+=\"" sh " -c '" mknod " -m 666 /dev/nvidia-uvm c $$(" grep " nvidia-uvm /proc/devices | " cut " -d \\  -f 1) 0'\"" "\n"
+                                                       "KERNEL==\"nvidia_uvm\", "
+                                                       "RUN+=\"" sh " -c '" mknod " -m 666 /dev/nvidia-uvm-tools c $$(" grep " nvidia-uvm /proc/devices | " cut " -d \\  -f 1) 0'\"" "\n" )))))
+
+                                    ;; ------------------------------
+                                    ;; Add a file to load nvidia drivers
+                                    (mkdir-p bindir)
+                                    (let ((file (string-append bindir "/nvidia-insmod"))
+                                          (out (assoc-ref outputs "out"))
+                                          (moddir (string-append "/lib/modules/" (utsname:release (uname)) "/extra")))
+                                      (call-with-output-file file
+                                        (lambda (port)
+                                          (put-string port (string-append "#!" (assoc-ref inputs "bash-minimal") "/bin/sh" "\n"
+                                                                          "modprobe ipmi_devintf"                   "\n"
+                                                                          "insmod " out moddir "/nvidia.ko.gz"         "\n"
+                                                                          "insmod " out moddir "/nvidia-modeset.ko.gz" "\n"
+                                                                          "insmod " out moddir "/nvidia-uvm.ko.gz"     "\n"
+                                                                          "insmod " out moddir "/nvidia-drm.ko.gz"     "\n"))))
+                                      (chmod file #o555))
+                                    (let ((file (string-append bindir "/nvidia-rmmod")))
+                                      (call-with-output-file file
+                                        (lambda (port)
+                                          (put-string port (string-append "#!" (assoc-ref inputs "bash-minimal") "/bin/sh" "\n"
+                                                                          "rmmod " "nvidia-drm"     "\n"
+                                                                          "rmmod " "nvidia-uvm"     "\n"
+                                                                          "rmmod " "nvidia-modeset" "\n"
+                                                                          "rmmod " "nvidia"         "\n"
+                                                                          "rmmod " "ipmi_devintf"   "\n"))))
+                                      (chmod file #o555))
+
+                                    ;; ------------------------------
+                                    ;;  nvidia-smi
+                                    (install-file "nvidia-smi" bindir)
+
+                                    ;; ------------------------------
+                                    ;; patchelf
+                                    (let* ((libc (assoc-ref inputs "libc"))
+                                           (ld.so (string-append libc ,(glibc-dynamic-linker)))
+
+                                           (out (assoc-ref outputs "out"))
+                                           (rpath (string-join
+                                                   (list "$ORIGIN"
+                                                         (string-append out "/lib")
+                                                         (string-append libc "/lib")
+                                                         (string-append (assoc-ref inputs "libx11") "/lib")
+                                                         (string-append (assoc-ref inputs "libxext") "/lib")
+                                                         (string-append (assoc-ref inputs "pango") "/lib")
+                                                         (string-append (assoc-ref inputs "gtk+") "/lib")
+                                                         (string-append (assoc-ref inputs "gtk2") "/lib")
+                                                         (string-append (assoc-ref inputs "atk") "/lib")
+                                                         (string-append (assoc-ref inputs "glib") "/lib")
+                                                         (string-append (assoc-ref inputs "cairo") "/lib")
+                                                         (string-append (assoc-ref inputs "gdk-pixbuf") "/lib")
+                                                         (string-append (assoc-ref inputs "wayland") "/lib")
+                                                         (string-append (assoc-ref inputs "libdrm") "/lib") ; libdrm.so
+                                                         ;; mesa >= 21.2 provids libgbm.so.1 -- see 39B "REQUIREMENTS"
+                                                         (string-append (assoc-ref inputs "mesa") "/lib")
+                                                         (string-append (assoc-ref inputs "gcc:lib") "/lib"))
+                                                   ":")))
+                                      (define (patch-elf file)
+                                        (format #t "Patching ~a ...~%" file)
+                                        (unless (string-contains file ".so")
+                                          (invoke "patchelf" "--set-interpreter" ld.so file))
+                                        (invoke "patchelf" "--set-rpath" rpath file))
+                                      (for-each (lambda (file)
+                                                  (when (elf-file? file)
+                                                    (patch-elf file)))
+                                                (find-files out  ".*\\.so"))
+                                      (patch-elf (string-append bindir "/" "nvidia-smi")))
+
+                                    ;; ------------------------------
+                                    ;; Create short name symbolic links
+                                    (for-each (lambda (file)
+                                                (let* ((short (regexp-substitute
+                                                               #f
+                                                               (string-match "([^/]*\\.so).*" file)
+                                                               1))
+                                                       (major (cond
+                                                               ((or (string=? short "libGLX.so")
+                                                                    (string=? short "libGLX_nvidia.so")
+                                                                    (string=? short "libEGL_nvidia.so")) "0")
+                                                               ((string=? short "libGLESv2.so") "2")
+                                                               (else "1")))
+                                                       (mid (string-append short "." major))
+                                                       (short-file (string-append libdir "/" short))
+                                                       (mid-file (string-append libdir "/" mid)))
+                                                  ;; FIXME the same name, print out warning at least
+                                                  ;; [X] libEGL.so.1.1.0
+                                                  ;; [ ] libEGL.so.435.21
+                                                  (when (not (file-exists? short-file))
+                                                    (format #t "Linking ~a to ~a ...~%" short file)
+                                                    (symlink (basename file) short-file))
+                                                  (when (not (file-exists? mid-file))
+                                                    (format #t "Linking ~a to ~a ...~%" mid file)
+                                                    (symlink (basename file) mid-file))))
+                                              (find-files libdir "\\.so\\."))
+                                    (symlink ,(string-append "libglxserver_nvidia.so." version)
+                                             (string-append out "/lib/xorg/modules/extensions/" "libglxserver_nvidia.so"))
+
+                                    ;; ------------------------------
+                                    ;; Install GBM backend
+                                    ;;
+                                    ;;  export GBM_BACKENDS_PATH=/gnu/store/...-nvidia-driver-VERSION/lib/gbm/nvidia-drm_gbm.so
+                                    ;; see [2/2] https://github.com/Frogging-Family/nvidia-all/commit/ef12a70f293cb23b35205503eab4de63af52305d
+                                    ;; see [1/2] https://github.com/Frogging-Family/nvidia-all/commit/9404b959dce5152da15afb5b9cda4907c3492e8d
+                                    ;; see [0/2] https://github.com/Frogging-Family/nvidia-all/commit/e7b6638d4640a490e365387a6351d162c8c69cdd
+                                    (let* ((old (string-append out "/lib/libnvidia-allocator.so." ,version))
+                                           (new (string-append out "/lib/gbm/nvidia-drm_gbm.so")))
+                                      (mkdir (string-append out "/lib/gbm"))
+                                      (format #t "SYMLINK ~a -> ~a~%" old new)
+                                      (symlink old new)))
+                                  #t)))))
+   (supported-systems '("x86_64-linux"))
+   (native-inputs
+    `(("patchelf" ,patchelf)
+      ("perl" ,perl)
+      ("python" ,python-2)
+      ("which" ,(@(gnu packages base) which))
+      ("xz" ,xz)))
+   (inputs
+    `(("atk" ,atk)
+      ("bash-minimal" ,bash-minimal)
+      ("cairo" ,cairo)
+      ("coreutils" ,coreutils)
+      ("gcc:lib" ,gcc "lib")
+      ("gdk-pixbuf" ,gdk-pixbuf)
+      ("glib" ,glib)
+      ("grep" ,grep)
+      ("gtk+" ,gtk+)
+      ("gtk2" ,gtk+-2)
+      ("kmod" ,kmod)
+      ("libc" ,glibc)
+      ("libdrm" ,libdrm)
+      ("mesa" ,mesa)
+      ("libx11" ,libx11)
+      ("libxext" ,libxext)
+      ("linux" ,%dm/kernel)
+      ("pango" ,pango)
+      ("wayland" ,wayland)))
+   (home-page "https://www.nvidia.com")
+   (synopsis "Proprietary Nvidia driver")
+   (description "This is the evil Nvidia driver.  Don't forget to add
+nvidia-driver to the udev-rules in your config.scm:
+@code{(simple-service 'custom-udev-rules udev-service-type (list nvidia-driver))}
+Further xorg should be configured by adding:
+@code{(modules (cons* nvidia-driver %default-xorg-modules))
+(drivers '(\"nvidia\"))} to @code{xorg-configuration}.")
+   (license (license:nonfree (format #f "file:///share/doc/nvidia-driver-~a/LICENSE" version)))))
+
+(define-public nvidia-libs
+  (package
+   (name "nvidia-libs")
+   (version "495.46")
+   (source
+    (origin
+     (uri (format #f "http://us.download.nvidia.com/XFree86/Linux-x86_64/~a/~a.run"
+                  version
+                  (format #f "NVIDIA-Linux-x86_64-~a" version)))
+     (sha256 (base32 "1xb23kimlfsailpwy7kv4l217id5jpmdc4svm9kldid0gp8pffyq"))
+     (method url-fetch)
+     (file-name (string-append "nvidia-driver-" version "-checkout"))))
+   (build-system copy-build-system)
+   (arguments
+    `(#:phases
+      (modify-phases %standard-phases
+                     (replace 'unpack
+                              (lambda* (#:key inputs #:allow-other-keys #:rest r)
+                                (let ((source (assoc-ref inputs "source")))
+                                  (invoke "sh" source "--extract-only")
+                                  (chdir ,(format #f "NVIDIA-Linux-x86_64-~a" version))
+                                  #t)))
+                     (delete 'build)
+                     (delete 'check)
+                     (add-after 'install 'patch-symlink
+                                (lambda* (#:key inputs native-inputs outputs #:allow-other-keys)
+                                  (use-modules (ice-9 ftw)
+                                               (ice-9 regex)
+                                               (ice-9 textual-ports))
+                                  (let* ((out (assoc-ref outputs "out"))
+                                         (libdir (string-append out "/lib"))
+                                         (bindir (string-append out "/bin"))
+                                         (etcdir (string-append out "/etc")))
+                                    ;; ------------------------------
+                                    ;; patchelf
+                                    (let* ((libc (assoc-ref inputs "libc"))
+                                           (ld.so (string-append libc ,(glibc-dynamic-linker)))
+
+                                           (out (assoc-ref outputs "out"))
+                                           (rpath (string-join
+                                                   (list "$ORIGIN"
+                                                         (string-append out "/lib")
+                                                         (string-append libc "/lib")
+                                                         (string-append (assoc-ref inputs "atk") "/lib")
+                                                         (string-append (assoc-ref inputs "cairo") "/lib")
+                                                         (string-append (assoc-ref inputs "gcc:lib") "/lib")
+                                                         (string-append (assoc-ref inputs "gdk-pixbuf") "/lib")
+                                                         (string-append (assoc-ref inputs "glib") "/lib")
+                                                         (string-append (assoc-ref inputs "gtk+") "/lib")
+                                                         (string-append (assoc-ref inputs "gtk2") "/lib")
+                                                         (string-append (assoc-ref inputs "libx11") "/lib")
+                                                         (string-append (assoc-ref inputs "libxext") "/lib")
+                                                         (string-append (assoc-ref inputs "pango") "/lib")
+                                                         (string-append (assoc-ref inputs "libdrm") "/lib") ; libdrm.so
+                                                         (string-append (assoc-ref inputs "mesa") "/lib")   ; libgbm.so
+                                                         (string-append (assoc-ref inputs "wayland") "/lib"))
+                                                   ":")))
+                                      (define (patch-elf file)
+                                        (format #t "Patching ~a ...~%" file)
+                                        (unless (string-contains file ".so")
+                                          (invoke "patchelf" "--set-interpreter" ld.so file))
+                                        (invoke "patchelf" "--set-rpath" rpath file))
+                                      (for-each (lambda (file)
+                                                  (when (elf-file? file)
+                                                    (patch-elf file)))
+                                                (find-files out  ".*\\.so")))
+
+                                    ;; ------------------------------
+                                    ;; Create short name symbolic links
+                                    (for-each (lambda (file)
+                                                (let* ((short (regexp-substitute
+                                                               #f
+                                                               (string-match "([^/]*\\.so).*" file)
+                                                               1))
+                                                       (major (cond
+                                                               ((or (string=? short "libGLX.so")
+                                                                    (string=? short "libGLX_nvidia.so")
+                                                                    (string=? short "libEGL_nvidia.so")) "0")
+                                                               ((string=? short "libGLESv2.so") "2")
+                                                               (else "1")))
+                                                       (mid (string-append short "." major))
+                                                       (short-file (string-append libdir "/" short))
+                                                       (mid-file (string-append libdir "/" mid)))
+                                                  ;; FIXME the same name, print out warning at least
+                                                  ;; [X] libEGL.so.1.1.0
+                                                  ;; [ ] libEGL.so.435.21
+                                                  (when (not (file-exists? short-file))
+                                                    (format #t "Linking ~a to ~a ...~%" short file)
+                                                    (symlink (basename file) short-file))
+                                                  (when (not (file-exists? mid-file))
+                                                    (format #t "Linking ~a to ~a ...~%" mid file)
+                                                    (symlink (basename file) mid-file))))
+                                              (find-files libdir "\\.so\\."))
+                                    #t))))
+      #:install-plan
+      ,@(match (%current-system)
+          ("x86_64-linux" '(`(("." "lib" #:include-regexp ("^./[^/]+\\.so")))))
+          ("i686-linux" '(`(("32" "lib" #:include-regexp ("^./[^/]+\\.so")))))
+          (_ '()))))
+   (supported-systems '("i686-linux" "x86_64-linux"))
+   (native-inputs
+    `(("patchelf" ,patchelf)
+      ("perl" ,perl)
+      ("python" ,python-2)
+      ("which" ,(@(gnu packages base) which))
+      ("xz" ,xz)))
+   (inputs
+    `(("atk" ,atk)
+      ("cairo" ,cairo)
+      ("gcc:lib" ,gcc "lib")
+      ("gdk-pixbuf" ,gdk-pixbuf)
+      ("glib" ,glib)
+      ("gtk+" ,gtk+)
+      ("gtk2" ,gtk+-2)
+      ("libc" ,glibc)
+      ("libx11" ,libx11)
+      ("libdrm" ,libdrm)
+      ("mesa" ,mesa)
+      ("libxext" ,libxext)
+      ("wayland" ,wayland)))
+   (home-page "https://www.nvidia.com")
+   (synopsis "Libraries of the proprietary Nvidia driver")
+   (description "These are the libraries of the evil Nvidia driver compatible with the ones
+usually provided by Mesa.  To use these libraries with packages that have been
+compiled with a mesa output, take a look at the nvda package.")
+   (license (license:nonfree (format #f "file:///share/doc/nvidia-driver-~a/LICENSE" version)))))
+
+;; nvda is used as a name because it has the same length as mesa which is
+;; required for grafting
+(define-public nvda
+  (package
+   (inherit nvidia-libs)
+   (name "nvda")
+   (source #f)
+   (build-system trivial-build-system)
+   (arguments
+    '(#:modules ((guix build union))
+      #:builder
+      (begin
+        (use-modules (guix build union)
+                     (srfi srfi-1)
+                     (ice-9 regex))
+        (union-build (assoc-ref %outputs "out")
+                     (list (assoc-ref %build-inputs "mesa")
+                           (assoc-ref %build-inputs "nvidia-libs"))
+                     #:resolve-collision
+                     (lambda (files)
+                       (let ((file
+                              (if (string-match "nvidia-libs" (first files))
+                                  (first files)
+                                  (last files))))
+                         (format #t "library collision: chosen ~a ~%" file)
+                         file)))
+        #t)))
+   (description "These are the libraries of the evil Nvidia driver,
+packaged in such a way that you can use the transformation option
+@code{--with-graft=mesa=nvda} to use the nvidia driver with a package that
+requires mesa.")
+   (inputs
+    `(("nvidia-libs" ,nvidia-libs)
+      ("mesa" ,mesa)))
+   (outputs '("out"))))
+
+(define mesa/fake
+  (package
+   (inherit mesa)
+   (replacement nvda)))
+
+(define-public replace-mesa
+  (package-input-rewriting `((,mesa . ,mesa/fake))))
+#+end_src
+
+** Emacs
+*** Modules
+#+begin_src scheme
+(use-modules (gnu packages emacs-xyz)
+             (guix build-system emacs))
+#+end_src
+
+*** TODO Doom Themes
+This isn't being updated because upstream won't tag releases.
+#+begin_src scheme
+(define-public dm/emacs-doom-themes
+  (let ((commit "f55e32cebb2c756c1c0019cad5aff59abb5882bb")
+        (revision "2")
+        (version "2.1.6"))
+    (package
+      (inherit emacs-doom-themes)
+      (name "emacs-doom-themes")
+      (version (git-version version revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                      (url "https://github.com/hlissner/emacs-doom-themes")
+                      (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32 "10bcg2yi0axccp2nks4di2by5y4d7j4vhjg1h692qkc908gb9irs"))))
+      (arguments
+       `(#:tests? #t
+         #:test-command '("ert-runner")
+         #:modules ((guix build emacs-build-system)
+                    (guix build utils)
+                    (guix build emacs-utils)
+                    (srfi srfi-1))
+         #:phases
+         (modify-phases %standard-phases
+           (add-after 'unpack 'move-themes
+             (lambda _
+               ;; Move the theme files to the top level, which is in the
+               ;; EMACSLOADPATH.
+               (for-each (lambda (f)
+                           (rename-file f (basename f)))
+                         (find-files "./themes" ".*\\.el$"))
+               #t))
+
+           (add-after 'unpack 'move-themes
+             (lambda _
+               ;; Move the extension files to the top level, which is in the
+               ;; EMACSLOADPATH.
+               (for-each (lambda (f)
+                           (rename-file f (basename f)))
+                         (find-files "./extensions" ".*\\.el$"))
+               #t))))))))
+#+end_src
+
+*** HOLD Pyright LSP
+This can't be upstreamed until node-build-system is set up.
+#+begin_src scheme
+(define-public emacs-lsp-pyright
+  (package
+    (name "emacs-lsp-pyright")
+    (version "0.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/emacs-lsp/lsp-pyright")
+             (commit "d428dbcf1802fbe147271c8dc74b073bd9cd7403")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0y31dajhd6jfla4h137k78clvwsfj1pdmgd61ni83yl6ackpvm8c"))))
+    (build-system emacs-build-system)
+    (propagated-inputs
+     (list emacs-lsp-mode))
+    (home-page "https://emacs-lsp.github.io/lsp-pyright/")
+    (synopsis "lsp-mode client leveraging the Pyright language server.")
+    (description
+     "lsp-mode client leveraging the Pyright language server.")
+    (license license:gpl3+)))
+#+end_src
+
+*** MIPS Mode
+#+begin_src scheme
+(define-public emacs-mips-mode
+  (package
+    (name "emacs-mips-mode")
+    (version "1.1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/hlissner/emacs-mips-mode")
+             (commit "75152fc78baa762af4f83602f6cb3c8b9bcebca3")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1bk1jfqwwrq3jr6zasyjaz16rjjqbihrn7kakgfk3szv6grvsd7p"))))
+    (build-system emacs-build-system)
+    (home-page "https://github.com/hlissner/emacs-mips-mode")
+    (synopsis "Emacs major mode for MIPS assembly code ")
+    (description
+     "An Emacs major mode for MIPS assembly code ")
+    (license license:expat)))
+#+end_src
+
+*** Message View Patch
+#+begin_src scheme
+(define-public emacs-message-view-patch
+  (let ((commit "40bc2e554fc1d0b6f0c403192c0a3ceaa019a78d")
+        (revision "2"))
+    (package
+     (inherit emacs-mu4e-patch)
+     (name "emacs-message-view-patch")
+     (version (git-version "0.1.0" revision commit))
+     (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/seanfarley/mu4e-patch")
+                    (commit commit)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0cmkiggrl42sjx31dwnzac32bs3q2ksmamkq1pjjl8fwshp4g8sv"))))
+     (inputs (list emacs-magit)))))
+#+end_src
+
+** Fcitx Anthy
+#+begin_src scheme
+(use-modules (gnu packages fcitx5)
+             (gnu packages anthy)
+             (gnu packages pretty-print)
+             (gnu packages gettext)
+             (gnu packages pkg-config)
+             (gnu packages kde-frameworks)
+
+             (guix build-system cmake))
+
+(define-public fcitx5-anthy
+  (package
+    (name "fcitx5-anthy")
+    (version "5.0.8")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://download.fcitx-im.org/fcitx5"
+                           "/fcitx5-anthy/fcitx5-anthy-"
+                           version ".tar.xz"))
+       (sha256
+        (base32 "1g34b7y3jgwiqcdhrh10gmzx3ca6zr8hnakz218z3691drhiibbm"))))
+    (build-system cmake-build-system)
+    (arguments
+     `(#:tests? #f)) ;; no tests
+    (inputs (list fcitx5 anthy gettext-minimal fmt))
+    (native-inputs
+     (list extra-cmake-modules pkg-config))
+    (outputs '("out"))
+    (home-page "https://github.com/fcitx/fcitx5-anthy")
+    (synopsis "Anthy wrapper for Fcitx 5")
+    (description "Adds Anthy support to Fcitx 5")
+    (license license:gpl2+)))
+#+end_src
