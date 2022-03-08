@@ -760,11 +760,13 @@ customizations so the customization file is manually defined.
 (setq custom-file "~/.emacs.d/custom.el")
 (load custom-file)
 #+end_src
+
 **** Personal Info
 #+begin_src elisp
 (setq user-full-name "Dominic Martinez")
 (setq user-mail-address "dom@dominicm.dev")
 #+end_src
+
 **** TODO Theme
 TODO: Make literate programming environments more readable like in [[https://github.com/kunalb/poet/][Poet]].
 #+begin_src scheme
