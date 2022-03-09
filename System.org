@@ -30,7 +30,9 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (guix utils)
              (guix download)
              (guix git-download)
+
              (ice-9 match)
+             (srfi srfi-1)
 
              (base packages)
 
@@ -2093,6 +2095,7 @@ can graft onto it.
 *** System
 #+begin_src scheme :tangle machines/xps-9700-system.scm
 (use-modules (base system)
+             (base packages)
              (gnu)
              (gnu services)
              (gnu services xorg))

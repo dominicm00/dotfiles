@@ -43,7 +43,7 @@ agent from the Gnome keyring entirely.
     (map (match-lambda
            ((name package)
             (if (equal? name "gnome-keyring")
-                (list name gnome-keyring-sans-ssh-agent)
+                (list name dm/gnome-keyring)
                 (list name package))))
          (package-propagated-inputs gnome)))))
 #+end_src
