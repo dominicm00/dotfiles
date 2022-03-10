@@ -718,38 +718,3 @@ This can't be upstreamed until node-build-system is set up.
      (inputs (list emacs-magit)))))
 #+end_src
 
-** Fcitx Anthy
-#+begin_src scheme
-(use-modules (gnu packages fcitx5)
-             (gnu packages anthy)
-             (gnu packages pretty-print)
-             (gnu packages gettext)
-             (gnu packages pkg-config)
-             (gnu packages kde-frameworks)
-
-             (guix build-system cmake))
-
-(define-public fcitx5-anthy
-  (package
-    (name "fcitx5-anthy")
-    (version "5.0.8")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "https://download.fcitx-im.org/fcitx5"
-                           "/fcitx5-anthy/fcitx5-anthy-"
-                           version ".tar.xz"))
-       (sha256
-        (base32 "1g34b7y3jgwiqcdhrh10gmzx3ca6zr8hnakz218z3691drhiibbm"))))
-    (build-system cmake-build-system)
-    (arguments
-     `(#:tests? #f)) ;; no tests
-    (inputs (list fcitx5 anthy gettext-minimal fmt))
-    (native-inputs
-     (list extra-cmake-modules pkg-config))
-    (outputs '("out"))
-    (home-page "https://github.com/fcitx/fcitx5-anthy")
-    (synopsis "Anthy wrapper for Fcitx 5")
-    (description "Adds Anthy support to Fcitx 5")
-    (license license:gpl2+)))
-#+end_src
