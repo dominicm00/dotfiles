@@ -429,7 +429,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
 
 ** Base Home Configuration
 :PROPERTIES:
-:header-args+: :tangle base/home.scm
+:header-args:scheme: :tangle base/home.scm
 :END:
 
 *** Functions/Modules
@@ -1958,7 +1958,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
 **** Japanese Input
 IBus requires the cache to be removed and the following environment variables to be set for Anthy to
 work. See [[https://issues.guix.gnu.org/35610]].
-#+begin_src shell :tangle no
+#+begin_src shell
 rm -rf ~/.cache/ibus
 #+end_src
 
@@ -1985,14 +1985,14 @@ rm -rf ~/.cache/ibus
 ***** Anki Installation
 Currently the necessary version of Anki can't be packaged because of NPM dependencies. We have to
 use flatpak instead.
-#+begin_src shell :tangle no
+#+begin_src shell
 flatpak install --user flathub net.ankiweb.Anki
 #+end_src
 
 Downgrading to the Migaku supported version is /required/, as the Migaku addons refuse to run on any
 other version. As of /2021-01-05/, the Migaku supported version is ~v2.1.35~. The following script
 downgrades Anki to the correct version.
-#+begin_src shell :tangle no
+#+begin_src shell
 flatpak update --user \
         --commit=4b3fce736cd9b2a63fa5639f72f74563c1d3bb108dc93516bbf0af89623975d2 \
         net.ankiweb.Anki
@@ -2000,15 +2000,13 @@ flatpak update --user \
 
 When the Migaku supported version is bumped, the correct commit to pin can be found with the
 following command.
-#+begin_src shell :tangle no
+#+begin_src shell
 flatpak remote-info --log --user flathub net.ankiweb.Anki
 #+end_src
 
-For whatever reason, flatpak Anki cannot open a file dialog, meaning flatpak's sandbox prevents the
-install of a downloaded Anki addon. To fix this, we first override Anki's permissions, and can then
-double-click the downloaded addon to install it.
-#+begin_src shell :tangle no
-flatpak --user override net.ankiweb.Anki --filesystem=host:ro
+To exclude Anki from automatic updates, run the following:
+#+begin_src shell
+flatpak mask --user net.ankiweb.Anki
 #+end_src
 
 We also have to manually put necessary fonts in ~~/.local/share/fonts~ since flatpak doesn't
@@ -2025,7 +2023,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
   Japanese accent audio is required for speech features.
   + [[https://mega.nz/file/yiwlDIaA#e1CQot7oapShNt36Ys5XVOPwf-DsGT8lkw9nMeVG18o][Download]] audio
   + Unzip audio to Migaku addon folder
-    #+begin_src shell :tangle no
+    #+begin_src shell
     unzip ~/Downloads/accentAudio.zip -d ~/.var/app/net.ankiweb.Anki/data/Anki2/addons21/278530045/user_files/
     #+end_src
 - Migaku Kanji God: 1872210448
