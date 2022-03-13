@@ -615,12 +615,11 @@ Git should be configured to use the correct identity and integrate with PGP.
 	defaultBranch = main
 
 [sendemail]
-	from = dom@dominicm.dev
+	from = Dominic Martinez <dom@dominicm.dev>
 	smtpserver = mail.privateemail.com
 	smtpuser = dom@dominicm.dev
 	smtpencryption = ssl
 	smtpserverport = 465
-	annotate = true
 
 #+end_src
 
