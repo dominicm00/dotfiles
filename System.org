@@ -67,6 +67,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu services nix)
              (gnu services cups)
              (gnu services networking)
+             (gnu services syncthing)
              (gnu services authentication)
              (gnu services virtualization)
              (gnu services security-token)
@@ -233,6 +234,11 @@ can graft onto it.
               ;; NYC peer & NJ backup
               '((peers . #("tcp://ygg-ny-us.incognet.io:8883"
                            "tcp://longseason.1200bps.xyz:13121"))))))
+
+   ;; Syncthing
+   (service syncthing-service-type
+            (syncthing-configuration
+             (user "dominic")))
 
    ;; TODO: Fix buggy wayland
    (service sddm-service-type)))
