@@ -348,13 +348,13 @@ Certain services need to have modified packages to run with proprietary nvidia d
                             (drivers '("nvidia" "modesetting"))
                             (server (replace-mesa xorg-server)))))))
 
-          ;; Default services with fixed network manager
-          modified-default-services
-
           ;; Custom services minus UI
           (modify-services %dm/custom-services
             (delete gnome-desktop-service-type)
-            (delete sddm-service-type))))
+            (delete sddm-service-type))
+
+          ;; Default services with fixed network manager
+          modified-default-services))
 #+end_src
 
 *** Base Operating System
