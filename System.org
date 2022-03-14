@@ -237,6 +237,17 @@ can graft onto it.
             (syncthing-configuration
              (user "dominic")))
 
+   ;; SSH daemon
+   (service openssh-service-type
+            (openssh-configuration
+             ;; Only allow key authentication
+             (password-authentication? #f)
+             ;; Authorize GPG SSH key
+             (authorized-keys
+              `(("dominic"
+                 ,(plain-file "sshkey.pub"
+                              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHbAbthKf7vELxz3o5lNlwN5VvQ5RYrUWEGafX5GGQZA (none)"))))))
+
    ;; TODO: Fix buggy wayland
    (service sddm-service-type)))
 
@@ -406,6 +417,17 @@ Certain services need to have modified packages to run with proprietary nvidia d
                   %base-file-systems))
 
    (name-service-switch %mdns-host-lookup-nss)
+
+   (hosts-file
+    (plain-file "hosts"
+                (string-append
+                 ;; localhost setup
+                 "127.0.0.1 localhost guix\n"
+                 "::1       localhost guix\n"
+                 ;; yggdrasil networked devices
+                 "201:ab5a:8872:7ba0:2009:e11c:bf9e:d97a phanteks.desktop desktop"
+                 "200:7d89:c1f1:7f7d:1235:6de0:2890:e572 xps.desktop laptop")))
+
 
    (packages %dm/system-packages)
 
