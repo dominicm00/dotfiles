@@ -66,6 +66,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu services sddm)
              (gnu services nix)
              (gnu services cups)
+             (gnu services networking)
              (gnu services authentication)
              (gnu services virtualization)
              (gnu services security-token)
@@ -154,6 +155,9 @@ The default kernel and firmware is defined here to make it easier to extend.
    xdg-desktop-portal
    xdg-utils
 
+   ;; Yggdrasil network
+   yggdrasil
+
    %base-packages))
 #+end_src
 
@@ -221,6 +225,14 @@ can graft onto it.
    (service qemu-binfmt-service-type
             (qemu-binfmt-configuration
              (platforms (lookup-qemu-platforms "arm" "aarch64"))))
+
+   ;; Yggdrasil network connection
+   (service yggdrasil-service-type
+            (yggdrasil-configuration
+             (json-config
+              ;; NYC peer & NJ backup
+              '((peers . #("tcp://ygg-ny-us.incognet.io:8883"
+                           "tcp://longseason.1200bps.xyz:13121"))))))
 
    ;; TODO: Fix buggy wayland
    (service sddm-service-type)))
