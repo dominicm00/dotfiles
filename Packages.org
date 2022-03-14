@@ -13,7 +13,8 @@
              (guix download)
              (guix git-download)
              ((guix licenses) #:prefix license:)
-             (ice-9 match))
+             (ice-9 match)
+             (srfi srfi-1))
 #+end_src
 
 * Personal
@@ -46,6 +47,26 @@ agent from the Gnome keyring entirely.
                 (list name dm/gnome-keyring)
                 (list name package))))
          (package-propagated-inputs gnome)))))
+#+end_src
+
+** Linux
+This helper function modifies a linux kernel package to use a local config file.
+#+begin_src scheme
+(define-public (use-kernel-config kernel config-name)
+  (package
+   (inherit kernel)
+   (native-inputs
+     `(("kconfig" ,(local-file config-name))
+      ,@(alist-delete "kconfig"
+                      (package-native-inputs kernel))))))
+#+end_src
+
+The default kernel and firmware is defined here to make it easier to extend.
+#+begin_src scheme
+(use-modules (nongnu packages linux))
+
+(define-public %dm/kernel (use-kernel-config linux "linux-configs/general.config"))
+(define-public %dm/firmware (list linux-firmware))
 #+end_src
 
 * To be Upstreamed
@@ -128,8 +149,6 @@ Newer sof-firmware
              (gnu packages perl)
              (gnu packages python)
              (gnu packages xorg)
-             (gnu services)
-             (gnu services shepherd)
              (nongnu packages linux)
              (ice-9 match)
              (ice-9 regex)

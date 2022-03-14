@@ -26,6 +26,8 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (nongnu packages linux)
              (nongnu system linux-initrd)
 
+             (gnu system setuid)
+
              (guix packages)
              (guix utils)
              (guix download)
@@ -60,9 +62,21 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu packages base)
              (gnu packages ibus)
              (gnu packages security-token)
+             (gnu packages suckless)
+             (gnu packages xdisorg)
+             (gnu packages libusb)
+             (gnu packages nfs)
+             (gnu packages syncthing)
 
-             (gnu services desktop)
+             (gnu services)
+             (gnu services shepherd)
+             (gnu services ssh)
+             (gnu services base)
+             (gnu services dbus)
+             (gnu services avahi)
              (gnu services xorg)
+             (gnu services sound)
+             (gnu services desktop)
              (gnu services sddm)
              (gnu services nix)
              (gnu services cups)
@@ -78,23 +92,6 @@ Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as h
 custom layout has thus-far been a huge pain.
 #+begin_src scheme
 (define-public %colemak-layout (keyboard-layout "us" "colemak_dh"))
-#+end_src
-
-This helper function modifies a linux kernel package to use a local config file.
-#+begin_src scheme
-(define-public (use-kernel-config kernel config-name)
-  (package
-   (inherit kernel)
-   (native-inputs
-     `(("kconfig" ,(local-file config-name))
-      ,@(alist-delete "kconfig"
-                      (package-native-inputs linux-libre))))))
-#+end_src
-
-The default kernel and firmware is defined here to make it easier to extend.
-#+begin_src scheme
-(define-public %dm/kernel (use-kernel-config linux "linux-configs/general.config"))
-(define-public %dm/firmware (list linux-firmware))
 #+end_src
 
 *** Base Packages
@@ -254,26 +251,6 @@ TODO: Wayland isn't running for some reason.
 
 Certain services need to have modified packages to run with proprietary nvidia drivers.
 #+begin_src scheme
-(use-modules (gnu packages suckless)
-             (gnu packages xdisorg)
-             (gnu packages libusb)
-             (gnu packages nfs)
-             (gnu packages linux)
-             (gnu packages gnome)
-
-             (gnu services)
-             (gnu services shepherd)
-             (gnu services base)
-             (gnu services dbus)
-             (gnu services avahi)
-             (gnu services xorg)
-             (gnu services networking)
-             (gnu services sound)
-
-             (gnu system setuid)
-
-             (gnu services desktop))
-
 (define (nvidia-shepherd-service driver)
   (shepherd-service
    (documentation "Load proprietary Nvidia modules")
