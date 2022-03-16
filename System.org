@@ -573,6 +573,13 @@ else
 fi
 #+end_src
 
+Command/alias adjustments
+#+begin_src shell
+alias ls='ls -p --color=auto'
+alias ll='ls -l'
+alias grep='grep --color=auto'
+#+end_src
+
 *** Security
 To generate/manage PGP keys, we need to configure a pinentry tool. We also let GnuPG manage ssh
 authentication.
