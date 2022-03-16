@@ -567,9 +567,9 @@ Adjust prompt when in ~guix shell~
 #+begin_src shell
 if [ -n "$GUIX_ENVIRONMENT" ]
 then
-    PS1='\u@\h \w [env]\$ '
+    PROMPT='[env] %~> '
 else
-    PS1='\u@\h \w\$ '
+    PROMPT='%~> '
 fi
 #+end_src
 
