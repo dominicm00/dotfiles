@@ -1402,13 +1402,12 @@ Adds support for git config/attributes/ignore modes.
           ("KILL" . +org-todo-cancel))))
 #+end_src
 
-***** HOLD Org Roam
+***** Org Roam
 When org builds the agenda buffer, it opens every available ~.org~ file to find relevant
 TODOs. While this means we can just add ~~/org/roam~ to our org directories and call it a day, it
 would also be /tremendously/ slow on a large number of notes (i.e. how you should be using org-roam;
 it comes with a database for a reason). To fix this, we can add a tag to any org roam file that has
-an active todo and tell Org to only look there. See
-[[https://magnus.therning.org/2021-03-14-keeping-todo-items-in-org-roam.html]].
+an active todo and tell Org to only look there. See [[https://magnus.therning.org/2021-03-14-keeping-todo-items-in-org-roam.html][this post]] for more info.
 #+begin_src elisp
 (defun dm-roam/todo-p ()
   "Return non-nil if current buffer has any TODO entry.
@@ -1445,8 +1444,9 @@ tasks."
               :where (like tag (quote "%\"todo\"%"))]))))
 
 (defun dm-roam/update-todo-files (&rest _)
-  "Update the value of `org-agenda-files'."
-  (setq org-agenda-files (dm-roam/todo-files)))
+  "Update the value of `org-agenda-files' to include files in the
+org directory and org-roam files."
+  (setq org-agenda-files (cons org-directory (dm-roam/todo-files))))
 #+end_src
 
 Then we hook in our helper functions.
