@@ -563,6 +563,16 @@ prompt redhat
 zstyle ':completion:*' menu select
 #+end_src
 
+Adjust prompt when in ~guix shell~
+#+begin_src shell
+if [ -n "$GUIX_ENVIRONMENT" ]
+then
+    PS1='\u@\h \w [env]\$ '
+else
+    PS1='\u@\h \w\$ '
+fi
+#+end_src
+
 *** Security
 To generate/manage PGP keys, we need to configure a pinentry tool. We also let GnuPG manage ssh
 authentication.
