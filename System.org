@@ -68,7 +68,6 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu packages nfs)
              (gnu packages syncthing)
              (gnu packages shells)
-             (gnu packages terminals)
 
              (gnu services)
              (gnu services shepherd)
@@ -114,7 +113,7 @@ custom layout has thus-far been a huge pain.
    nethogs
    patchelf
    inxi
-   eternalterminal
+   mosh
    zsh
 
    ;; File system utils
