@@ -1372,6 +1372,10 @@ Adds support for git config/attributes/ignore modes.
    '((shell . t)
      (python . t)))
 
+  ;; Org clock persistence
+  (setq org-clock-persist 'history)
+  (org-clock-persistence-insinuate)
+
   ;; Borrowed from https://github.com/hlissner/doom-emacs/blob/develop/modules/lang/org/config.el
   ;; HACK Face specs fed directly to `org-todo-keyword-faces' don't respect
   ;;      underlying faces like the `org-todo' face does, so we define our own
