@@ -86,7 +86,8 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu services authentication)
              (gnu services virtualization)
              (gnu services security-token)
-             (gnu services linux))
+             (gnu services linux)
+             (gnu services pm))
 #+end_src
 
 Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as having a completely
@@ -371,6 +372,19 @@ Certain services need to have modified packages to run with proprietary nvidia d
           modified-default-services))
 #+end_src
 
+**** Laptop Services
+#+begin_src scheme
+(define-public %dm/laptop-services
+  (list
+   (service tlp-service-type
+            (tlp-configuration
+             (cpu-scaling-governor-on-ac '("performance"))
+             (cpu-boost-on-ac? #t)))
+
+   (service thermald-service-type
+            (thermald-configuration
+             (adaptive? #t)))))
+#+end_src
 *** Base Operating System
 #+begin_src scheme
 (define-public %dm/operating-system
@@ -2141,6 +2155,8 @@ can graft onto it.
  ;; SOF binaries are required for our soundcard
  (firmware (cons* dm/sof-firmware %dm/firmware))
  (packages (cons* dm/sof-tools %dm/system-packages))
+ ;; Use laptop power services
+ (services (append %dm/laptop-services %dm/system-services))
  ;; Use colemak keyboard layout
  (keyboard-layout %colemak-layout))
 #+end_src
