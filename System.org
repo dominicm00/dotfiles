@@ -232,9 +232,11 @@ can graft onto it.
    (service yggdrasil-service-type
             (yggdrasil-configuration
              (json-config
-              ;; NYC peer & NJ backup
+              ;; Peers
               '((peers . #("tcp://ygg-ny-us.incognet.io:8883"
-                           "tcp://longseason.1200bps.xyz:13121"))))))
+                           "tcp://longseason.1200bps.xyz:13121"
+                           "tcp://ygg-tx-us.incognet.io:8883"
+                           "tcp://lancis.iscute.moe:49273"))))))
 
    ;; Syncthing
    (service syncthing-service-type
