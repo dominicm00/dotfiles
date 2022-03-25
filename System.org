@@ -196,6 +196,7 @@ can graft onto it.
    ;; GDM login manager
    (service gdm-service-type
             (gdm-configuration
+             (wayland? #t)
              (auto-login? #t)
              (default-user "dominic")))
 
