@@ -376,7 +376,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
 
 **** Laptop Services
 #+begin_src scheme
-(define-public %dm/laptop-services
+(define-public %dm/custom-laptop-services
   (list
    (service tlp-service-type
             (tlp-configuration
@@ -385,7 +385,30 @@ Certain services need to have modified packages to run with proprietary nvidia d
 
    (service thermald-service-type
             (thermald-configuration
-             (adaptive? #t)))))
+             (adaptive? #t)))
+
+   ;; Always sleep with lid closed
+   (service elogind-service-type
+            (elogind-configuration
+             (handle-lid-switch-docked 'suspend)
+             (handle-lid-switch-external-power 'suspend)))
+
+   ;; Hard power off on critical battery
+   (service upower-service-type
+            (upower-configuration
+             (use-percentage-for-policy? #t)
+             (percentage-low 20)
+             (percentage-critical 10)
+             (percentage-action 7)
+             (critical-power-action 'power-off)))))
+
+(define-public %dm/laptop-system-services
+  (append %dm/custom-services
+          %dm/custom-laptop-services
+          (modify-services %desktop-services
+            (delete gdm-service-type)
+            (delete elogind-service-type)
+            (delete upower-service-type))))
 #+end_src
 *** Base Operating System
 #+begin_src scheme
@@ -2158,7 +2181,7 @@ can graft onto it.
  (firmware (cons* dm/sof-firmware %dm/firmware))
  (packages (cons* dm/sof-tools %dm/system-packages))
  ;; Use laptop power services
- (services (append %dm/laptop-services %dm/system-services))
+ (services %dm/laptop-system-services)
  ;; Use colemak keyboard layout
  (keyboard-layout %colemak-layout))
 #+end_src
