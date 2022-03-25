@@ -193,6 +193,12 @@ can graft onto it.
             (gnome-desktop-configuration
              (gnome dm/gnome)))
 
+   ;; GDM login manager
+   (service gdm-service-type
+            (gdm-configuration
+             (auto-login? #t)
+             (default-user "dominic")))
+
    ;; Nix daemon
    (service nix-service-type)
 
@@ -252,15 +258,12 @@ can graft onto it.
              (authorized-keys
               `(("dominic"
                  ,(plain-file "sshkey.pub"
-                              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHbAbthKf7vELxz3o5lNlwN5VvQ5RYrUWEGafX5GGQZA (none)\n"))))))
-
-   ;; TODO: Fix buggy wayland
-   (service sddm-service-type)))
+                              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHbAbthKf7vELxz3o5lNlwN5VvQ5RYrUWEGafX5GGQZA (none)\n"))))))))
 
 (define-public %dm/system-services
   (append %dm/custom-services
           (modify-services %desktop-services
-            (delete gdm-service-type))))
+                           (delete gdm-service-type))))
 #+end_src
 
 **** Nvidia Services
@@ -355,10 +358,12 @@ Certain services need to have modified packages to run with proprietary nvidia d
                          (gnome-desktop-configuration
                           (gnome (replace-mesa dm/gnome))))
 
-                ;; Wayland is not working for some reason
-                (service sddm-service-type
-                         (sddm-configuration
-                          (auto-login-user "dominic")
+                ;; Wayland is not working
+                (service gdm-service-type
+                         (gdm-configuration
+                          (gdm (replace-mesa gdm))
+                          (auto-login? #t)
+                          (default-user "dominic")
                           (xorg-configuration
                            (xorg-configuration
                             (modules (cons* %dm/nvidia-driver %default-xorg-modules))
@@ -367,12 +372,12 @@ Certain services need to have modified packages to run with proprietary nvidia d
 
           ;; Custom services minus UI
           (modify-services %dm/custom-services
-            (delete gnome-desktop-service-type)
-            (delete sddm-service-type))
+                           (delete gnome-desktop-service-type)
+                           (delete gdm-service-type))
 
           ;; Default services with fixed network manager
           modified-default-services))
-#+end_src
+                            #+end_src
 
 **** Laptop Services
 #+begin_src scheme
@@ -406,10 +411,11 @@ Certain services need to have modified packages to run with proprietary nvidia d
   (append %dm/custom-services
           %dm/custom-laptop-services
           (modify-services %desktop-services
-            (delete gdm-service-type)
-            (delete elogind-service-type)
-            (delete upower-service-type))))
+                           (delete gdm-service-type)
+                           (delete elogind-service-type)
+                           (delete upower-service-type))))
 #+end_src
+
 *** Base Operating System
 #+begin_src scheme
 (define-public %dm/operating-system
@@ -1343,7 +1349,8 @@ Adds support for git config/attributes/ignore modes.
 ;; remove docview refresh prompt
 (setq revert-without-query '(".pdf"))
 
-(use-package tex)
+(use-package tex
+  :defer t)
 
 (use-package company-auctex
   :init (company-auctex-init))
