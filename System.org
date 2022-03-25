@@ -790,12 +790,14 @@ flycheck_*.el
 #+end_src
 
 **** Base
-We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lines.
+We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lines. ~benchmark-init~
+is included at the beginning to troubleshoot long load times.
 #+begin_src scheme
 (define %emacs-base-packages
   (list emacs
         emacs-use-package
-        emacs-delight))
+        emacs-delight
+        emacs-benchmark-init))
 
 (define %emacs-base-services
   (list
@@ -813,6 +815,10 @@ We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lin
 #+end_src
 
 #+begin_src elisp
+(require 'benchmark-init)
+;; To disable collection of benchmark data after init is done.
+(add-hook 'after-init-hook 'benchmark-init/deactivate)
+
 (eval-when-compile (require 'use-package))
 
 ;; Spaces FTW
@@ -826,6 +832,7 @@ It's useful to add many items to an existing list so we define a small helper.
   (dolist (item to-add)
     (add-to-list l item)))
 #+end_src
+
 **** Customization
 Since ~init.el~ is managed by ~guix home~ it's read-only, but it's still useful to have runtime
 customizations so the customization file is manually defined.
