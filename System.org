@@ -283,7 +283,7 @@ could be changed in the future.
                               %default-substitute-urls))
                      (authorized-keys
                       ;; XXX: this needs to be updated if the desktop signing key is regenerated
-                      (append (list (local-file "./substitute-key.pub"))
+                      (append (list (local-file "../substitute-key.pub"))
                               %default-authorized-guix-keys))))))
 
 (define-public (dm/make-substitute-server services)
