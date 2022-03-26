@@ -267,6 +267,32 @@ can graft onto it.
                            (delete gdm-service-type))))
 #+end_src
 
+**** Substitute Services
+Currently this is only used to enable the desktop as a substitute server for other devices, but this
+could be changed in the future.
+#+begin_src scheme
+(define-public (dm/make-substitute-reciever services)
+  (modify-services services
+                   (guix-service-type
+                    config =>
+                    (guix-configuration
+                     (inherit config)
+                     (substitute-urls
+                      ;; XXX: hardcodes desktop as substitute server
+                      (append (list "https://phanteks.desktop:7000")
+                              %default-substitute-urls))
+                     (authorized-keys
+                      ;; XXX: this needs to be updated if the desktop signing key is regenerated
+                      (append (list (local-file "./substitute-key.pub"))
+                              %default-authorized-guix-keys))))))
+
+(define-public (dm/make-substitute-server services)
+  (cons* (service guix-publish-service-type
+                  (guix-publish-configuration
+                   (port 7000)))
+         services))
+#+end_src
+
 **** Nvidia Services
 TODO: Wayland isn't running for some reason.
 
@@ -2196,7 +2222,7 @@ can graft onto it.
  (firmware (cons* dm/sof-firmware %dm/firmware))
  (packages (cons* dm/sof-tools %dm/system-packages))
  ;; Use laptop power services
- (services %dm/laptop-system-services)
+ (services (dm/make-substitute-reciever %dm/laptop-system-services))
  ;; Use colemak keyboard layout
  (keyboard-layout %colemak-layout))
 #+end_src
@@ -2231,7 +2257,8 @@ menuentry "Windows" {
              (gnu))
 
 (operating-system
- (inherit %dm/nvidia-operating-system))
+ (inherit %dm/nvidia-operating-system)
+ (services (dm/make-substitute-server %dm/nvidia-system-services)))
 #+end_src
 
 *** Home

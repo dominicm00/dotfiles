@@ -4,6 +4,7 @@
 !*.org
 !channels.scm
 !tangle.sh
+!substitute-key.pub
 !secrets/
 !secrets/*
 !secrets/**/*
