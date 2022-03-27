@@ -2222,7 +2222,7 @@ can graft onto it.
  (firmware (cons* dm/sof-firmware %dm/firmware))
  (packages (cons* dm/sof-tools %dm/system-packages))
  ;; Use laptop power services
- (services (dm/make-substitute-reciever %dm/laptop-system-services))
+ (services %dm/laptop-system-services)
  ;; Use colemak keyboard layout
  (keyboard-layout %colemak-layout))
 #+end_src
@@ -2258,7 +2258,7 @@ menuentry "Windows" {
 
 (operating-system
  (inherit %dm/nvidia-operating-system)
- (services (dm/make-substitute-server %dm/nvidia-system-services)))
+ (services %dm/nvidia-system-services))
 #+end_src
 
 *** Home
