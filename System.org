@@ -1547,7 +1547,11 @@ Then we hook in our helper functions.
          ("C-c n i" . org-roam-node-insert)
          ("C-c n h" . org-id-get-create)
          ("C-c n t" . org-roam-tag-add)
-         ("C-c n u" . org-roam-tag-remove))
+         ("C-c n u" . org-roam-tag-remove)
+         ("C-c d t" . org-roam-dailies-goto-today)
+         ("C-c d y" . org-roam-dailies-goto-yesterday)
+         ("C-c d n" . org-roam-dailies-goto-tomorrow)
+         ("C-c d d" . org-roam-dailies-goto-date))
 
   :init
   ;; Update org agenda with TODOs
