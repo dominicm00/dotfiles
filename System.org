@@ -2388,6 +2388,23 @@ cp flatpak-fonts/* ~/.local/share/fonts/
 script_cleanup
 #+end_src
 
+** Reconfigure Guix
+:PROPERTIES:
+:header-args+: :tangle bin/df-reconfigure-guix
+:END:
+
+#+begin_src shell :noweb yes
+<<script-utils>>
+#+end_src
+
+#+begin_src shell
+script_init
+
+guix pull -C channels.scm
+
+script_cleanup
+#+end_src
+
 ** Create Install USB
 *** Operating System Definition
 The following operating system definition is derived from our base system definition, but with
@@ -2482,7 +2499,8 @@ script_cleanup
 #+begin_src shell
 script_init
 
-guix pull -C channels.scm
+guix pull -C base-channels.scm
+guix describe --format=channels > channels.scm
 nix-channel --update
 
 script_cleanup

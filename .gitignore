@@ -2,6 +2,7 @@
 *
 !.gitignore
 !*.org
+!base-channels.scm
 !channels.scm
 !tangle.sh
 !substitute-key.pub
