@@ -150,6 +150,10 @@ custom layout has thus-far been a huge pain.
    python-yubikey-manager
    yubico-piv-tool
 
+   ;; External package management
+   nix
+   flatpak
+
    ;; Required for flatpak/desktop integration
    ;; doesn't work when in home profile
    xdg-desktop-portal-wlr
@@ -572,13 +576,21 @@ Certain services need to have modified packages to run with proprietary nvidia d
                   home-environment-variables-service-type
                   `(("DOTFILES_MACHINE" . ,machine))))
 
-(define-public (profile-service script)
-  "Creates a service that sources a profile.d script provided by a package."
+(define-public (home-profile-service script)
+  "Creates a service that sources a home profile.d script provided by a package."
   (simple-service 'profile.d-service
                   home-shell-profile-service-type
                   `(,(plain-file
                       (string-append script "-profile")
                       (string-append "source ~/.guix-home/profile/etc/profile.d/" script ".sh")))))
+
+(define-public (system-profile-service script)
+  "Creates a service that sources a system profile.d script provided by a package."
+  (simple-service 'profile.d-service
+                  home-shell-profile-service-type
+                  `(,(plain-file
+                      (string-append script "-profile")
+                      (string-append "source /run/current-system/profile/etc/profile.d/" script ".sh")))))
 #+end_src
 
 *** Shell
@@ -1987,7 +1999,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
 (define %nix-services
   (list
-   (profile-service "nix")
+   (system-profile-service "nix")
    (simple-service 'nix-unfree-config-service
                    home-files-service-type
                    `(("config/nixpkgs/config.nix" ,(plain-file "nix-unfree-config"
@@ -2014,8 +2026,9 @@ The following Nix config allows unfree packages and sets variables for path/desk
 (define-public %conda-module
   (home-module
    (list conda)
-   (list (profile-service "conda"))))
+   (list (home-profile-service "conda"))))
 #+end_src
+
 *** Applications
 #+begin_src scheme
 (use-modules (nongnu packages mozilla)
@@ -2045,13 +2058,11 @@ The following Nix config allows unfree packages and sets variables for path/desk
    audacity
    ;; QT apps require this module to use icons, and some apps
    ;; incorrectly don't have it as a dependency.
-   qtsvg
-   ;; Some apps (namely anki) can't be effectively managed in Nix OR Guix, so we use flatpak instead.
-   flatpak))
+   qtsvg))
 
 (define %applications-services
   (list
-   (profile-service "flatpak")))
+   (system-profile-service "flatpak")))
 
 (define-public %applications-module
   (home-module %applications-packages %applications-services))
