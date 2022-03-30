@@ -609,8 +609,13 @@ requires mesa.")
    (inherit mesa)
    (replacement nvda)))
 
-(define-public replace-mesa
-  (package-input-rewriting `((,mesa . ,mesa/fake))))
+(define-public (replace-mesa package)
+  (let ((replace (package-input-rewriting `((,mesa . ,mesa/fake)))))
+    (if (list? package)
+        (match package
+          ((package output)
+           (list (replace package) output)))
+        (replace package))))
 #+end_src
 
 ** Emacs

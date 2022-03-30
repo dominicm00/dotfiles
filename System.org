@@ -167,24 +167,10 @@ custom layout has thus-far been a huge pain.
    %base-packages))
 #+end_src
 
-To propagate nvidia library changes, a filler package propagates all the system packages and then we
-can graft onto it.
+Mesa is replaced with the proprietary nvidia library for all packages.
 #+begin_src scheme
-(define propagated-system
-  (package
-    (name "propagated-system")
-    (version "0.0.1")
-    (source #f)
-    (build-system trivial-build-system)
-    (arguments '(#:builder (begin (mkdir %output) #t)))
-    (propagated-inputs %dm/system-packages)
-    (synopsis #f)
-    (description #f)
-    (license #f)
-    (home-page #f)))
-
 (define-public %dm/nvidia-system-packages
-  (list (replace-mesa propagated-system)))
+  (map replace-mesa %dm/system-packages))
 #+end_src
 
 *** Base Services
@@ -2198,27 +2184,12 @@ script has to copy them manually. See [[Reconfigure Apps]].
 (define-public %dm/home-services (home-module-services %full-module))
 #+end_src
 
-To propagate nvidia library changes, a filler package propagates all the home packages and then we
-can graft onto it.
+Mesa is replaced with the proprietary nvidia library for all packages.
 #+begin_src scheme
-(use-modules (guix build-system trivial)
-             (base system))
-
-(define propagated-home
-  (package
-    (name "propagated-home")
-    (version "0.0.1")
-    (source #f)
-    (build-system trivial-build-system)
-    (arguments '(#:builder (begin (mkdir %output) #t)))
-    (propagated-inputs %dm/home-packages)
-    (synopsis #f)
-    (description #f)
-    (license #f)
-    (home-page #f)))
+(use-modules (base system))
 
 (define-public %dm/nvidia-home-packages
-  (list (replace-mesa propagated-home)))
+  (map replace-mesa %dm/home-packages))
 #+end_src
 
 * Machine Configurations
