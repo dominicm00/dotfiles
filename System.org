@@ -1688,6 +1688,14 @@ TODO: set up org-msg
 
   (org-msg-mode))
 
+(use-package mu4e-actions
+  :config
+  ;; add git apply actions
+  (add-to-list 'mu4e-view-actions
+               '("GitApply" . mu4e-action-git-apply-patch) t)
+  (add-to-list 'mu4e-view-actions
+               '("MboxGitApply" . mu4e-action-git-apply-mbox) t))
+
 (use-package mu4e
   :config
   ;; better HTML rendering
