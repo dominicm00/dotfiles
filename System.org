@@ -68,6 +68,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu packages nfs)
              (gnu packages syncthing)
              (gnu packages shells)
+             (gnu packages virtualization)
 
              (gnu services)
              (gnu services shepherd)
@@ -129,6 +130,11 @@ custom layout has thus-far been a huge pain.
    gnome-themes-extra
    gnome-icon-theme
    adwaita-icon-theme
+
+   ;; Virtualization
+   gnome-boxes
+   virt-manager
+   qemu
 
    ;; Bluetooth
    bluez
@@ -220,10 +226,14 @@ Mesa is replaced with the proprietary nvidia library for all packages.
    (extra-special-file "/lib64/ld-linux-x86-64.so.2"
                        (file-append glibc "/lib/ld-linux-x86-64.so.2"))
 
-   ;; Transparent binary emulation (for testing packages on various platforms)
+   ;; Virtualization
    (service qemu-binfmt-service-type
             (qemu-binfmt-configuration
              (platforms (lookup-qemu-platforms "arm" "aarch64"))))
+   (service libvirt-service-type
+            (libvirt-configuration
+             (unix-sock-group "libvirt")))
+   (service virtlog-service-type)
 
    ;; Yggdrasil network connection
    (service yggdrasil-service-type
@@ -460,7 +470,8 @@ Certain services need to have modified packages to run with proprietary nvidia d
                                          "video"
                                          "input"
                                          "lp" ;; Manage bluetooth
-                                         "kvm"))
+                                         "kvm"
+                                         "libvirt"))
                  (shell (file-append zsh "/bin/zsh")))
                 %base-user-accounts))
 
@@ -2035,7 +2046,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
              (gnu packages video)
              (gnu packages audio)
              (gnu packages qt)
-             (gnu packages package-management))
+             (gnu packages virtualization))
 
 (define %applications-packages
   (list
