@@ -63,9 +63,11 @@ This helper function modifies a linux kernel package to use a local config file.
 
 The default kernel and firmware is defined here to make it easier to extend.
 #+begin_src scheme
-(use-modules (nongnu packages linux))
+(use-modules (nongnu packages linux)
+             (gnu packages linux))
 
 (define-public %dm/kernel (use-kernel-config linux "linux-configs/general.config"))
+(define-public %dm/kernel-lts (use-kernel-config linux-lts "linux-configs/general-lts.config"))
 (define-public %dm/firmware (list linux-firmware))
 #+end_src
 
@@ -123,7 +125,7 @@ Newer sof-firmware
            ("alsa-lib"))))))))
 #+end_src
 
-** Nvidia 495
+** Nvidia
 #+begin_src scheme
 (use-modules (nongnu packages nvidia)
              (gnu packages xdisorg)
@@ -171,7 +173,7 @@ Newer sof-firmware
      (file-name (string-append "nvidia-driver-" version "-checkout"))))
    (build-system linux-module-build-system)
    (arguments
-    `(#:linux ,%dm/kernel
+    `(#:linux ,%dm/kernel-lts
       #:phases
       (modify-phases %standard-phases
                      (replace 'unpack
@@ -428,7 +430,7 @@ Newer sof-firmware
       ("mesa" ,mesa)
       ("libx11" ,libx11)
       ("libxext" ,libxext)
-      ("linux" ,%dm/kernel)
+      ("linux" ,%dm/kernel-lts)
       ("pango" ,pango)
       ("wayland" ,wayland)))
    (home-page "https://www.nvidia.com")

@@ -502,6 +502,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
 (define-public %dm/nvidia-operating-system
   (operating-system
     (inherit %dm/operating-system)
+    (kernel %dm/kernel-lts)
     (kernel-arguments (list "modprobe.blacklist=nouveau"
                             "nvidia-drm.modeset=1"))
 
@@ -2320,9 +2321,8 @@ system reconfiguration and bootloader entry all need to be done with the root us
 create a script intended to be run with sudo that is passed the necessary values from the overall
 script.
 #+begin_src shell :tangle bin/helpers/rs-sudo-subscript
-guix system -L . reconfigure machines/${1}-system.scm
-
-cat machines/${1}-grub >> /boot/grub/grub.cfg
+guix system -L . reconfigure machines/${1}-system.scm \
+&& cat machines/${1}-grub >> /boot/grub/grub.cfg
 #+end_src
 
 
