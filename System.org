@@ -1701,6 +1701,7 @@ TODO: set up org-msg
   (org-msg-mode))
 
 (use-package mu4e-actions
+  :after mu4e
   :config
   ;; add git apply actions
   (add-to-list 'mu4e-view-actions
