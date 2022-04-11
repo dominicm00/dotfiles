@@ -1415,6 +1415,21 @@ Adds support for git config/attributes/ignore modes.
          (before-save . tide-format-before-save)))
 #+end_src
 
+***** TODO Go
+TODO: Get gopls working
+#+begin_src scheme
+(use-modules (gnu packages golang))
+
+(define-public %emacs-go-module
+  (package-module
+   (list go
+         emacs-go-mode)))
+#+end_src
+
+#+begin_src elisp
+(use-package go-mode)
+#+end_src
+
 ***** Full Language Module
 #+begin_src scheme
 (define-public %emacs-language-full-module
@@ -1425,7 +1440,8 @@ Adds support for git config/attributes/ignore modes.
                              %emacs-python-module
                              %emacs-mips-module
                              %emacs-latex-module
-                             %emacs-javascript-module)))
+                             %emacs-javascript-module
+                             %emacs-go-module)))
 #+end_src
 
 **** Org Mode
