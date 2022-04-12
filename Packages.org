@@ -68,6 +68,7 @@ The default kernel and firmware is defined here to make it easier to extend.
 
 (define-public %dm/kernel (use-kernel-config linux "linux-configs/general.config"))
 (define-public %dm/kernel-lts (use-kernel-config linux-lts "linux-configs/general-lts.config"))
+(define-public %dm/kernel-nvidia linux-lts)
 (define-public %dm/firmware (list linux-firmware))
 #+end_src
 
@@ -173,7 +174,7 @@ Newer sof-firmware
      (file-name (string-append "nvidia-driver-" version "-checkout"))))
    (build-system linux-module-build-system)
    (arguments
-    `(#:linux ,%dm/kernel-lts
+    `(#:linux ,%dm/kernel-nvidia
       #:phases
       (modify-phases %standard-phases
                      (replace 'unpack
@@ -430,7 +431,7 @@ Newer sof-firmware
       ("mesa" ,mesa)
       ("libx11" ,libx11)
       ("libxext" ,libxext)
-      ("linux" ,%dm/kernel-lts)
+      ("linux" ,%dm/kernel-nvidia)
       ("pango" ,pango)
       ("wayland" ,wayland)))
    (home-page "https://www.nvidia.com")
