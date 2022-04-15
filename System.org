@@ -597,9 +597,10 @@ Certain services need to have modified packages to run with proprietary nvidia d
             (home-zsh-configuration
              (zshrc (list (local-file "./zshrc")))))
 
-   (simple-service 'dotfile-script-service
+   ;; Add scripts and temporary non-guix binaries to path
+   (simple-service 'extra-bin-service
                    home-environment-variables-service-type
-                   `(("PATH" . "$PATH:$HOME/.dotfiles/bin")
+                   `(("PATH" . "$PATH:$HOME/.dotfiles/bin:$HOME/.bin")
                      ("GUILE_LOAD_PATH" . "$GUILE_LOAD_PATH:$HOME/.dotfiles")))))
 
 (define-public %shell-module
@@ -2538,6 +2539,7 @@ mkdir -p ~/Maildir/duke
 mkdir -p ~/src
 mkdir -p ~/.emacs.d
 mkdir -p ~/org/roam
+mkdir -p ~/.bin
 #+end_src
 
 And empty files:
