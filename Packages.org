@@ -724,24 +724,4 @@ This can't be upstreamed until node-build-system is set up.
     (license license:expat)))
 #+end_src
 
-*** Message View Patch
-#+begin_src scheme
-(define-public emacs-message-view-patch
-  (let ((commit "40bc2e554fc1d0b6f0c403192c0a3ceaa019a78d")
-        (revision "2"))
-    (package
-     (inherit emacs-mu4e-patch)
-     (name "emacs-message-view-patch")
-     (version (git-version "0.1.0" revision commit))
-     (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/seanfarley/mu4e-patch")
-                    (commit commit)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0cmkiggrl42sjx31dwnzac32bs3q2ksmamkq1pjjl8fwshp4g8sv"))))
-     (inputs (list emacs-magit)))))
-#+end_src
 
