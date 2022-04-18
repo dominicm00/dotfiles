@@ -46,6 +46,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu packages cups)
              (gnu packages disk)
              (gnu packages display-managers)
+             (gnu packages docker)
              (gnu packages elf)
              (gnu packages file)
              (gnu packages file-systems)
@@ -78,6 +79,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu services cups)
              (gnu services dbus)
              (gnu services desktop)
+             (gnu services docker)
              (gnu services linux)
              (gnu services networking)
              (gnu services nix)
@@ -255,6 +257,14 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
             (syncthing-configuration
              (syncthing (package-modifier syncthing))
              (user "dominic")))
+
+   ;; Docker
+   (service docker-service-type
+            (docker-configuration
+             (docker (package-modifier docker))
+             (docker-cli (package-modifier docker-cli))
+             (containerd (package-modifier containerd))
+             (proxy (package-modifier docker-libnetwork-cmd-proxy))))
 
    ;; SSH daemon
    (service openssh-service-type
@@ -454,6 +464,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
                                          "input"
                                          "lp" ;; Manage bluetooth
                                          "kvm"
+                                         "docker"
                                          "libvirt"))
                  (shell (file-append zsh "/bin/zsh")))
                 %base-user-accounts))
@@ -1273,6 +1284,27 @@ Add spellcheck and niceties like [[https://github.com/amperser/proselint][Prosel
 (c++-mode . lsp)
 #+end_src
 
+***** Docker
+#+begin_src scheme
+(define-public %emacs-docker-module
+  (package-module (list emacs-dockerfile-mode
+                        emacs-docker-compose-mode
+                        emacs-docker
+                        emacs-docker-tramp)))
+#+end_src
+
+#+begin_src elisp
+(use-package dockerfile-mode
+  :config (add-to-list 'auto-mode-alist '("Dockerfile\\'" . dockerfile-mode)))
+
+(use-package docker-compose-mode)
+
+(use-package docker
+  :bind ("C-c c" . docker))
+
+(use-package docker-tramp)
+#+end_src
+
 ***** Lisp
 #+begin_src scheme
 (define-public %emacs-lisp-module
@@ -1419,6 +1451,7 @@ TODO: Get gopls working
 (define-public %emacs-language-full-module
   (append-home-modules (list %emacs-syntax-module
                              %emacs-lisp-module
+                             %emacs-docker-module
                              %emacs-sml-module
                              %emacs-configs-module
                              %emacs-python-module
@@ -1962,6 +1995,7 @@ This should have a service that ensures a guix repo is in the correct directory.
              (gnu packages valgrind)
              (gnu packages python)
              (gnu packages node)
+             (gnu packages docker)
              (gnu packages commencement))
 
 (define-public %coding-module
@@ -1972,7 +2006,8 @@ This should have a service that ensures a guix repo is in the correct directory.
          gdb
          valgrind
          python
-         node-lts)
+         node-lts
+         docker-cli)
 
    (list
     ;; Add pip to path
