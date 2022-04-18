@@ -665,7 +665,7 @@ authentication.
    ;; We need to tell GPG where the pinentry program is
    (simple-service 'gpg-config-service
                    home-files-service-type
-                   `(("gnupg/gpg-agent.conf"
+                   `((".gnupg/gpg-agent.conf"
                       ,(plain-file
                         "gpg-agent"
                         (string-append "pinentry-program /run/current-system/profile/bin/pinentry-gnome3\n"
@@ -678,7 +678,7 @@ authentication.
                                        "maximum-cache-ttl-ssh 86400\n")))
 
                      ;; Enable auth key
-                     ("gnupg/sshcontrol"
+                     (".gnupg/sshcontrol"
                       ,(plain-file
                         "sshcontrol"
                         "8968F324DCDDA92D8F6EF7AF5B316757687B2A93\n"))))
@@ -699,8 +699,8 @@ Git should be configured to use the correct identity and integrate with PGP.
   (list
    (simple-service 'git-config-service
                    home-files-service-type
-                   `(("gitconfig" ,(local-file "./dominic-gitconfig"))
-                     ("global-gitignore" ,(local-file "./global-gitignore"))))))
+                   `((".gitconfig" ,(local-file "./dominic-gitconfig"))
+                     (".global-gitignore" ,(local-file "./global-gitignore"))))))
 
 (define-public %git-module
   (service-module %git-services))
@@ -841,7 +841,7 @@ is included at the beginning to troubleshoot long load times.
   (list
    (simple-service 'emacs-config-service
                    home-files-service-type
-                   `(("emacs.d/init.el" ,(local-file "../emacs/init.el"))))
+                   `((".emacs.d/init.el" ,(local-file "../emacs/init.el"))))
 
    (simple-service 'emacs-default-editor-service
                    home-environment-variables-service-type
@@ -1628,7 +1628,7 @@ Then we hook in our helper functions.
    (list
     (simple-service 'isync-mail-config-service
                     home-files-service-type
-                    `(("mbsyncrc" ,(local-file "./mbsyncrc")))))))
+                    `((".mbsyncrc" ,(local-file "./mbsyncrc")))))))
 #+end_src
 
 ***** Isync configuration
@@ -2018,8 +2018,8 @@ This should have a service that ensures a guix repo is in the correct directory.
     ;; Set npm config
     (simple-service 'npm-config-service
                     home-files-service-type
-                    `(("npmrc" ,(plain-file "npmrc"
-                                            "prefix=~/.npm_global\n"))))
+                    `((".npmrc" ,(plain-file "npmrc"
+                                             "prefix=~/.npm_global\n"))))
 
     ;; Add npm to path
     (simple-service 'npm-path-service
@@ -2044,8 +2044,8 @@ The following Nix config allows unfree packages and sets variables for path/desk
    (system-profile-service "nix")
    (simple-service 'nix-unfree-config-service
                    home-files-service-type
-                   `(("config/nixpkgs/config.nix" ,(plain-file "nix-unfree-config"
-                                                               "{ allowUnfree = true; }"))))
+                   `((".config/nixpkgs/config.nix" ,(plain-file "nix-unfree-config"
+								"{ allowUnfree = true; }"))))
 
    (simple-service 'nix-env-service
                    home-environment-variables-service-type
