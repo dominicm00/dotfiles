@@ -182,13 +182,16 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
 *** Base Services
 **** Substitute Services
 #+begin_src scheme
-(define-public (dm/allow-keys services)
+(define-public (dm/allow-substitutes services)
   (modify-services services
                    (guix-service-type
                     config =>
                     (guix-configuration
                      (inherit config)
-                     (authorize-key? #f)))))
+                     (authorize-key? #t)
+                     (authorized-keys
+                      (append (list (local-file "../substitute-key.pub"))
+                              %default-authorized-guix-keys))))))
 #+end_src
 
 **** Custom Services
@@ -2249,7 +2252,7 @@ Mesa is replaced with the proprietary nvidia library for all packages.
  (firmware (cons* dm/sof-firmware %dm/firmware))
  (packages (cons* dm/sof-tools %dm/system-packages))
  ;; Use laptop power services
- (services (dm/allow-keys %dm/laptop-system-services))
+ (services (dm/allow-substitutes %dm/laptop-system-services))
  ;; Use colemak keyboard layout
  (keyboard-layout %colemak-layout))
 #+end_src
@@ -2285,7 +2288,7 @@ menuentry "Windows" {
 
 (operating-system
  (inherit %dm/nvidia-operating-system)
- (services (dm/allow-keys %dm/nvidia-system-services)))
+ (services (dm/allow-substitutes %dm/nvidia-system-services)))
 #+end_src
 
 *** Home
