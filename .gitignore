@@ -15,6 +15,9 @@
 !linux-configs/
 !linux-configs/*
 !linux-configs/**/*
+!helpers/
+!helpers/*
+!helpers/**/*
 
 # Still ignore emacs artifacts
 *~
