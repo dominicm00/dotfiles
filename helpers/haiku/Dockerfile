@@ -5,9 +5,9 @@ ENV DEBIAN_FRONTEND="noninteractive"
 RUN apt-get update
 
 # Base Haiku requirements
-RUN apt-get install -y git nasm autoconf automake texinfo less 
-RUN apt-get install -y flex bison gawk build-essential unzip wget
-RUN apt-get install -y zip zlib1g-dev libzstd-dev xorriso libtool bc
+RUN apt-get install -y git nasm autoconf automake texinfo \
+    flex bison gawk build-essential unzip wget less \
+    zip zlib1g-dev libzstd-dev xorriso libtool bc attr
 
 # GCC requirements
 RUN apt-get install -y python3 gcc-multilib
