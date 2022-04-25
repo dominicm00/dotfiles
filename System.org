@@ -2070,6 +2070,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
              (gnu packages video)
              (gnu packages audio)
              (gnu packages qt)
+             (gnu packages pdf)
              (gnu packages virtualization))
 
 (define %applications-packages
@@ -2086,6 +2087,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
    handbrake
    ffmpeg
    audacity
+   xournalpp
    ;; QT apps require this module to use icons, and some apps
    ;; incorrectly don't have it as a dependency.
    qtsvg))
