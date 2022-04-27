@@ -1251,7 +1251,11 @@ Automatically revert buffers when files are changed.
 TODO: For some reasons icons are not showing up in LSP menus.
 #+begin_src elisp :noweb yes
 (use-package lsp-mode
-  :init (setq lsp-keymap-prefix "C-c l")
+  :init
+  (setq lsp-keymap-prefix "C-c l"
+        read-process-output-max (* 1024 1024) ;; 1mb
+        gc-cons-threshold (* 1024 1024 100)) ;; 100mb
+
   :hook (lsp-mode . lsp-enable-which-key-integration)
         <<lsp-hooks>>
 
