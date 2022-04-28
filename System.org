@@ -729,7 +729,7 @@ it to.
 	helper = "!f() { test \"$1\" = get && echo \"password=$(df-get-secret personal-email-password)\"; }; f"
 #+end_src
 
-We add a global gitignore for the temp files Emacs creates.
+We add a global gitignore for the temp/dev tooling files.
 #+begin_src gitignore :tangle base/global-gitignore
 # -*- mode: gitignore; -*-
 *~
@@ -779,6 +779,9 @@ flycheck_*.el
 
 # network security
 /network-security.data
+
+# clangd
+compile_commands.json
 #+end_src
 
 *** Utilities
