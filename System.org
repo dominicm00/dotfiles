@@ -1470,12 +1470,18 @@ TODO: Get gopls working
   (package-module (list emacs-org
                         emacs-org-roam
                         ;; for code html export
-                        emacs-htmlize)))
+                        emacs-htmlize
+                        emacs-mixed-pitch)))
 #+end_src
 
 ***** Org Configuration
 #+begin_src elisp
 (use-package htmlize)
+
+(use-package mixed-pitch
+  ;; Disable mixed pitch until a better variable-pitch font is set
+  ;; :hook (org-mode . mixed-pitch-mode)
+  )
 
 (use-package org
   :hook
