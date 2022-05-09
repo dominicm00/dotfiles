@@ -1626,7 +1626,8 @@ Then we hook in our helper functions.
          gnutls
          emacs-message-view-patch
          emacs-w3m
-         emacs-org-msg)
+         emacs-org-msg
+         emacs-git-email)
    (list
     (simple-service 'isync-mail-config-service
                     home-files-service-type
@@ -1722,6 +1723,7 @@ TODO: set up org-msg
 #+begin_src elisp
 (use-package message-view-patch)
 (use-package w3m-load)
+(use-package git-email)
 
 (use-package org-msg
   :init
