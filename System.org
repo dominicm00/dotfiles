@@ -1180,7 +1180,8 @@ YASnippet provides...well...snippets.
                         emacs-projectile
                         emacs-hl-todo
                         emacs-treemacs
-                        emacs-treemacs-extra)))
+                        emacs-treemacs-extra
+                        emacs-undo-tree)))
 #+end_src
 
 Magit, because if you aren't using it what are you doing here?
@@ -1239,6 +1240,12 @@ for configuration options.
 Automatically revert buffers when files are changed.
 #+begin_src elisp
 (global-auto-revert-mode 1)
+#+end_src
+
+I maintain that default Emacs undo is dumb and annoying.
+#+begin_src elisp
+(use-package undo-tree
+  :init (global-undo-tree-mode))
 #+end_src
 
 **** Languages
