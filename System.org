@@ -1273,12 +1273,13 @@ I maintain that default Emacs undo is dumb and annoying.
 #+end_src
 
 **** Languages
-***** TODO Syntax Checking
+***** TODO Tooling
 #+begin_src scheme
-(define-public %emacs-syntax-module
+(define-public %emacs-tooling-module
   (package-module (list emacs-lsp-mode
                         emacs-lsp-ui
                         emacs-lsp-treemacs
+                        emacs-dap-mode
                         emacs-flycheck)))
 #+end_src
 
@@ -1297,6 +1298,9 @@ TODO: For some reasons icons are not showing up in LSP menus.
 
 (use-package lsp-ui :commands lsp-ui-mode)
 (use-package lsp-treemacs :commands lsp-treemacs-errors-list)
+(use-package dap-mode
+  :after lsp-mode
+  :config (dap-auto-configure-mode))
 
 (use-package flycheck
   :init (global-flycheck-mode))
@@ -1306,6 +1310,18 @@ TODO: For some reasons icons are not showing up in LSP menus.
 Add spellcheck and niceties like [[https://github.com/amperser/proselint][Proselint]].
 
 ***** C
+#+begin_src scheme
+(use-modules (gnu packages llvm))
+
+(define-public %emacs-c-module
+  (package-module
+   (list lldb)))
+#+end_src
+
+#+begin_src elisp
+(use-package dap-lldb)
+#+end_src
+
 #+begin_src elisp :tangle no :noweb-ref lsp-hooks
 (c++-mode . lsp)
 #+end_src
@@ -1475,8 +1491,9 @@ TODO: Get gopls working
 ***** Full Language Module
 #+begin_src scheme
 (define-public %emacs-language-full-module
-  (append-home-modules (list %emacs-syntax-module
+  (append-home-modules (list %emacs-tooling-module
                              %emacs-lisp-module
+                             %emacs-c-module
                              %emacs-docker-module
                              %emacs-sml-module
                              %emacs-configs-module
