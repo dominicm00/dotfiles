@@ -1473,6 +1473,25 @@ Adds support for git config/attributes/ignore modes.
          (before-save . tide-format-before-save)))
 #+end_src
 
+***** Java
+#+begin_src scheme
+(use-modules (gnu packages java))
+
+(define-public %emacs-java-module
+  (package-module
+   (list emacs-lsp-java
+         openjdk11)))
+#+end_src
+
+#+begin_src elisp
+(use-package dap-java)
+(use-package lsp-java)
+#+end_src
+
+#+begin_src elisp :tangle no :noweb-ref lsp-hooks
+(java-mode . lsp)
+#+end_src
+
 ***** TODO Go
 TODO: Get gopls working
 #+begin_src scheme
@@ -1501,6 +1520,7 @@ TODO: Get gopls working
                              %emacs-mips-module
                              %emacs-latex-module
                              %emacs-javascript-module
+                             %emacs-java-module
                              %emacs-go-module)))
 #+end_src
 
