@@ -2469,7 +2469,7 @@ script_cleanup
 #+begin_src shell
 script_init
 
-guix pull -C channels.scm
+guix pull -C channels.scm --allow-downgrades
 
 script_cleanup
 #+end_src
