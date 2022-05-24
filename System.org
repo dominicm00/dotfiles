@@ -33,6 +33,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (guix utils)
 
              (ice-9 match)
+             (ice-9 curried-definitions)
              (srfi srfi-1)
 
              (base packages)
@@ -168,15 +169,26 @@ custom layout has thus-far been a huge pain.
    ;; Yggdrasil network
    yggdrasil
 
+   ;; Utilities
+   virt-manager
+
    %base-packages))
 #+end_src
 
 Mesa is replaced with the proprietary nvidia library for all packages except virtualization.
 #+begin_src scheme
+(define %blacklisted-packages
+  '("virt-manager"))
+
+(define ((conditionally-replace-mesa blacklist) package)
+  (if (member (package-name package) blacklist)
+      package
+      (replace-mesa package)))
+
 (define-public %dm/nvidia-system-packages
-  (append (map replace-mesa %dm/system-packages)
-          ;; Virtualization
-          (list virt-manager)))
+  (append (map
+           (conditionally-replace-mesa %blacklisted-packages)
+           %dm/system-packages)))
 #+end_src
 
 *** Base Services
