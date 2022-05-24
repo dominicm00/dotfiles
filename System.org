@@ -2026,6 +2026,7 @@ This should have a service that ensures a guix repo is in the correct directory.
          clang-toolchain
          gcc-toolchain
          gdb
+         lldb
          valgrind
          python
          node-lts
