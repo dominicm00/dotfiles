@@ -2111,7 +2111,6 @@ The following Nix config allows unfree packages and sets variables for path/desk
 (define %applications-packages
   (list
    firefox
-   ungoogled-chromium
    speedcrunch
    qalculate-gtk
    octave
