@@ -181,15 +181,18 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
 (define %blacklisted-packages
   '("virt-manager"))
 
-(define ((conditionally-replace-mesa blacklist) package)
-  (if (member (package-name package) blacklist)
-      package
-      (replace-mesa package)))
+(define ((conditionally-replace-mesa blacklist) spec)
+  (let ((package (if (list? spec)
+                     (car spec)
+                     spec)))
+      (if (member (package-name package) blacklist)
+          package
+          (replace-mesa package))))
 
 (define-public %dm/nvidia-system-packages
-  (append (map
-           (conditionally-replace-mesa %blacklisted-packages)
-           %dm/system-packages)))
+  (map
+   (conditionally-replace-mesa %blacklisted-packages)
+   %dm/system-packages))
 #+end_src
 
 *** Base Services
