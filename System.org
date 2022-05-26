@@ -831,7 +831,9 @@ compile_commands.json
 **** Modules
 #+begin_src scheme
 (use-modules (gnu packages emacs)
-             (gnu packages emacs-xyz))
+             (gnu packages emacs-xyz)
+             ;; from rde
+             (gnu home-services emacs))
 #+end_src
 
 **** Base
@@ -842,17 +844,22 @@ is included at the beginning to troubleshoot long load times.
   (list emacs
         emacs-use-package
         emacs-delight
-        emacs-benchmark-init))
+        dm/emacs-benchmark-init))
 
 (define %emacs-base-services
   (list
+   (service home-emacs-service-type
+            (home-emacs-configuration
+             (server-mode? #t)))
+
    (simple-service 'emacs-config-service
                    home-files-service-type
                    `((".emacs.d/init.el" ,(local-file "../emacs/init.el"))))
 
    (simple-service 'emacs-default-editor-service
                    home-environment-variables-service-type
-                   `(("VISUAL" . "emacs")
+                   `(("ALTERNATE_EDITOR" . "")
+                     ("VISUAL" . "em")
                      ("EDITOR" . "$VISUAL")))))
 
 (define-public %emacs-base-module
@@ -959,11 +966,12 @@ Have a pretty home screen
   :init
   (dashboard-setup-startup-hook)
   :config
-  (setq dashboard-banner-logo-title "Welcome to The Zone")
-  (setq dashboard-set-init-info t)
-  (setq dashboard-projects-backend 'projectile)
-  (setq dashboard-startup-banner 'logo)
-  (setq dashboard-items '((projects . 5)
+  (setq initial-buffer-choice (lambda () (get-buffer "*dashboard*"))
+        dashboard-banner-logo-title "Welcome to The Zone"
+        dashboard-set-init-info t
+        dashboard-projects-backend 'projectile
+        dashboard-startup-banner 'logo
+        dashboard-items '((projects . 5)
                           (bookmarks . 5)
                           (recents . 5)
                           (agenda . 10))))
@@ -2299,7 +2307,8 @@ Mesa is replaced with the proprietary nvidia library for all packages.
 
 *** Home
 #+begin_src scheme :tangle machines/xps-9700-home.scm
-(use-modules (base home))
+(use-modules (base home)
+             (gnu home))
 
 (home-environment
  (packages %dm/home-packages)
@@ -2341,7 +2350,8 @@ menuentry "Windows" {
 
 *** Home
 #+begin_src scheme :tangle machines/phanteks-desktop-home.scm
-(use-modules (base home))
+(use-modules (base home)
+             (gnu home))
 
 (home-environment
  (packages %dm/nvidia-home-packages)
@@ -2713,6 +2723,41 @@ gpg --decrypt --quiet secrets/${1}.gpg
 script_cleanup
 #+end_src
 
+** Launch Emacs
+#+begin_src shell :tangle bin/em
+args=""
+nw=false
+
+# check if the user wants TUI mode
+for arg in "$@"; do
+    if [ "$arg" = "-nw" ] || [ "$arg" = "-t" ] || [ "$arg" = "--tty" ]
+    then
+    	nw=true
+    fi
+done
+
+# if called without arguments - open a new gui instance
+if [ "$#" -eq "0" ]; then
+    args=(-c $args) 		# open emacsclient in a new window
+fi
+if [ "$#" -gt "0" ]; then
+    # if 'em -' open standard input (e.g. pipe)
+    if [[ "$1" == "-" ]]; then
+    	TMP="$(mktemp /tmp/emacsstdin-XXX)"
+    	cat >$TMP
+	args=($args --eval '(let ((b (generate-new-buffer "*stdin*"))) (switch-to-buffer b) (insert-file-contents "'${TMP}'") (delete-file "'${TMP}'"))')
+    else
+	args=($@ $args)
+    fi
+fi
+
+# emacsclient $args
+if $nw; then
+    emacsclient "${args[@]}"
+else
+    (nohup emacsclient "${args[@]}" > /dev/null 2>&1 &) > /dev/null
+fi
+#+end_src
 * Notes
 ** Kernel Configuration
 To enter the linux configuration menu (while in the appropriate source tree):

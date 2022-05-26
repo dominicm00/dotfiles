@@ -632,8 +632,8 @@ requires mesa.")
 This isn't being updated because upstream won't tag releases.
 #+begin_src scheme
 (define-public dm/emacs-doom-themes
-  (let ((commit "f55e32cebb2c756c1c0019cad5aff59abb5882bb")
-        (revision "2")
+  (let ((commit "e9bdd137116fa2037ed60037b8421cf68c64888d")
+        (revision "3")
         (version "2.1.6"))
     (package
       (inherit emacs-doom-themes)
@@ -646,7 +646,7 @@ This isn't being updated because upstream won't tag releases.
                       (commit commit)))
                 (file-name (git-file-name name version))
                 (sha256
-                 (base32 "10bcg2yi0axccp2nks4di2by5y4d7j4vhjg1h692qkc908gb9irs"))))
+                 (base32 "178ri980kwkndb73dawhsfr1dkl6xjdb451z0iar9ghk8z0r0wpg"))))
       (arguments
        `(#:tests? #t
          #:test-command '("ert-runner")
@@ -724,4 +724,27 @@ This can't be upstreamed until node-build-system is set up.
     (license license:expat)))
 #+end_src
 
-
+*** Benchmark Init
+#+begin_src scheme
+(define-public dm/emacs-benchmark-init
+  (let ((commit "02435560415bbadbcf5051fb7042880549170e7e")
+        (revision "1"))
+    (package
+      (name "emacs-benchmark-init")
+      (version (git-version "1.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/dholm/benchmark-init-el")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "19375vamhld4xm2qrdmhlp2nczfvalmz9x6ahl23zwkilr8n1nbw"))))
+      (build-system emacs-build-system)
+      (home-page "https://github.com/dholm/benchmark-init-el")
+      (synopsis "Benchmark Emacs @code{require} and @code{load} calls")
+      (description "@code{benchmark-init} provides a way to keep track of where
+time is being spent during Emacs startup in order to optimize startup time.")
+      (license license:gpl3+))))
+#+end_src
