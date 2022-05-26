@@ -134,6 +134,7 @@ custom layout has thus-far been a huge pain.
    gnome-themes-extra
    gnome-icon-theme
    adwaita-icon-theme
+   hicolor-icon-theme
 
    ;; Bluetooth
    bluez
