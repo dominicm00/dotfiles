@@ -2030,6 +2030,8 @@ This should have a service that ensures a guix repo is in the correct directory.
              (gnu packages python)
              (gnu packages node)
              (gnu packages docker)
+             (gnu packages cmake)
+             (gnu packages base)
              (gnu packages commencement))
 
 (define-public %coding-module
@@ -2037,6 +2039,8 @@ This should have a service that ensures a guix repo is in the correct directory.
    (list smlnj
          clang-toolchain
          gcc-toolchain
+         cmake
+         gnu-make
          gdb
          lldb
          valgrind
