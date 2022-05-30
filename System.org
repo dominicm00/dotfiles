@@ -1325,7 +1325,8 @@ Add spellcheck and niceties like [[https://github.com/amperser/proselint][Prosel
 
 (define-public %emacs-prose-module
   (package-module (list dm/python-proselint
-                        aspell)))
+                        aspell
+                        aspell-dict-en)))
 #+end_src
 
 #+begin_src elisp
