@@ -809,7 +809,8 @@ compile_commands.json
              (gnu packages rust-apps)
              (gnu packages terminals)
              (gnu packages compression)
-             (gnu packages linux))
+             (gnu packages linux)
+             (gnu packages haskell-xyz))
 
 (define-public %utilities-module
   (package-module (list
@@ -821,7 +822,9 @@ compile_commands.json
                    fzf
                    unzip
                    solaar
-                   strace)))
+                   strace
+                   ;; General tools
+                   pandoc)))
 #+end_src
 
 *** Emacs
@@ -1482,6 +1485,17 @@ Adds support for git config/attributes/ignore modes.
   :hook (python-mode . python-black-on-save-mode-enable-dwim))
 #+end_src
 
+***** Markdown
+#+begin_src scheme
+(define-public %emacs-markdown-module
+  (package-module (list emacs-markdown-mode)))
+#+end_src
+
+#+begin_src elisp
+(use-package markdown-mode
+  :config
+  (setq markdown-command "pandoc"))
+#+end_src
 ***** MIPS
 #+begin_src scheme
 (define-public %emacs-mips-module
@@ -1581,6 +1595,7 @@ TODO: Get gopls working
                              %emacs-sml-module
                              %emacs-configs-module
                              %emacs-python-module
+                             %emacs-markdown-module
                              %emacs-mips-module
                              %emacs-latex-module
                              %emacs-javascript-module
