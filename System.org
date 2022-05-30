@@ -908,7 +908,8 @@ TODO: Make literate programming environments more readable like in [[https://git
                         emacs-solaire-mode
                         emacs-doom-modeline
                         emacs-page-break-lines
-                        emacs-dashboard)))
+                        emacs-dashboard
+                        emacs-olivetti)))
 #+end_src
 
 Install icons only if not installed. See [[https://github.com/domtronn/all-the-icons.el/issues/120]].
@@ -1002,6 +1003,11 @@ And improve scrolling.
 (setq mouse-wheel-progressive-speed 't) ;; accelerate scrolling
 (setq mouse-wheel-follow-mouse 't) ;; scroll window under mouse
 (setq scroll-step 1) ;; keyboard scroll one line at a time
+#+end_src
+
+Olivetti provides max-width buffers for writing prose.
+#+begin_src elisp
+(use-package olivetti)
 #+end_src
 
 **** TODO Completion
