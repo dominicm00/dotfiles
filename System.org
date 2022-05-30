@@ -739,7 +739,7 @@ Git should be configured to use the correct identity and integrate with PGP.
 
 #+end_src
 
-This really needs to be scoped to only trigger on sendmail but I can't figure out the URL to scope
+TODO: This really needs to be scoped to only trigger on sendmail but I can't figure out the URL to scope
 it to.
 #+begin_src gitconfig :tangle base/dominic-gitconfig
 [credential]
@@ -864,7 +864,7 @@ is included at the beginning to troubleshoot long load times.
    (simple-service 'emacs-default-editor-service
                    home-environment-variables-service-type
                    `(("ALTERNATE_EDITOR" . "")
-                     ("VISUAL" . "em")
+                     ("VISUAL" . "em-client")
                      ("EDITOR" . "$VISUAL")))))
 
 (define-public %emacs-base-module
@@ -2865,7 +2865,8 @@ script_cleanup
 #+end_src
 
 ** Launch Emacs
-#+begin_src shell :tangle bin/em
+First arguments are set, and some wrapping is done so input can be piped into Emacs.
+#+begin_src shell :noweb-ref emacs-script-utils
 args=""
 nw=false
 
@@ -2891,13 +2892,30 @@ if [ "$#" -gt "0" ]; then
 	args=($@ $args)
     fi
 fi
+#+end_src
 
-# emacsclient $args
+We have two scripts; one used manually at the command line (~em~) and another to be launched by
+programs (~em-client~). The ~em~ script will exit immediately on GUI instances to free up the
+command-line, but ~em-client~ will remain active, which is necessary for programs like ~git
+send-email~ to tell when the editor has been closed.
+#+begin_src shell :noweb yes :tangle bin/em
+<<emacs-script-utils>>
+#+end_src
+
+#+begin_src shell :noweb yes :tangle bin/em
 if $nw; then
     emacsclient "${args[@]}"
 else
     (nohup emacsclient "${args[@]}" > /dev/null 2>&1 &) > /dev/null
 fi
+#+end_src
+
+#+begin_src shell :noweb yes :tangle bin/em-client
+<<emacs-script-utils>>
+#+end_src
+
+#+begin_src shell :noweb yes :tangle bin/em-client
+emacsclient "${args[@]}"
 #+end_src
 * Notes
 ** Kernel Configuration
