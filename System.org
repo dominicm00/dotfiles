@@ -186,8 +186,10 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
                      (car spec)
                      spec)))
       (if (member (package-name package) blacklist)
-          package
-          (replace-mesa package))))
+          spec
+          (if (list? spec)
+              (cons (replace-mesa package) (cdr spec))
+              (replace-mesa package)))))
 
 (define-public %dm/nvidia-system-packages
   (map
@@ -2397,8 +2399,10 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
                      (car spec)
                      spec)))
       (if (member (package-name package) blacklist)
-          package
-          (replace-mesa package))))
+          spec
+          (if (list? spec)
+              (cons (replace-mesa package) (cdr spec))
+              (replace-mesa package)))))
 
 (define-public %dm/nvidia-home-packages
   (map
