@@ -1314,6 +1314,61 @@ TODO: For some reasons icons are not showing up in LSP menus.
 
 ***** TODO Prose
 Add spellcheck and niceties like [[https://github.com/amperser/proselint][Proselint]].
+#+begin_src scheme
+(use-modules (gnu packages aspell)
+             (gnu packages python-xyz))
+
+(define-public %emacs-prose-module
+  (package-module (list dm/python-proselint
+                        aspell)))
+#+end_src
+
+#+begin_src elisp
+(use-package markdown-mode
+  :config
+  (setq markdown-command "pandoc"))
+
+;; Enabled flyspell modes
+(dolist (hook '(text-mode-hook))
+  (add-hook hook (lambda () (flyspell-mode 1))))
+
+;; Disabled flyspell modes
+(dolist (hook '(change-log-mode-hook log-edit-mode-hook))
+  (add-hook hook (lambda () (flyspell-mode -1))))
+
+;; Flyspell helpers
+(defun flyspell-on-for-buffer-type ()
+  "Enable Flyspell appropriately for the major mode of the current buffer.  Uses `flyspell-prog-mode' for modes derived from `prog-mode', so only strings and comments get checked.  All other buffers get `flyspell-mode' to check all text.  If flyspell is already enabled, does nothing."
+  (interactive)
+  (if (not (symbol-value flyspell-mode))
+      (progn
+        (if (derived-mode-p 'prog-mode)
+            (progn
+              (message "Flyspell on (code)")
+              (flyspell-prog-mode))
+          (progn
+            (message "Flyspell on (text)")
+            (flyspell-mode 1))))))
+
+(defun flyspell-toggle ()
+  "Turn Flyspell on if it is off, or off if it is on.  When turning on, it uses `flyspell-on-for-buffer-type' so code-vs-text is handled appropriately."
+  (interactive)
+  (if (symbol-value flyspell-mode)
+      (progn ; flyspell is on, turn it off
+        (message "Flyspell off")
+        (flyspell-mode -1))
+    ;; else - flyspell is off, turn it on
+    (flyspell-on-for-buffer-type)))
+
+(global-set-key (kbd "C-c f") 'flyspell-toggle)
+
+;; Better performance
+(setq flyspell-issue-message-flag nil)
+
+;; Use aspell
+(setq ispell-list-command "--list"
+      ispell-program-name "aspell")
+#+end_src
 
 ***** C
 #+begin_src scheme
@@ -1517,6 +1572,7 @@ TODO: Get gopls working
 #+begin_src scheme
 (define-public %emacs-language-full-module
   (append-home-modules (list %emacs-tooling-module
+                             %emacs-prose-module
                              %emacs-lisp-module
                              %emacs-c-module
                              %emacs-docker-module

@@ -748,3 +748,38 @@ This can't be upstreamed until node-build-system is set up.
 time is being spent during Emacs startup in order to optimize startup time.")
       (license license:gpl3+))))
 #+end_src
+
+*** Proselint
+#+begin_src scheme
+(use-modules (gnu packages python-xyz)
+             (guix build-system python)
+             (guix utils)
+             (guix download))
+
+(define-public dm/python-proselint
+  (package
+    (name "python-proselint")
+    (version "0.13.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "proselint" version))
+       (sha256
+        (base32
+         "0n1ahnq2mkgvh94g05xhc3l1fs3hh0ycskqlqivhhfdaq8ybdlkx"))))
+    (build-system python-build-system)
+    (arguments
+     `(#:tests? #f
+       #:phases
+       (modify-phases %standard-phases
+         (add-after 'unpack 'set-home-directory
+           (lambda _
+             (setenv "HOME" "/tmp"))))))
+    (propagated-inputs
+     (list python-click python-future python-six))
+    (home-page "https://github.com/amperser/proselint")
+    (synopsis "Linter for prose")
+    (description "@code{python-proselint} is a linter for English prose, that
+scans through a file and detects issues.")
+    (license license:bsd-3)))
+#+end_src
