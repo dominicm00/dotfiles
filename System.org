@@ -178,7 +178,7 @@ custom layout has thus-far been a huge pain.
 
 Mesa is replaced with the proprietary nvidia library for all packages except virtualization.
 #+begin_src scheme
-(define %blacklisted-packages
+(define %blacklisted-system-packages
   '("virt-manager"))
 
 (define ((conditionally-replace-mesa blacklist) spec)
@@ -191,7 +191,7 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
 
 (define-public %dm/nvidia-system-packages
   (map
-   (conditionally-replace-mesa %blacklisted-packages)
+   (conditionally-replace-mesa %blacklisted-system-packages)
    %dm/system-packages))
 #+end_src
 
@@ -2297,7 +2297,7 @@ script has to copy them manually. See [[Reconfigure Apps]].
                         %jpn-study-module)))
 #+end_src
 
-*** Full Configuration
+*** TODO Full Configuration
 #+begin_src scheme
 (define-public %full-module
   (append-home-modules (list
@@ -2317,12 +2317,31 @@ script has to copy them manually. See [[Reconfigure Apps]].
 (define-public %dm/home-services (home-module-services %full-module))
 #+end_src
 
-Mesa is replaced with the proprietary nvidia library for all packages.
+Mesa is replaced with the proprietary nvidia library for most packages.
+
+TODO: extract ~conditionally-replace-mesa~ into a utility module.
 #+begin_src scheme
-(use-modules (base system))
+(use-modules (base system)
+
+             (ice-9 match)
+             (ice-9 curried-definitions)
+             (srfi srfi-1))
+
+(define %blacklisted-home-packages
+  '("emacs"))
+
+(define ((conditionally-replace-mesa blacklist) spec)
+  (let ((package (if (list? spec)
+                     (car spec)
+                     spec)))
+      (if (member (package-name package) blacklist)
+          package
+          (replace-mesa package))))
 
 (define-public %dm/nvidia-home-packages
-  (map replace-mesa %dm/home-packages))
+  (map
+   (conditionally-replace-mesa %blacklisted-home-packages)
+   %dm/home-packages))
 #+end_src
 
 * Machine Configurations
