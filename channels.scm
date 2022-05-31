@@ -3,7 +3,7 @@
         (url "https://git.savannah.gnu.org/git/guix.git")
         (branch "master")
         (commit
-          "fed51b26141548a5bae349a5e1d8d6f681320f4f")
+          "b8fc3403d3c09c00a4b0ab68c9f4f296928479b9")
         (introduction
           (make-channel-introduction
             "9edb3f66fd807b096b48283debdcddccfea34bad"
