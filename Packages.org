@@ -33,8 +33,8 @@ agent from the Gnome keyring entirely.
    (arguments
     (substitute-keyword-arguments
      (package-arguments gnome-keyring)
-     ((#:configure-flags flags)
-      `(cons "--disable-ssh-agent" ,flags))))))
+     ((#:configure-flags flags ''())
+      #~(cons "--disable-ssh-agent" #$flags))))))
 
 (define-public dm/gnome
   (package
@@ -626,53 +626,6 @@ requires mesa.")
 #+begin_src scheme
 (use-modules (gnu packages emacs-xyz)
              (guix build-system emacs))
-#+end_src
-
-*** TODO Doom Themes
-This isn't being updated because upstream won't tag releases.
-#+begin_src scheme
-(define-public dm/emacs-doom-themes
-  (let ((commit "e9bdd137116fa2037ed60037b8421cf68c64888d")
-        (revision "3")
-        (version "2.1.6"))
-    (package
-      (inherit emacs-doom-themes)
-      (name "emacs-doom-themes")
-      (version (git-version version revision commit))
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                      (url "https://github.com/hlissner/emacs-doom-themes")
-                      (commit commit)))
-                (file-name (git-file-name name version))
-                (sha256
-                 (base32 "178ri980kwkndb73dawhsfr1dkl6xjdb451z0iar9ghk8z0r0wpg"))))
-      (arguments
-       `(#:tests? #t
-         #:test-command '("ert-runner")
-         #:modules ((guix build emacs-build-system)
-                    (guix build utils)
-                    (guix build emacs-utils)
-                    (srfi srfi-1))
-         #:phases
-         (modify-phases %standard-phases
-           (add-after 'unpack 'move-themes
-             (lambda _
-               ;; Move the theme files to the top level, which is in the
-               ;; EMACSLOADPATH.
-               (for-each (lambda (f)
-                           (rename-file f (basename f)))
-                         (find-files "./themes" ".*\\.el$"))
-               #t))
-
-           (add-after 'unpack 'move-themes
-             (lambda _
-               ;; Move the extension files to the top level, which is in the
-               ;; EMACSLOADPATH.
-               (for-each (lambda (f)
-                           (rename-file f (basename f)))
-                         (find-files "./extensions" ".*\\.el$"))
-               #t))))))))
 #+end_src
 
 *** HOLD Pyright LSP

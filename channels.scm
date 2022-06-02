@@ -3,7 +3,7 @@
         (url "https://git.savannah.gnu.org/git/guix.git")
         (branch "master")
         (commit
-          "b8fc3403d3c09c00a4b0ab68c9f4f296928479b9")
+          "2900031f42ba85bebeffdb67a56b0b9cf92019e7")
         (introduction
           (make-channel-introduction
             "9edb3f66fd807b096b48283debdcddccfea34bad"
@@ -14,7 +14,7 @@
         (url "https://git.sr.ht/~abcdw/rde")
         (branch "master")
         (commit
-          "24f632d8c68ae900732c8a54a6344a10f37de6d9")
+          "98c5df3bae944601cb9ce4bacf0dea986f3a0175")
         (introduction
           (make-channel-introduction
             "257cebd587b66e4d865b3537a9a88cccd7107c95"
@@ -25,7 +25,7 @@
         (url "https://gitlab.com/nonguix/nonguix")
         (branch "master")
         (commit
-          "21a7afca4648777313bfac068e07baae1f0ca7b5")
+          "1124f68df8467a5c1136f7205253ccc717d9381d")
         (introduction
           (make-channel-introduction
             "897c1a470da759236cc11798f4e0a5f7d4d59fbc"

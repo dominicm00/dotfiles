@@ -910,7 +910,7 @@ TODO: Make literate programming environments more readable like in [[https://git
 #+begin_src scheme
 (define-public %emacs-theme-module
   (package-module (list emacs-all-the-icons
-                        dm/emacs-doom-themes
+                        emacs-doom-themes
                         emacs-solaire-mode
                         emacs-doom-modeline
                         emacs-page-break-lines
