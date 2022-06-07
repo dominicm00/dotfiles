@@ -745,8 +745,17 @@ it to.
 [credential]
 	username = dom@dominicm.dev
 	helper = "!f() { test \"$1\" = get && echo \"password=$(df-get-secret personal-email-password)\"; }; f"
+
 #+end_src
 
+Default forge info
+#+begin_src gitconfig :tangle base/dominic-gitconfig
+[github]
+	user = dominicm00
+
+[gitlab]
+	user = dominicm00
+#+end_src
 We add a global gitignore for the temp/dev tooling files.
 #+begin_src gitignore :tangle base/global-gitignore
 # -*- mode: gitignore; -*-
@@ -1214,6 +1223,7 @@ YASnippet provides...well...snippets.
 #+begin_src scheme
 (define-public %emacs-utilities-module
   (package-module (list emacs-magit
+                        emacs-forge
                         emacs-projectile
                         emacs-hl-todo
                         emacs-treemacs
@@ -1224,6 +1234,8 @@ YASnippet provides...well...snippets.
 ***** Magit
 #+begin_src elisp
 (use-package magit)
+(use-package forge
+  :after magit)
 #+end_src
 
 ***** Projectile
