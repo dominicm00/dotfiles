@@ -1210,6 +1210,7 @@ YASnippet provides...well...snippets.
 #+end_src
 
 **** Utilities
+***** Modules
 #+begin_src scheme
 (define-public %emacs-utilities-module
   (package-module (list emacs-magit
@@ -1220,12 +1221,12 @@ YASnippet provides...well...snippets.
                         emacs-undo-tree)))
 #+end_src
 
-Magit, because if you aren't using it what are you doing here?
+***** Magit
 #+begin_src elisp
 (use-package magit)
 #+end_src
 
-Projectile provides project management tools.
+***** Projectile
 #+begin_src elisp
 (use-package projectile
   :init (projectile-mode)
@@ -1233,7 +1234,7 @@ Projectile provides project management tools.
   :bind (("C-c p" . projectile-command-map)))
 #+end_src
 
-hl-todo highlights TODO values
+***** HL Todo
 #+begin_src elisp
 (use-package emacs-hl-todo
   :hook (prog-mode . hl-todo-mode)
@@ -1263,8 +1264,7 @@ hl-todo highlights TODO values
           ("XXX" font-lock-constant-face bold))))
 #+end_src
 
-Treemacs for epic project directories. See [[https://github.com/Alexander-Miller/treemacs#installation]]
-for configuration options.
+***** Treemacs
 #+begin_src elisp
 (use-package treemacs)
 (use-package treemacs-projectile
@@ -1273,11 +1273,12 @@ for configuration options.
   :after (treemacs magit))
 #+end_src
 
-Automatically revert buffers when files are changed.
+***** Global Auto Revert
 #+begin_src elisp
 (global-auto-revert-mode 1)
 #+end_src
 
+***** Undo Tree
 I maintain that default Emacs undo is dumb and annoying.
 #+begin_src elisp
 (use-package undo-tree
@@ -1867,12 +1868,25 @@ SyncState *
 #+end_src
 
 ***** TODO Mu4e Configuration
-TODO: set up org-msg
+****** Patch Highlighting
 #+begin_src elisp
 (use-package message-view-patch)
-(use-package w3m-load)
-(use-package git-email)
+#+end_src
 
+****** HTML Viewing
+#+begin_src elisp
+(use-package w3m-load)
+#+end_src
+
+****** Sending Patches
+TODO: Patches don't actually show up in email
+#+begin_src elisp
+(use-package git-email)
+#+end_src
+
+****** HTML Sending
+TODO: debug org-msg
+#+begin_src elisp
 (use-package org-msg
   :init
   (setq org-msg-default-alternatives
@@ -1884,7 +1898,10 @@ TODO: set up org-msg
         "html-postamble:nil H:5 num:nil ^:{} toc:nil author:nil email:nil \\n:t")
 
   (org-msg-mode))
+#+end_src
 
+****** Actions
+#+begin_src elisp
 (use-package mu4e-actions
   :after mu4e
   :config
@@ -1893,7 +1910,10 @@ TODO: set up org-msg
                '("GitApply" . mu4e-action-git-apply-patch) t)
   (add-to-list 'mu4e-view-actions
                '("MboxGitApply" . mu4e-action-git-apply-mbox) t))
+#+end_src
 
+****** Configuration
+#+begin_src elisp
 (use-package mu4e
   :config
   ;; better HTML rendering
@@ -1940,7 +1960,7 @@ TODO: set up org-msg
         mu4e-headers-thread-connection-prefix '("│" . "│ ")))
 #+end_src
 
-Create mu4e contexts for different accounts.
+****** Contexts
 #+begin_src elisp
 (defvar dm/mu4e-bookmarks
   `((:name "Unread messages"
