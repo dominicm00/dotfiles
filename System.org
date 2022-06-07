@@ -2155,6 +2155,16 @@ This should have a service that ensures a guix repo is in the correct directory.
       (format "%s <%s>" user-full-name user-mail-address))
 #+end_src
 
+**** Debbugs
+#+begin_src scheme
+(define %emacs-debbugs-module
+  (package-module (list emacs-debbugs)))
+#+end_src
+
+#+begin_src elisp
+(use-package debbugs)
+#+end_src
+
 **** Full Emacs Module
 #+begin_src scheme
 (define-public %emacs-full-module
@@ -2168,7 +2178,8 @@ This should have a service that ensures a guix repo is in the correct directory.
          %emacs-mail-module
          %emacs-messaging-module
          %emacs-internet-module
-         %emacs-guix-module)))
+         %emacs-guix-module
+         %emacs-debbugs-module)))
 #+end_src
 
 *** Coding Tools
