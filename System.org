@@ -2193,7 +2193,8 @@ This should have a service that ensures a guix repo is in the correct directory.
              (gnu packages docker)
              (gnu packages cmake)
              (gnu packages base)
-             (gnu packages commencement))
+             (gnu packages commencement)
+             (gnu packages documentation))
 
 (define-public %coding-module
   (home-module
@@ -2207,7 +2208,8 @@ This should have a service that ensures a guix repo is in the correct directory.
          valgrind
          python
          node-lts
-         docker-cli)
+         docker-cli
+         zeal)
 
    (list
     ;; Add pip to path
