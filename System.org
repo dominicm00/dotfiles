@@ -2222,7 +2222,8 @@ This should have a service that ensures a guix repo is in the correct directory.
 (define-public %coding-module
   (home-module
    (list smlnj
-         clang-toolchain
+         ;; XXX: Force clang 14 until default is updated.
+         clang-toolchain-14
          gcc-toolchain
          cmake
          gnu-make
