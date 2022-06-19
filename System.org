@@ -1240,7 +1240,9 @@ YASnippet provides...well...snippets.
                         emacs-hl-todo
                         emacs-treemacs
                         emacs-treemacs-extra
-                        emacs-undo-tree)))
+                        emacs-undo-tree
+                        emacs-helpful
+                        emacs-ace-popup-menu)))
 #+end_src
 
 ***** Magit
@@ -1316,6 +1318,27 @@ I maintain that default Emacs undo is dumb and annoying.
 #+begin_src elisp
 (use-package undo-tree
   :init (global-undo-tree-mode))
+#+end_src
+
+***** Helpful
+#+begin_src elisp
+(use-package helpful
+  :bind (;; Replace built-in help
+         ("C-h f" . helpful-callable)
+         ("C-h v" . helpful-variable)
+         ("C-h k" . helpful-key)
+         ;; Additional keybindings
+         ("C-c C-d" . helpful-at-point)
+         ("C-h F" . helpful-function)
+         ("C-h C" . helpful-command)))
+#+end_src
+
+***** Ace Popup Menu
+Replace the GUI popup menu with a textual one; especially useful for Flyspell.
+#+begin_src elisp
+(use-package ace-popup-menu
+  :init (ace-popup-menu-mode 1)
+  :delight)
 #+end_src
 
 **** Languages
