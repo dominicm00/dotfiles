@@ -1417,11 +1417,13 @@ Add spellcheck and niceties like [[https://github.com/amperser/proselint][Prosel
 
 (define-public %emacs-c-module
   (package-module
-   (list lldb)))
+   (list lldb
+         emacs-clang-format)))
 #+end_src
 
 #+begin_src elisp
 (use-package dap-lldb)
+(use-package clang-format)
 #+end_src
 
 #+begin_src elisp :tangle no :noweb-ref lsp-hooks
