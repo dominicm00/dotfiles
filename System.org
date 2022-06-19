@@ -2574,6 +2574,8 @@ The following shebang is necessary in bash scripts since guix does not have bash
 location. We also grab the machine name either from the argument or the env variable.
 #+name: script-utils
 #+begin_src shell
+guix_repo="$HOME/src/guix"
+
 function script_init {
     pushd ~/.dotfiles > /dev/null
 }
@@ -2607,7 +2609,7 @@ system reconfiguration and bootloader entry all need to be done with the root us
 create a script intended to be run with sudo that is passed the necessary values from the overall
 script.
 #+begin_src shell :tangle bin/helpers/rs-sudo-subscript
-guix system -L . reconfigure machines/${1}-system.scm \
+guix system -L . reconfigure --allow-downgrades machines/${1}-system.scm \
 && cat machines/${1}-grub >> /boot/grub/grub.cfg
 #+end_src
 
@@ -2636,7 +2638,7 @@ script_cleanup
 #+begin_src shell
 machine_script_init $1
 
-guix home -L . reconfigure machines/${MACHINE}-home.scm
+guix home -L . reconfigure --allow-downgrades machines/${MACHINE}-home.scm
 
 script_cleanup
 #+end_src
@@ -2660,24 +2662,13 @@ mkdir -p ~/.local/share/fonts
 cp flatpak-fonts/* ~/.local/share/fonts/
 #+end_src
 
-#+begin_src shell :noweb yes
-script_cleanup
-#+end_src
-
-** Reconfigure Guix
-:PROPERTIES:
-:header-args+: :tangle bin/df-reconfigure-guix
-:END:
-
-#+begin_src shell :noweb yes
-<<script-utils>>
-#+end_src
-
+Update nix/flatpak packages.
 #+begin_src shell
-script_init
+nix-env -u
+flatpak --user update
+#+end_src
 
-guix pull -C channels.scm --allow-downgrades
-
+#+begin_src shell :noweb yes
 script_cleanup
 #+end_src
 
@@ -2775,8 +2766,65 @@ script_cleanup
 #+begin_src shell
 script_init
 
-guix pull -C base-channels.scm
-guix describe --format=channels > channels.scm
+# Abort if a git operation fails
+set -e
+
+pushd $guix_repo > /dev/null
+
+# Update repo
+git fetch origin
+git fetch personal
+
+function commits_between {
+    echo $(git log --oneline ${1}..${2} | wc -l)
+}
+
+# Determine status of personal commits
+personal_behind=$(commits_between locally-applied personal/locally-applied)
+personal_ahead=$(commits_between personal/locally-applied locally-applied)
+
+previous_branch=$(git rev-parse --abbrev-ref HEAD)
+
+if [[ $previous_branch != "locally-applied" ]]; then
+    git checkout locally-applied
+fi
+
+if (( $personal_behind != 0 )); then
+    echo "Pulling ${personal_behind} new personal commits."
+
+    if (( $personal_ahead != 0 )); then
+        echo "Ahead by ${personal_ahead} commits; attempting to rebase."
+    fi
+
+    git pull --rebase personal locally-applied
+fi
+
+# Determine status of guix commits
+guix_ahead=$(commits_between locally-applied origin/master)
+
+if (( $guix_ahead != 0 )); then
+    echo "Pulling ${guix_ahead} new guix commits."
+    git rebase origin/master
+fi
+
+if (( $(( $personal_ahead + $guix_ahead )) != 0 )); then
+    while true; do
+        read -p "Personal remote is behind; update? (y/n) " yn
+        case $yn in
+            [Yy]* ) git push --force-with-lease personal; break;;
+            [Nn]* ) break;;
+            ,* ) echo "Please answer yes or no.";;
+        esac
+    done
+fi
+
+if [[ $previous_branch != "locally-applied" ]]; then
+    git checkout ${previous_branch}
+fi
+
+popd > /dev/null
+
+guix pull --disable-authentication --allow-downgrades -C channels.scm
 nix-channel --update
 
 script_cleanup
@@ -2825,6 +2873,8 @@ touch ~/.emacs.d/custom.el
 Initialize required git repos:
 #+begin_src shell
 git clone https://git.savannah.gnu.org/git/guix.git ~/src/guix
+git remote add -f personal git\@git.sr.ht\:\~dominicm/guix
+git checkout -b locally-applied personal/locally-applied
 #+end_src
 
 Finally ensure guix is up to date
