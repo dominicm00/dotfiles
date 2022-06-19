@@ -1236,6 +1236,7 @@ YASnippet provides...well...snippets.
   (package-module (list emacs-magit
                         emacs-forge
                         emacs-projectile
+                        emacs-persp-mode
                         emacs-hl-todo
                         emacs-treemacs
                         emacs-treemacs-extra
@@ -1255,6 +1256,15 @@ YASnippet provides...well...snippets.
   :init (projectile-mode)
   :delight
   :bind (("C-c p" . projectile-command-map)))
+#+end_src
+
+***** Persp Mode
+~persp-mode.el~ is used instead of ~perspective.el~ because it shares perspectives across frames
+(especially useful with daemonized Emacs).
+#+begin_src elisp
+(use-package persp-mode
+  :init (persp-mode 1)
+  :delight)
 #+end_src
 
 ***** HL Todo
