@@ -864,7 +864,7 @@ is included at the beginning to troubleshoot long load times.
   (list emacs
         emacs-use-package
         emacs-delight
-        dm/emacs-benchmark-init))
+        emacs-benchmark-init))
 
 (define %emacs-base-services
   (list
