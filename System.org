@@ -43,6 +43,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (gnu packages admin)
              (gnu packages audio)
              (gnu packages base)
+             (gnu packages bash)
              (gnu packages certs)
              (gnu packages cups)
              (gnu packages disk)
@@ -262,6 +263,10 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
    ;; Allow binaries (like conda packages) to see glibc interpreter
    (extra-special-file "/lib64/ld-linux-x86-64.so.2"
                        (file-append glibc "/lib/ld-linux-x86-64.so.2"))
+
+   ;; Allow scripts to see /bin/bash
+   (extra-special-file "/bin/bash"
+                       (file-append bash "/bin/bash"))
 
    ;; Virtualization
    ;; These services are not modified
