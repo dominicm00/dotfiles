@@ -1037,7 +1037,7 @@ Olivetti provides max-width buffers for writing prose.
   (package-module (list ripgrep
                         emacs-which-key
                         emacs-vertico
-                        emacs-orderless
+                        emacs-fussy
                         emacs-marginalia
                         emacs-consult
                         emacs-company
@@ -1063,12 +1063,18 @@ Vertico uses several companion packages.
   :delight)
 #+end_src
 
-***** Orderless
-Orderless lets you query for key words in any order. This is great when you don't know exactly what
-you are looking for.
+***** Fussy
+Fussy uses various backends for accurate fuzzy matching.
 #+begin_src elisp
-(use-package orderless
-  :custom (completion-styles '(orderless)))
+(use-package fussy
+  :config
+  (push 'fussy completion-styles)
+  (setq
+   ;; For example, project-find-file uses 'project-files which uses
+   ;; substring completion by default. Set to nil to make sure it's using
+   ;; flx.
+   completion-category-defaults nil
+   completion-category-overrides nil))
 #+end_src
 
 ***** Marginalia
