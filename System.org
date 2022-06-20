@@ -1700,13 +1700,44 @@ TODO: Get gopls working
 
 **** Org Mode
 ***** Modules
+Org protocol needs a special emacs desktop entry to work correctly, so this special package installs
+it.
+#+begin_src scheme
+(use-modules (guix build-system copy))
+
+(define-public dm/emacs-org-protocol
+  (package
+    (name "emacs-org-protocol")
+    (version "1.0.0")
+    (source
+     (plain-file "emacs-org.desktop"
+                 (string-append
+                  "[Desktop Entry]\n"
+                  "Name=Org-Protocol\n"
+                  "Icon=emacs-icon\n"
+                  "Type=Application\n"
+                  "NoDisplay=true\n"
+                  "Exec=emacsclient %u\n"
+                  "Terminal=false\n"
+                  "MimeType=x-scheme-handler/org-protocol\n")))
+    (build-system copy-build-system)
+    (arguments
+     `(#:install-plan '(("emacs-org.desktop" "share/applications/"))))
+    (home-page "https://orgmode.org/worg/org-contrib/org-protocol.html")
+    (synopsis "Handler for opening org-protocol mime types in Emacs")
+    (description "Handler for opening org-protocol mime types in Emacs.")
+    (license license:expat)))
+#+end_src
+
 #+begin_src scheme
 (define-public %emacs-org-module
   (package-module (list emacs-org
                         emacs-org-roam
                         ;; for code html export
                         emacs-htmlize
-                        emacs-mixed-pitch)))
+                        emacs-mixed-pitch
+                        ;; for org protocol
+                        dm/emacs-org-protocol)))
 #+end_src
 
 ***** Org Configuration
@@ -1718,9 +1749,14 @@ TODO: Get gopls working
   ;; :hook (org-mode . mixed-pitch-mode)
   )
 
+(use-package org-protocol)
+
 (use-package org
   :hook
   (org-mode . (lambda () (set-fill-column 100)))
+
+  :bind
+  ("C-c t" . org-capture)
 
   :config
   ;; Indent content under headlines
@@ -1742,6 +1778,13 @@ TODO: Get gopls working
   (setq org-clock-persist 'history)
   (org-clock-persistence-insinuate)
 
+  ;; Capture templates
+  (setq org-capture-templates
+        `(("i" "Inbox" entry (file "Inbox.org")
+           "* FILE %?")
+          ("c" "org-protocol-capture" entry (file "Inbox.org")
+           "* FILE [[%:link][%:description]]\n\n %i" :immediate-finish t)))
+
   ;; Borrowed from https://github.com/hlissner/doom-emacs/blob/develop/modules/lang/org/config.el
   ;; HACK Face specs fed directly to `org-todo-keyword-faces' don't respect
   ;;      underlying faces like the `org-todo' face does, so we define our own
@@ -1753,6 +1796,7 @@ TODO: Get gopls working
     (custom-declare-face '+org-todo-cancel  '((t (:inherit (bold error org-todo)))) ""))
   (setq org-todo-keywords
         '((sequence
+           "FILE(f)"  ; A task that needs to be triaged and made actionable
            "TODO(t)"  ; A task that needs doing & is ready to do
            "PROJ(p)"  ; A project, which usually contains other tasks
            "LOOP(r)"  ; A recurring task
@@ -1822,6 +1866,7 @@ org directory and org-roam files."
 
 Then we hook in our helper functions.
 #+begin_src elisp
+(use-package org-roam-protocol)
 (use-package org-roam
   :after org
   :hook
