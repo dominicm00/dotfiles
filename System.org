@@ -1228,7 +1228,9 @@ Company provides general text completion.
 YASnippet provides...well...snippets.
 #+begin_src elisp
 (use-package yasnippet
-  :init (yas-global-mode))
+  :init (yas-global-mode)
+  :config
+  (add-to-list 'yas-snippet-dirs "~/src/guix/etc/snippets"))
 
 (use-package yasnippet-snippets
   :after yasnippet)
