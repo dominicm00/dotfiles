@@ -919,6 +919,11 @@ customizations so the customization file is manually defined.
 (setq user-mail-address "dom@dominicm.dev")
 #+end_src
 
+**** Bookmarks
+#+begin_src elisp
+(global-set-key (kbd "C-c b") 'bookmark-map)
+#+end_src
+
 **** TODO Theme
 TODO: Make literate programming environments more readable like in [[https://github.com/kunalb/poet/][Poet]].
 #+begin_src scheme
