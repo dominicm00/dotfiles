@@ -874,7 +874,7 @@ is included at the beginning to troubleshoot long load times.
 
    (simple-service 'emacs-config-service
                    home-files-service-type
-                   `((".emacs.d/init.el" ,(local-file "../emacs/init.el"))))
+                   `((".guix-emacs-init.el" ,(local-file "../emacs/init.el"))))
 
    (simple-service 'emacs-default-editor-service
                    home-environment-variables-service-type
@@ -909,7 +909,7 @@ It's useful to add many items to an existing list so we define a small helper.
 Since ~init.el~ is managed by ~guix home~ it's read-only, but it's still useful to have runtime
 customizations so the customization file is manually defined.
 #+begin_src elisp
-(setq custom-file "~/.emacs.d/custom.el")
+(setq custom-file "~/.guix-emacs-custom.el")
 (load custom-file)
 #+end_src
 
