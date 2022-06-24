@@ -1770,9 +1770,21 @@ it.
   ;; Capture templates
   (setq org-capture-templates
         `(("i" "Inbox" entry (file "Inbox.org")
-           "* FILE %?")
-          ("c" "org-protocol-capture" entry (file "Inbox.org")
-           "* FILE [[%:link][%:description]]\n\n %i" :immediate-finish t)))
+           "* FILE %?
+Captured on: %U")
+          ("p" "Protocol" entry (file "Inbox.org")
+           "* FILE %^{Title}
+Source: %u, [[%:link][%(transform-square-brackets\"%:description\")]]
+
+\#+BEGIN_QUOTE
+%i
+\#+END_QUOTE
+%?\n")
+          ("L" "Protocol Link" entry (file "Inbox.org")
+           "* FILE \
+[[%:link][%(transform-square-brackets\"%:description\")]]
+Captured on: %U"
+           :immediate-finish t)))
 
   ;; Borrowed from https://github.com/hlissner/doom-emacs/blob/develop/modules/lang/org/config.el
   ;; HACK Face specs fed directly to `org-todo-keyword-faces' don't respect
