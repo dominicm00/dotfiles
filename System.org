@@ -963,9 +963,6 @@ Use the ~doom-monokai-pro~ theme.
 
   ;; Enable flashing mode-line on errors
   (doom-themes-visual-bell-config)
-  ;; Enable treemacs theme
-  (setq doom-themes-treemacs-theme "doom-atom") ; use "doom-colors" for less minimal icon theme
-  (doom-themes-treemacs-config)
   ;; Corrects (and improves) org-mode's native fontification.
   (doom-themes-org-config))
 #+end_src
@@ -1245,8 +1242,6 @@ YASnippet provides...well...snippets.
                         emacs-projectile
                         emacs-persp-mode
                         emacs-hl-todo
-                        emacs-treemacs
-                        emacs-treemacs-extra
                         emacs-undo-tree
                         emacs-helpful
                         emacs-ace-popup-menu)))
@@ -1306,15 +1301,6 @@ YASnippet provides...well...snippets.
           ("XXX" font-lock-constant-face bold))))
 #+end_src
 
-***** Treemacs
-#+begin_src elisp
-(use-package treemacs)
-(use-package treemacs-projectile
-  :after (treemacs projectile))
-(use-package treemacs-magit
-  :after (treemacs magit))
-#+end_src
-
 ***** Global Auto Revert
 #+begin_src elisp
 (global-auto-revert-mode 1)
@@ -1354,7 +1340,6 @@ Replace the GUI popup menu with a textual one; especially useful for Flyspell.
 (define-public %emacs-tooling-module
   (package-module (list emacs-lsp-mode
                         emacs-lsp-ui
-                        emacs-lsp-treemacs
                         emacs-dap-mode
                         emacs-flycheck)))
 #+end_src
@@ -1373,7 +1358,6 @@ TODO: For some reasons icons are not showing up in LSP menus.
   :commands lsp)
 
 (use-package lsp-ui :commands lsp-ui-mode)
-(use-package lsp-treemacs :commands lsp-treemacs-errors-list)
 (use-package dap-mode
   :after lsp-mode
   :config (dap-auto-configure-mode))
