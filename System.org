@@ -1735,6 +1735,11 @@ it.
 
 (use-package org-protocol)
 
+(defun transform-square-brackets (string)
+  "Transforms [ into ( and ] into ) in a given string."
+  (subst-char-in-string
+   ?\[ ?\( (subst-char-in-string ?\] ?\) string)))
+
 (use-package org
   :hook
   (org-mode . (lambda () (set-fill-column 100)))
