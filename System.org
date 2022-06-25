@@ -531,7 +531,6 @@ Certain services need to have modified packages to run with proprietary nvidia d
 :PROPERTIES:
 :header-args:scheme: :tangle base/home.scm
 :END:
-
 *** Functions/Modules
 #+begin_src scheme
 (define-module (base home)
@@ -843,829 +842,30 @@ compile_commands.json*
 #+end_src
 
 *** Emacs
-:PROPERTIES:
-:header-args:scheme: :tangle base/home.scm
-:header-args:elisp: :tangle emacs/init.el
-:END:
-
-**** Modules
-#+begin_src scheme
+**** Packages
+#+begin_src scheme :tangle base/home.scm
 (use-modules (gnu packages emacs)
              (gnu packages emacs-xyz)
-             ;; from rde
-             (gnu home-services emacs)
-             ;; from flat
+
+             (gnu packages aspell)
+             (gnu packages graphviz)
+             (gnu packages haskell-apps)
+             (gnu packages imagemagick)
+             (gnu packages java)
+             (gnu packages mail)
+             (gnu packages python-xyz)
+             (gnu packages sqlite)
+             (gnu packages tex)
+             (gnu packages tls)
+             (gnu packages web)
+             (gnu packages wordnet)
+             (gnu packages rust-apps)
+
+             (guix build-system copy)
+             ;; for native compilation
              (flat packages emacs))
-#+end_src
 
-**** Base
-We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lines. ~benchmark-init~
-is included at the beginning to troubleshoot long load times.
-#+begin_src scheme
-(define %emacs-base-packages
-  (list emacs-native-comp
-        emacs-use-package
-        emacs-delight
-        emacs-benchmark-init))
-
-(define %emacs-base-services
-  (list
-   (service home-emacs-service-type
-            (home-emacs-configuration
-             (package emacs-native-comp)))
-
-   (simple-service 'emacs-config-service
-                   home-files-service-type
-                   `((".guix-emacs-init.el" ,(local-file "../emacs/init.el"))))
-
-   (simple-service 'emacs-default-editor-service
-                   home-environment-variables-service-type
-                   `(("ALTERNATE_EDITOR" . "")
-                     ("VISUAL" . "em-client")
-                     ("EDITOR" . "$VISUAL")))))
-
-(define-public %emacs-base-module
-  (home-module %emacs-base-packages %emacs-base-services))
-#+end_src
-
-#+begin_src elisp
-(require 'benchmark-init)
-;; To disable collection of benchmark data after init is done.
-(add-hook 'after-init-hook 'benchmark-init/deactivate)
-
-(eval-when-compile (require 'use-package))
-
-;; Spaces FTW
-(setq-default indent-tabs-mode nil)
-#+end_src
-
-It's useful to add many items to an existing list so we define a small helper.
-#+begin_src elisp
-(defun dm/add-many-to-list (l &rest to-add)
-  "Add multiple items to a list."
-  (dolist (item to-add)
-    (add-to-list l item)))
-#+end_src
-
-**** Customization
-Since ~init.el~ is managed by ~guix home~ it's read-only, but it's still useful to have runtime
-customizations so the customization file is manually defined.
-#+begin_src elisp
-(setq custom-file "~/.guix-emacs-custom.el")
-(load custom-file)
-#+end_src
-
-**** Personal Info
-#+begin_src elisp
-(setq user-full-name "Dominic Martinez")
-(setq user-mail-address "dom@dominicm.dev")
-#+end_src
-
-**** Bookmarks
-#+begin_src elisp
-(global-set-key (kbd "C-c b") 'bookmark-map)
-#+end_src
-
-**** TODO Theme
-TODO: Make literate programming environments more readable like in [[https://github.com/kunalb/poet/][Poet]].
-#+begin_src scheme
-(define-public %emacs-theme-module
-  (package-module (list emacs-all-the-icons
-                        emacs-doom-themes
-                        emacs-solaire-mode
-                        emacs-doom-modeline
-                        emacs-page-break-lines
-                        emacs-dashboard
-                        emacs-olivetti)))
-#+end_src
-
-Install icons only if not installed. See [[https://github.com/domtronn/all-the-icons.el/issues/120]].
-#+begin_src elisp
-(defun dm/font-installed (font-name)
-  "Check if font with FONT-NAME is available."
-  (if (find-font (font-spec :name font-name))
-      t
-    nil))
-
-(use-package all-the-icons
-  :config
-  (when (and (not (dm/font-installed "all-the-icons"))
-             (window-system))
-    (all-the-icons-install-fonts t)))
-#+end_src
-
-Use the ~doom-monokai-pro~ theme.
-#+begin_src elisp
-(use-package doom-themes
-  :config
-  ;; Global settings (defaults)
-  (setq doom-themes-enable-bold t    ; if nil, bold is universally disabled
-        doom-themes-enable-italic t) ; if nil, italics is universally disabled
-  (load-theme 'doom-monokai-pro t)
-
-  ;; Enable flashing mode-line on errors
-  (doom-themes-visual-bell-config)
-  ;; Corrects (and improves) org-mode's native fontification.
-  (doom-themes-org-config))
-#+end_src
-
-Dim non-source buffers
-#+begin_src elisp
-(use-package solaire-mode
-  :init (solaire-global-mode))
-#+end_src
-
-Use ~doom-modeline~.
-#+begin_src elisp
-(use-package doom-modeline
-  :init (doom-modeline-mode 1))
-#+end_src
-
-Have a pretty home screen
-#+begin_src elisp
-(use-package page-break-lines
-  :init (global-page-break-lines-mode))
-
-(setq inhibit-startup-screen t)
-(use-package dashboard
-  :init
-  (dashboard-setup-startup-hook)
-  :config
-  (setq initial-buffer-choice (lambda () (get-buffer "*dashboard*"))
-        dashboard-banner-logo-title "Welcome to The Zone"
-        dashboard-set-init-info t
-        dashboard-projects-backend 'projectile
-        dashboard-startup-banner 'logo
-        dashboard-items '((projects . 5)
-                          (bookmarks . 5)
-                          (recents . 5)
-                          (agenda . 10))))
-#+end_src
-
-Let emacs display emoji (great for email & git!)
-#+begin_src elisp
-(set-fontset-font t 'symbol "Noto Color Emoji" nil 'append)
-#+end_src
-
-Let's also clean up the interface a bit.
-#+begin_src elisp
-(scroll-bar-mode -1)    ; Disable visible scrollbar
-(tool-bar-mode -1)      ; Disable the toolbar
-(tooltip-mode -1)       ; Disable tooltips
-(menu-bar-mode -1)      ; Disable the menu bar
-(set-fringe-mode 10)    ; Give some breathing room
-#+end_src
-
-Display line numbers in code.
-#+begin_src elisp
-(add-hook 'prog-mode-hook 'display-line-numbers-mode)
-#+end_src
-
-And improve scrolling.
-#+begin_src elisp
-(setq mouse-wheel-scroll-amount '(1 ((shift) . 1))) ;; one line at a time
-(setq mouse-wheel-progressive-speed 't) ;; accelerate scrolling
-(setq mouse-wheel-follow-mouse 't) ;; scroll window under mouse
-(setq scroll-step 1) ;; keyboard scroll one line at a time
-#+end_src
-
-Olivetti provides max-width buffers for writing prose.
-#+begin_src elisp
-(use-package olivetti)
-#+end_src
-
-**** TODO Completion
-***** Modules
-#+begin_src scheme
-(define-public %emacs-completion-module
-  (package-module (list ripgrep
-                        emacs-which-key
-                        emacs-vertico
-                        emacs-marginalia
-                        emacs-consult
-                        emacs-company
-                        emacs-yasnippet
-                        emacs-yasnippet-snippets)))
-#+end_src
-
-***** Which Key
-#+begin_src elisp
-(use-package which-key
-  :init (which-key-mode)
-  ;; Don't display which-key mode
-  :delight
-  :config (setq which-key-idle-delay 0.3))
-#+end_src
-
-***** Vertico
-Vertico uses several companion packages.
-#+begin_src elisp
-(use-package vertico
-  :init (vertico-mode)
-  ;; Don't display vertico mode
-  :delight)
-#+end_src
-
-***** Marginalia
-Marginalia adds descriptions to the completion minibuffer.
-#+begin_src elisp
-(use-package marginalia
-  :init (marginalia-mode)
-  :delight)
-#+end_src
-
-***** Consult
-Consult provides search and navigation commands. See
-[[https://github.com/minad/consult#use-package-example]] for configuration options.
-#+begin_src elisp
-;; Example configuration for Consult
-(use-package consult
-  ;; Replace bindings. Lazily loaded due by `use-package'.
-  :bind (;; C-c bindings (mode-specific-map)
-         ("C-c h" . consult-history)
-         ("C-c m" . consult-mode-command)
-         ("C-c k" . consult-kmacro)
-         ;; C-x bindings (ctl-x-map)
-         ("C-x M-:" . consult-complex-command)     ;; orig. repeat-complex-command
-         ("C-x b" . consult-buffer)                ;; orig. switch-to-buffer
-         ("C-x 4 b" . consult-buffer-other-window) ;; orig. switch-to-buffer-other-window
-         ("C-x 5 b" . consult-buffer-other-frame)  ;; orig. switch-to-buffer-other-frame
-         ("C-x r b" . consult-bookmark)            ;; orig. bookmark-jump
-         ("C-x p b" . consult-project-buffer)      ;; orig. project-switch-to-buffer
-         ;; Custom M-# bindings for fast register access
-         ("M-#" . consult-register-load)
-         ("M-'" . consult-register-store)          ;; orig. abbrev-prefix-mark (unrelated)
-         ("C-M-#" . consult-register)
-         ;; Other custom bindings
-         ("M-y" . consult-yank-pop)                ;; orig. yank-pop
-         ("<help> a" . consult-apropos)            ;; orig. apropos-command
-         ;; M-g bindings (goto-map)
-         ("M-g e" . consult-compile-error)
-         ("M-g f" . consult-flymake)               ;; Alternative: consult-flycheck
-         ("M-g g" . consult-goto-line)             ;; orig. goto-line
-         ("M-g M-g" . consult-goto-line)           ;; orig. goto-line
-         ("M-g o" . consult-outline)               ;; Alternative: consult-org-heading
-         ("M-g m" . consult-mark)
-         ("M-g k" . consult-global-mark)
-         ("M-g i" . consult-imenu)
-         ("M-g I" . consult-imenu-multi)
-         ;; M-s bindings (search-map)
-         ("M-s d" . consult-find)
-         ("M-s D" . consult-locate)
-         ("M-s g" . consult-grep)
-         ("M-s G" . consult-git-grep)
-         ("M-s r" . consult-ripgrep)
-         ("M-s l" . consult-line)
-         ("M-s L" . consult-line-multi)
-         ("M-s m" . consult-multi-occur)
-         ("M-s k" . consult-keep-lines)
-         ("M-s u" . consult-focus-lines)
-         ;; Isearch integration
-         ("M-s e" . consult-isearch-history)
-         :map isearch-mode-map
-         ("M-e" . consult-isearch-history)         ;; orig. isearch-edit-string
-         ("M-s e" . consult-isearch-history)       ;; orig. isearch-edit-string
-         ("M-s l" . consult-line)                  ;; needed by consult-line to detect isearch
-         ("M-s L" . consult-line-multi))           ;; needed by consult-line to detect isearch
-
-  ;; Enable automatic preview at point in the *Completions* buffer. This is
-  ;; relevant when you use the default completion UI. You may want to also
-  ;; enable `consult-preview-at-point-mode` in Embark Collect buffers.
-  :hook (completion-list-mode . consult-preview-at-point-mode)
-
-  ;; The :init configuration is always executed (Not lazy)
-  :init
-
-  ;; Optionally configure the register formatting. This improves the register
-  ;; preview for `consult-register', `consult-register-load',
-  ;; `consult-register-store' and the Emacs built-ins.
-  (setq register-preview-delay 0.5
-        register-preview-function #'consult-register-format)
-
-  ;; Optionally tweak the register preview window.
-  ;; This adds thin lines, sorting and hides the mode line of the window.
-  (advice-add #'register-preview :override #'consult-register-window)
-
-  ;; Optionally replace `completing-read-multiple' with an enhanced version.
-  (advice-add #'completing-read-multiple :override #'consult-completing-read-multiple)
-
-  ;; Use Consult to select xref locations with preview
-  (setq xref-show-xrefs-function #'consult-xref
-        xref-show-definitions-function #'consult-xref)
-
-  ;; Configure other variables and modes in the :config section,
-  ;; after lazily loading the package.
-  :config
-
-  ;; Optionally configure preview. The default value
-  ;; is 'any, such that any key triggers the preview.
-  ;; (setq consult-preview-key 'any)
-  ;; (setq consult-preview-key (kbd "M-."))
-  ;; (setq consult-preview-key (list (kbd "<S-down>") (kbd "<S-up>")))
-  ;; For some commands and buffer sources it is useful to configure the
-  ;; :preview-key on a per-command basis using the `consult-customize' macro.
-  (consult-customize
-   consult-ripgrep consult-git-grep consult-grep
-   consult-bookmark consult-recent-file consult-xref
-   consult--source-bookmark consult--source-recent-file
-   consult--source-project-recent-file
-   :preview-key '(:debounce 0.2 any))
-
-  ;; Optionally configure the narrowing key.
-  ;; Both < and C-+ work reasonably well.
-  (setq consult-narrow-key "<") ;; (kbd "C-+")
-
-  ;; Optionally make narrowing help available in the minibuffer.
-  ;; You may want to use `embark-prefix-help-command' or which-key instead.
-  ;; (define-key consult-narrow-map (vconcat consult-narrow-key "?") #'consult-narrow-help)
-
-  ;; By default `consult-project-root-function' uses `project-root' from project.el.
-  ;; Optionally configure a different project root function.
-  ;; There are multiple reasonable alternatives to chose from.
-  ;;;; 1. project.el (the default)
-  ;; (setq consult-project-root-function #'consult--project-root-default-function)
-  ;;;; 2. projectile.el (projectile-project-root)
-  (autoload 'projectile-project-root "projectile")
-  (setq consult-project-root-function #'projectile-project-root)
-  ;;;; 3. vc.el (vc-root-dir)
-  ;; (setq consult-project-root-function #'vc-root-dir)
-  ;;;; 4. locate-dominating-file
-  ;; (setq consult-project-root-function (lambda () (locate-dominating-file "." ".git")))
-)
-#+end_src
-
-***** Company
-Company provides general text completion.
-#+begin_src elisp
-(use-package company
-  :hook (prog-mode . company-mode)
-
-  :config (setq company-idle-delay 0)
-
-  :custom-face
-  (company-preview-common ((t (:inherit company-preview
-                                        :foreground nil
-                                        :background nil)))))
-#+end_src
-
-***** YASnippet
-YASnippet provides...well...snippets.
-#+begin_src elisp
-(use-package yasnippet
-  :init (yas-global-mode)
-  :config
-  (add-to-list 'yas-snippet-dirs "~/src/guix/etc/snippets"))
-
-(use-package yasnippet-snippets
-  :after yasnippet)
-#+end_src
-
-**** Utilities
-***** Modules
-#+begin_src scheme
-(define-public %emacs-utilities-module
-  (package-module (list emacs-magit
-                        emacs-forge
-                        emacs-projectile
-                        emacs-persp-mode
-                        emacs-hl-todo
-                        emacs-undo-tree
-                        emacs-helpful)))
-#+end_src
-
-***** Magit
-#+begin_src elisp
-(use-package magit)
-(use-package forge
-  :after magit)
-#+end_src
-
-***** Projectile
-#+begin_src elisp
-(use-package projectile
-  :init (projectile-mode)
-  :delight
-  :bind (("C-c p" . projectile-command-map)))
-#+end_src
-
-***** Persp Mode
-~persp-mode.el~ is used instead of ~perspective.el~ because it shares perspectives across frames
-(especially useful with daemonized Emacs).
-#+begin_src elisp
-(use-package persp-mode
-  :init (persp-mode 1)
-  :delight)
-#+end_src
-
-***** HL Todo
-#+begin_src elisp
-(use-package emacs-hl-todo
-  :hook (prog-mode . hl-todo-mode)
-  :hook (yaml-mode . hl-todo-mode)
-  :config
-  (setq hl-todo-highlight-punctuation ":"
-        hl-todo-keyword-faces
-        `(;; For things that need to be done, just not today.
-          ("TODO" warning bold)
-          ;; For problems that will become bigger problems later if not
-          ;; fixed ASAP.
-          ("FIXME" error bold)
-          ;; For tidbits that are unconventional and not intended uses of the
-          ;; constituent parts, and may break in a future update.
-          ("HACK" font-lock-constant-face bold)
-          ;; For things that were done hastily and/or hasn't been thoroughly
-          ;; tested. It may not even be necessary!
-          ("REVIEW" font-lock-keyword-face bold)
-          ;; For especially important gotchas with a given implementation,
-          ;; directed at another user other than the author.
-          ("NOTE" success bold)
-          ;; For things that just gotta go and will soon be gone.
-          ("DEPRECATED" font-lock-doc-face bold)
-          ;; For a known bug that needs a workaround
-          ("BUG" error bold)
-          ;; For warning about a problematic or misguiding code
-          ("XXX" font-lock-constant-face bold))))
-#+end_src
-
-***** Global Auto Revert
-#+begin_src elisp
-(global-auto-revert-mode 1)
-#+end_src
-
-***** Undo Tree
-I maintain that default Emacs undo is dumb and annoying.
-#+begin_src elisp
-(use-package undo-tree
-  :init (global-undo-tree-mode))
-#+end_src
-
-***** Helpful
-#+begin_src elisp
-(use-package helpful
-  :bind (;; Replace built-in help
-         ("C-h f" . helpful-callable)
-         ("C-h v" . helpful-variable)
-         ("C-h k" . helpful-key)
-         ;; Additional keybindings
-         ("C-c C-d" . helpful-at-point)
-         ("C-h F" . helpful-function)
-         ("C-h C" . helpful-command)))
-#+end_src
-
-**** Languages
-***** TODO Tooling
-#+begin_src scheme
-(define-public %emacs-tooling-module
-  (package-module (list emacs-lsp-mode
-                        emacs-lsp-ui
-                        emacs-dap-mode
-                        emacs-flycheck)))
-#+end_src
-
-TODO: For some reasons icons are not showing up in LSP menus.
-#+begin_src elisp :noweb yes
-(use-package lsp-mode
-  :init
-  (setq lsp-keymap-prefix "C-c l"
-        read-process-output-max (* 1024 1024) ;; 1mb
-        gc-cons-threshold (* 1024 1024 100)) ;; 100mb
-
-  :hook (lsp-mode . lsp-enable-which-key-integration)
-        <<lsp-hooks>>
-
-  :commands lsp)
-
-(use-package lsp-ui :commands lsp-ui-mode)
-(use-package dap-mode
-  :after lsp-mode
-  :config (dap-auto-configure-mode))
-
-(use-package flycheck
-  :init (global-flycheck-mode))
-#+end_src
-
-***** TODO Prose
-Add spellcheck and niceties like [[https://github.com/amperser/proselint][Proselint]].
-#+begin_src scheme
-(use-modules (gnu packages aspell)
-             (gnu packages python-xyz))
-
-(define-public %emacs-prose-module
-  (package-module (list python-proselint
-                        aspell
-                        aspell-dict-en)))
-#+end_src
-
-#+begin_src elisp
-(use-package markdown-mode
-  :config
-  (setq markdown-command "pandoc"))
-
-;; Enabled flyspell modes
-(dolist (hook '(text-mode-hook))
-  (add-hook hook (lambda () (flyspell-mode 1))))
-
-;; Disabled flyspell modes
-(dolist (hook '(change-log-mode-hook log-edit-mode-hook))
-  (add-hook hook (lambda () (flyspell-mode -1))))
-
-;; Flyspell helpers
-(defun flyspell-on-for-buffer-type ()
-  "Enable Flyspell appropriately for the major mode of the current buffer.  Uses `flyspell-prog-mode' for modes derived from `prog-mode', so only strings and comments get checked.  All other buffers get `flyspell-mode' to check all text.  If flyspell is already enabled, does nothing."
-  (interactive)
-  (if (not (symbol-value flyspell-mode))
-      (progn
-        (if (derived-mode-p 'prog-mode)
-            (progn
-              (message "Flyspell on (code)")
-              (flyspell-prog-mode))
-          (progn
-            (message "Flyspell on (text)")
-            (flyspell-mode 1))))))
-
-(defun flyspell-toggle ()
-  "Turn Flyspell on if it is off, or off if it is on.  When turning on, it uses `flyspell-on-for-buffer-type' so code-vs-text is handled appropriately."
-  (interactive)
-  (if (symbol-value flyspell-mode)
-      (progn ; flyspell is on, turn it off
-        (message "Flyspell off")
-        (flyspell-mode -1))
-    ;; else - flyspell is off, turn it on
-    (flyspell-on-for-buffer-type)))
-
-;; From https://github.com/mrkkrp/ace-popup-menu
-(defun flyspell-correct-previous-word (&optional words)
-  "Correct word before point, reach distant words.
-
-WORDS words at maximum are traversed backward until a misspelled
-word is found.  If the argument WORDS is not specified, traverse
-40 words by default.
-
-Return T if a misspelled word is found and NIL otherwise.  Never
-move the point."
-  (interactive "P")
-  (let* ((delta (- (point-max) (point)))
-         (counter (string-to-number (or words "40")))
-         (result
-          (catch 'result
-            (while (>= counter 0)
-              (when (cl-some #'flyspell-overlay-p
-                             (overlays-at (point)))
-                (flyspell-correct-word-before-point)
-                (throw 'result t))
-              (backward-word 1)
-              (setq counter (1- counter))
-              nil))))
-    (goto-char (- (point-max) delta))
-    result))
-
-(global-set-key (kbd "C-c F") 'flyspell-toggle)
-(global-set-key (kbd "C-c f") 'flyspell-correct-previous-word)
-
-;; Better performance
-(setq flyspell-issue-message-flag nil)
-
-;; Use aspell
-(setq ispell-list-command "--list"
-      ispell-program-name "aspell")
-#+end_src
-
-***** C
-#+begin_src scheme
-(use-modules (gnu packages llvm))
-
-(define-public %emacs-c-module
-  (package-module
-   (list lldb
-         emacs-clang-format)))
-#+end_src
-
-#+begin_src elisp
-(use-package dap-lldb)
-(use-package clang-format)
-#+end_src
-
-#+begin_src elisp :tangle no :noweb-ref lsp-hooks
-(c++-mode . lsp)
-#+end_src
-
-***** Docker
-#+begin_src scheme
-(define-public %emacs-docker-module
-  (package-module (list emacs-dockerfile-mode
-                        emacs-docker-compose-mode
-                        emacs-docker
-                        emacs-docker-tramp)))
-#+end_src
-
-#+begin_src elisp
-(use-package dockerfile-mode
-  :config (add-to-list 'auto-mode-alist '("Dockerfile\\'" . dockerfile-mode)))
-
-(use-package docker-compose-mode)
-
-(use-package docker
-  :bind ("C-c c" . docker))
-
-(use-package docker-tramp)
-#+end_src
-
-***** Lisp
-#+begin_src scheme
-(define-public %emacs-lisp-module
-  (package-module (list emacs-geiser-guile
-                        emacs-geiser-racket
-                        emacs-rainbow-delimiters
-                        emacs-flycheck-guile)))
-#+end_src
-
-#+begin_src elisp
-(use-package geiser-guile
-  ;; Assume guile scheme by default
-  :config (setq geiser-default-implementation 'guile))
-(use-package geiser-racket)
-(use-package rainbow-delimiters
-  :hook (prog-mode . rainbow-delimiters-mode))
-
-;; Syntax checking
-(use-package flycheck-guile)
-#+end_src
-
-***** SML
-#+begin_src scheme
-(use-modules (gnu packages sml))
-
-(define-public %emacs-sml-module
-  (package-module (list emacs-sml-mode)))
-#+end_src
-
-#+begin_src elisp
-(use-package sml-mode)
-#+end_src
-
-***** Configs
-Adds support for git config/attributes/ignore modes.
-#+begin_src scheme
-(define-public %emacs-configs-module
-  (package-module (list git-modes)))
-#+end_src
-
-#+begin_src elisp
-(use-package git-modes)
-#+end_src
-
-***** Python
-#+begin_src scheme
-(use-modules (gnu packages python)
-             (guix build-system emacs))
-
-(define %emacs-python-module
-  (package-module
-   (list emacs-py-isort
-         emacs-python-black
-         emacs-lsp-pyright)))
-#+end_src
-
-*NOTE:* Pyright must be installed through NPM
-#+begin_src elisp :tangle no :noweb-ref lsp-hooks
-(python-mode . (lambda ()
-                 (require 'lsp-pyright)
-                 (lsp)))
-#+end_src
-
-#+begin_src elisp
-(use-package py-isort
-  :hook (before-save . py-isort-before-save))
-
-(use-package python-black
-  :demand t
-  :hook (python-mode . python-black-on-save-mode-enable-dwim))
-#+end_src
-
-***** Markdown
-#+begin_src scheme
-(define-public %emacs-markdown-module
-  (package-module (list emacs-markdown-mode)))
-#+end_src
-
-#+begin_src elisp
-(use-package markdown-mode
-  :config
-  (setq markdown-command "pandoc"))
-#+end_src
-***** MIPS
-#+begin_src scheme
-(define-public %emacs-mips-module
-  (package-module (list emacs-mips-mode)))
-#+end_src
-
-#+begin_src elisp
-(use-package mips-mode)
-#+end_src
-
-***** Latex
-#+begin_src scheme
-(use-modules (gnu packages tex))
-
-(define-public %emacs-latex-module
-  (package-module (list texlive
-                        emacs-auctex
-                        emacs-company-auctex
-                        emacs-adaptive-wrap)))
-#+end_src
-
-#+begin_src elisp
-;; remove docview refresh prompt
-(setq revert-without-query '(".pdf"))
-
-(use-package tex
-  :defer t)
-
-(use-package company-auctex
-  :init (company-auctex-init))
-
-(use-package adaptive-wrap
-  :hook (LaTeX-mode . adaptive-wrap-prefix-mode)
-  :init (setq-default adaptive-wrap-extra-indent 0))
-#+end_src
-
-***** Javascript
-#+begin_src scheme
-(define-public %emacs-javascript-module
-  (package-module
-   (list emacs-typescript-mode
-         emacs-tide)))
-#+end_src
-
-#+begin_src elisp
-(use-package typescript-mode)
-
-(use-package tide
-  :after (typescript-mode company flycheck)
-  :hook ((typescript-mode . tide-setup)
-         (typescript-mode . tide-hl-identifier-mode)
-         (before-save . tide-format-before-save)))
-#+end_src
-
-***** Java
-#+begin_src scheme
-(use-modules (gnu packages java))
-
-(define-public %emacs-java-module
-  (package-module
-   (list emacs-lsp-java
-         openjdk11)))
-#+end_src
-
-#+begin_src elisp
-(use-package dap-java)
-(use-package lsp-java)
-#+end_src
-
-#+begin_src elisp :tangle no :noweb-ref lsp-hooks
-(java-mode . lsp)
-#+end_src
-
-***** TODO Go
-TODO: Get gopls working
-#+begin_src scheme
-(use-modules (gnu packages golang))
-
-(define-public %emacs-go-module
-  (package-module
-   (list go
-         emacs-go-mode)))
-#+end_src
-
-#+begin_src elisp
-(use-package go-mode)
-#+end_src
-
-***** Full Language Module
-#+begin_src scheme
-(define-public %emacs-language-full-module
-  (append-home-modules (list %emacs-tooling-module
-                             %emacs-prose-module
-                             %emacs-lisp-module
-                             %emacs-c-module
-                             %emacs-docker-module
-                             %emacs-sml-module
-                             %emacs-configs-module
-                             %emacs-python-module
-                             %emacs-markdown-module
-                             %emacs-mips-module
-                             %emacs-latex-module
-                             %emacs-javascript-module
-                             %emacs-java-module
-                             %emacs-go-module)))
-#+end_src
-
-**** Org Mode
-***** Modules
-Org protocol needs a special emacs desktop entry to work correctly, so this special package installs
-it.
-#+begin_src scheme
-(use-modules (guix build-system copy))
+(define %emacs emacs-native-comp)
 
 (define-public dm/emacs-org-protocol
   (package
@@ -1689,217 +889,52 @@ it.
     (synopsis "Handler for opening org-protocol mime types in Emacs")
     (description "Handler for opening org-protocol mime types in Emacs.")
     (license license:expat)))
+
+(define %emacs-services
+  (list
+   (simple-service 'emacs-default-editor-service
+                   home-environment-variables-service-type
+                   `(("ALTERNATE_EDITOR" . "")
+                     ("VISUAL" . "emacs")
+                     ("EDITOR" . "$VISUAL")))
+   (simple-service 'isync-mail-config-service
+                   home-files-service-type
+                   `((".mbsyncrc" ,(local-file "./mbsyncrc"))))))
+
+(define %emacs-packages
+  (list
+   ;; General
+   %emacs               ; the almightly editor!
+   fd                   ; faster file searches
+   dm/emacs-org-protocol
+
+   ;; Languages
+   shellcheck           ; sh
+   tidy-html            ; html code formatting
+   pandoc               ; markdown preview
+   python-proselint     ; how to words
+   aspell
+   aspell-dict-en
+   texlive              ; \writing{\with{\symbols}}
+   (list openjdk11 "jdk")
+   graphviz             ; org mode vizualizations
+
+   ;; Mail
+   mu
+   isync
+   gnutls
+
+   ;; Utilities
+   imagemagick          ; mu4e org messages
+   wordnet              ; offline dictionary
+   sqlite               ; org roam
+   ))
+
+(define-public %emacs-module
+  (home-module %emacs-packages %emacs-services))
 #+end_src
 
-#+begin_src scheme
-(define-public %emacs-org-module
-  (package-module (list emacs-org
-                        emacs-org-roam
-                        ;; for code html export
-                        emacs-htmlize
-                        emacs-mixed-pitch
-                        ;; for org protocol
-                        dm/emacs-org-protocol)))
-#+end_src
-
-***** Org Configuration
-#+begin_src elisp
-(use-package htmlize)
-
-(use-package mixed-pitch
-  ;; Disable mixed pitch until a better variable-pitch font is set
-  ;; :hook (org-mode . mixed-pitch-mode)
-  )
-
-(use-package org-protocol)
-
-(defun transform-square-brackets (string)
-  "Transforms [ into ( and ] into ) in a given string."
-  (subst-char-in-string
-   ?\[ ?\( (subst-char-in-string ?\] ?\) string)))
-
-(use-package org
-  :hook
-  (org-mode . (lambda () (set-fill-column 100)))
-
-  :bind
-  ("C-c t" . org-capture)
-
-  :config
-  ;; Indent content under headlines
-  (setq org-startup-indented t)
-
-  ;; Don't indent code blocks
-  (setq org-edit-src-content-indentation 0)
-
-  ;; Add "text" keyword for plaintext files
-  (add-to-list 'org-src-lang-modes '("text" . fundamental))
-
-  ;; Add more languages to org babel
-  (org-babel-do-load-languages
-   'org-babel-load-languages
-   '((shell . t)
-     (python . t)))
-
-  ;; Org clock persistence
-  (setq org-clock-persist 'history)
-  (org-clock-persistence-insinuate)
-
-  ;; Capture templates
-  (setq org-capture-templates
-        `(("i" "Inbox" entry (file "Inbox.org")
-           "* FILE %?
-Captured on: %U")
-          ("p" "Protocol" entry (file "Inbox.org")
-           "* FILE %^{Title}
-Source: %u, [[%:link][%(transform-square-brackets\"%:description\")]]
-
-\#+BEGIN_QUOTE
-%i
-\#+END_QUOTE
-%?\n")
-          ("L" "Protocol Link" entry (file "Inbox.org")
-           "* FILE \
-[[%:link][%(transform-square-brackets\"%:description\")]]
-Captured on: %U"
-           :immediate-finish t)))
-
-  ;; Borrowed from https://github.com/hlissner/doom-emacs/blob/develop/modules/lang/org/config.el
-  ;; HACK Face specs fed directly to `org-todo-keyword-faces' don't respect
-  ;;      underlying faces like the `org-todo' face does, so we define our own
-  ;;      intermediary faces that extend from org-todo.
-  (with-no-warnings
-    (custom-declare-face '+org-todo-active  '((t (:inherit (bold font-lock-constant-face org-todo)))) "")
-    (custom-declare-face '+org-todo-project '((t (:inherit (bold font-lock-doc-face org-todo)))) "")
-    (custom-declare-face '+org-todo-onhold  '((t (:inherit (bold warning org-todo)))) "")
-    (custom-declare-face '+org-todo-cancel  '((t (:inherit (bold error org-todo)))) ""))
-  (setq org-todo-keywords
-        '((sequence
-           "FILE(f)"  ; A task that needs to be triaged and made actionable
-           "TODO(t)"  ; A task that needs doing & is ready to do
-           "PROJ(p)"  ; A project, which usually contains other tasks
-           "LOOP(r)"  ; A recurring task
-           "STRT(s)"  ; A task that is in progress
-           "WAIT(w)"  ; Something external is holding up this task
-           "HOLD(h)"  ; This task is paused/on hold because of me
-           "IDEA(i)"  ; An unconfirmed and unapproved task or notion
-           "|"
-           "DONE(d)"  ; Task successfully completed
-           "KILL(k)")) ; Task was cancelled, aborted or is no longer applicable
-        org-todo-keyword-faces
-        '(("STRT" . +org-todo-active)
-          ("WAIT" . +org-todo-onhold)
-          ("HOLD" . +org-todo-onhold)
-          ("PROJ" . +org-todo-project)
-          ("KILL" . +org-todo-cancel))))
-#+end_src
-
-***** Org Roam
-When org builds the agenda buffer, it opens every available ~.org~ file to find relevant
-TODOs. While this means we can just add ~~/org/roam~ to our org directories and call it a day, it
-would also be /tremendously/ slow on a large number of notes (i.e. how you should be using org-roam;
-it comes with a database for a reason). To fix this, we can add a tag to any org roam file that has
-an active todo and tell Org to only look there. See [[https://magnus.therning.org/2021-03-14-keeping-todo-items-in-org-roam.html][this post]] for more info.
-#+begin_src elisp
-(require 'org-roam-db)
-
-(defun dm-roam/todo-p ()
-  "Return non-nil if current buffer has any TODO entry.
-
-TODO entries marked as done are ignored, meaning the this
-function returns nil if current buffer contains only completed
-tasks."
-  (org-element-map
-      (org-element-parse-buffer 'headline)
-      'headline
-    (lambda (h)
-      (eq (org-element-property :todo-type h)
-          'todo))
-    nil 'first-match))
-
-(defun dm-roam/update-todo-tag ()
-  "Update TODO tag in the current buffer."
-  (when (and (not (active-minibuffer-window))
-             (org-roam-file-p buffer-file-name))
-      (if (dm-roam/todo-p)
-          (org-roam-tag-add '("todo"))
-        (org-roam-tag-remove '("todo")))))
-
-(defun dm-roam/todo-files ()
-  "Return a list of note files containing the 'todo' tag."
-  (seq-uniq
-   (seq-map
-    #'car
-    (org-roam-db-query
-     [:select [nodes:file]
-              :from tags
-              :left-join nodes
-              :on (= tags:node-id nodes:id)
-              :where (like tag (quote "%\"todo\"%"))]))))
-
-(defun dm-roam/update-todo-files (&rest _)
-  "Update the value of `org-agenda-files' to include files in the
-org directory and org-roam files."
-  (setq org-agenda-files (cons org-directory (dm-roam/todo-files))))
-#+end_src
-
-Then we hook in our helper functions.
-#+begin_src elisp
-(use-package org-roam-protocol)
-(use-package org-roam
-  :after org
-  :hook
-  (org-roam-file-setup . dm-roam/update-todo-tag)
-  (before-save . dm-roam/update-todo-tag)
-
-  :bind (("C-c n l" . org-roam-buffer-toggle)
-         ("C-c n f" . org-roam-node-find)
-         ("C-c n i" . org-roam-node-insert)
-         ("C-c n h" . org-id-get-create)
-         ("C-c n t" . org-roam-tag-add)
-         ("C-c n u" . org-roam-tag-remove)
-         ("C-c d t" . org-roam-dailies-goto-today)
-         ("C-c d y" . org-roam-dailies-goto-yesterday)
-         ("C-c d n" . org-roam-dailies-goto-tomorrow)
-         ("C-c d d" . org-roam-dailies-goto-date))
-
-  :init
-  ;; Update org agenda with TODOs
-  (advice-add 'org-agenda :before 'dm-roam/update-todo-files)
-  ;; Don't inherit custom project tag
-  ;;(add-to-list 'org-tags-exclude-from-inheritance "project")
-  ;; Disable v2 startup message
-  (setq org-roam-v2-ack t)
-  ;; Use ~/org/roam as org-roam directory
-  (setq org-roam-directory "~/org/roam")
-
-  :config
-  ;; Initialize org db mode; do this *after* configuration!
-  (org-roam-db-autosync-mode))
-#+end_src
-
-**** Mail
-***** Module
-#+begin_src scheme
-(use-modules (gnu packages mail)
-             (gnu packages tls))
-
-(define-public %emacs-mail-module
-  (home-module
-   (list mu
-         isync
-         gnutls
-         emacs-message-view-patch
-         emacs-w3m
-         emacs-org-msg
-         emacs-git-email)
-   (list
-    (simple-service 'isync-mail-config-service
-                    home-files-service-type
-                    `((".mbsyncrc" ,(local-file "./mbsyncrc")))))))
-#+end_src
-
-***** Isync configuration
+**** Mbsync Configuration
 #+begin_src text :tangle base/mbsyncrc
 IMAPAccount gmail
 Host imap.gmail.com
@@ -1981,309 +1016,6 @@ Patterns * !Drafts
 Create Both
 Expunge Both
 SyncState *
-#+end_src
-
-***** TODO Mu4e Configuration
-****** Patch Highlighting
-#+begin_src elisp
-(use-package message-view-patch)
-#+end_src
-
-****** HTML Viewing
-#+begin_src elisp
-(use-package w3m-load)
-#+end_src
-
-****** Sending Patches
-TODO: Patches don't actually show up in email
-#+begin_src elisp
-(use-package git-email)
-#+end_src
-
-****** HTML Sending
-TODO: debug org-msg
-#+begin_src elisp
-(use-package org-msg
-  :init
-  (setq org-msg-default-alternatives
-        '((new             . (text html))
-          (reply-to-html   . (text html))
-          (reply-to-text   . (text)))
-
-        org-msg-options
-        "html-postamble:nil H:5 num:nil ^:{} toc:nil author:nil email:nil \\n:t")
-
-  (org-msg-mode))
-#+end_src
-
-****** Actions
-#+begin_src elisp
-(use-package mu4e-actions
-  :after mu4e
-  :config
-  ;; add git apply actions
-  (add-to-list 'mu4e-view-actions
-               '("GitApply" . mu4e-action-git-apply-patch) t)
-  (add-to-list 'mu4e-view-actions
-               '("MboxGitApply" . mu4e-action-git-apply-mbox) t))
-#+end_src
-
-****** Configuration
-#+begin_src elisp
-(use-package mu4e
-  :config
-  ;; better HTML rendering
-  (setq mm-text-html-renderer 'w3m)
-
-  ;; always use plaintext if available
-  (setq mu4e-view-html-plaintext-ratio-heuristic most-positive-fixnum)
-
-  ;; add view to browser action for HTML mail
-  (add-to-list 'mu4e-view-actions
-               '("ViewInBrowser" . mu4e-action-view-in-browser) t)
-
-  ;; autosync
-  (setq mu4e-get-mail-command "mbsync -a"
-        mu4e-update-interval 300)
-
-  ;; send mail with smtpmail
-  (setq message-send-mail-function 'smtpmail-send-it)
-
-  ;; sign mail with PGP
-  (setq mml-secure-openpgp-signers '("44F2D37ED666838793A3CCD1A3DCD91F4C759B63"))
-  (add-hook 'message-send-hook 'mml-secure-message-sign-pgpmime)
-
-  ;; complete with vertico
-  (setq mu4e-completing-read-function 'completing-read)
-
-  (setq mail-user-agent 'mu4e-user-agent
-        message-mail-user-agent 'mu4e-user-agent
-        read-mail-command 'mu4e
-        message-kill-buffer-on-exit t
-        mu4e-compose-format-flowed t)
-
-  ;; colorize patch-based emails
-  (add-hook 'gnus-part-display-hook 'message-view-patch-highlight)
-
-  ;; Taken from https://github.com/hlissner/doom-emacs/blob/master/modules/email/mu4e/config.el
-  (setq mu4e-view-use-gnus t
-        mu4e-attachment-dir "~/Downloads"
-        mu4e-confirm-quit nil
-        mu4e-headers-thread-single-orphan-prefix '("─>" . "─▶")
-        mu4e-headers-thread-orphan-prefix '("┬>" . "┬▶ ")
-        mu4e-headers-thread-last-child-prefix '("└>" . "╰▶")
-        mu4e-headers-thread-child-prefix '("├>" . "├▶")
-        mu4e-headers-thread-connection-prefix '("│" . "│ ")))
-#+end_src
-
-****** Contexts
-#+begin_src elisp
-(defvar dm/mu4e-bookmarks
-  `((:name "Unread messages"
-           :query "flag:unread AND NOT flag:trashed"
-           :key ?u)
-    (:name "Today's messages"
-           :query "date:today..now"
-           :key ?t)
-    (:name "Last 7 days"
-           :query "date:7d..now"
-           :hide-unread t
-           :key ?w)
-    (:name "Sane Inbox"
-           :query ,(concat
-                    "NOT maildir:/gmail/"
-                    " AND NOT from:/.*@edstem.org/"
-                    " AND NOT list:guix-devel.gnu.org"
-                    " AND NOT list:bug-guix.gnu.org"
-                    " AND NOT list:guix-patches.gnu.org"
-                    " AND NOT list:help-guix.gnu.org"
-                    " AND NOT list:info-guix.gnu.org")
-           :key ?i)))
-
-(setq mu4e-contexts
-      (list
-       (make-mu4e-context
-        :name "Gmail"
-        :enter-func (lambda () (mu4e-message "Entering Gmail context"))
-        :leave-func (lambda () (mu4e-message "Leaving Gmail context"))
-        :match-func
-        (lambda (msg)
-          (when msg
-            (string-prefix-p "/gmail" (mu4e-message-field msg :maildir))))
-        :vars `((user-mail-address . "martinez.dominic147@gmail.com")
-                (user-full-name    . "Dominic Martinez")
-                (smtpmail-smtp-server . "smtp.gmail.com")
-                (smtpmail-smtp-services . 465)
-                (smtpmail-stream-type . ssl)
-                (mu4e-drafts-folder  . "/gmail/Drafts")
-                (mu4e-sent-folder  . "/gmail/[Gmail]/Sent Mail")
-                (mu4e-refile-folder  . "/gmail/[Gmail]/All Mail")
-                (mu4e-trash-folder  . "/gmail/[Gmail]/Trash")
-                (mu4e-maildir-shortcuts . (("/gmail/Inbox" . ?i)))
-                (mu4e-bookmarks . ,dm/mu4e-bookmarks)))
-
-       ;; Personal account
-       (make-mu4e-context
-        :name "Personal"
-        :enter-func (lambda () (mu4e-message "Entering Personal context"))
-        :leave-func (lambda () (mu4e-message "Leaving Personal context"))
-        :match-func
-        (lambda (msg)
-          (when msg
-            (string-prefix-p "/personal" (mu4e-message-field msg :maildir))))
-        :vars `((user-mail-address . "dom@dominicm.dev")
-                (user-full-name    . "Dominic Martinez")
-                (smtpmail-smtp-server . "mail.privateemail.com")
-                (smtpmail-smtp-service . 465)
-                (smtpmail-stream-type . ssl)
-                (mu4e-drafts-folder . "/personal/Drafts")
-                (mu4e-sent-folder  . "/personal/Sent")
-                (mu4e-trash-folder  . "/personal/Trash")
-                (mu4e-maildir-shortcuts . (("/personal/Inbox" . ?i)))
-                (mu4e-bookmarks . ,(append dm/mu4e-bookmarks
-                                           `((:name "Guix Development"
-                                                    :query "list:guix-devel.gnu.org"
-                                                    :key ?d)
-                                             (:name "Guix Bugs"
-                                                    :query "list:bug-guix.gnu.org"
-                                                    :key ?b)
-                                             (:name "Guix Patches"
-                                                    :query "list:guix-patches.gnu.org"
-                                                    :key ?p)
-                                             (:name "Guix Help"
-                                                    :query "list:help-guix.gnu.org"
-                                                    :key ?h)
-                                             (:name "Guix Info"
-                                                    :query "list:info-guix.gnu.org"
-                                                    :key ?g))))))
-
-       ;; Duke account
-       (make-mu4e-context
-        :name "Duke"
-        :enter-func (lambda () (mu4e-message "Entering Duke context"))
-        :leave-func (lambda () (mu4e-message "Leaving Duke context"))
-        :match-func
-        (lambda (msg)
-          (when msg
-            (string-prefix-p "/duke" (mu4e-message-field msg :maildir))))
-        :vars `((user-mail-address . "dcm67@cs.duke.edu")
-                (user-full-name    . "Dominic Martinez")
-                (smtpmail-smtp-server . "mail.cs.duke.edu")
-                (smtpmail-smtp-service . 465)
-                (smtpmail-stream-type . ssl)
-                (mu4e-drafts-folder . "/duke/Drafts")
-                (mu4e-sent-folder  . "/duke/Sent")
-                (mu4e-trash-folder  . "/duke/Trash")
-                (mu4e-maildir-shortcuts . (("/duke/Inbox" . ?i)))
-                (mu4e-bookmarks . ,(append dm/mu4e-bookmarks
-                                           `((:name "Ed"
-                                                    :query "from:notification@edstem.org"
-                                                    :key ?e))))))))
-#+end_src
-
-***** Authinfo
-To find our encrypted passwords, we need to add our ~authinfo.gpg~ to the list of auth sources.
-#+begin_src elisp
-(add-to-list 'auth-sources "~/.dotfiles/secrets/authinfo.gpg")
-#+end_src
-
-**** Messaging
-#+begin_src scheme
-(define-public %emacs-messaging-module
-  (package-module (list emacs-erc-hl-nicks)))
-#+end_src
-
-#+begin_src elisp :noweb yes
-;; Enable ERC modules
-(use-package erc-hl-nicks)
-
-(use-package erc
-  :after (erc-hl-nicks)
-  :init
-  (setq erc-server "irc.libera.chat"
-        erc-nick "dominicm"
-        erc-user-full-name "Dominic Martinez"
-        erc-track-shorten-start 8
-        erc-autojoin-channels-alist '(("libera.chat"
-                                       "#systemcrafters"
-                                       "#emacs"
-                                       "#guix"))
-        erc-kill-buffer-on-part t
-        erc-auto-query 'bury
-        ;; NickServ setup
-        erc-prompt-for-nickserv-password nil
-        erc-nickserv-passwords '((Libera.Chat (("dominicm" . "<<secret("irc-password")>>")))))
-
-  :config
-  (dm/add-many-to-list 'erc-modules
-                       'autoaway
-                       'notifications
-                       'services
-                       'hl-nicks)
-  (erc-update-modules)
-  ;; NickServ setup
-  (erc-services-mode))
-#+end_src
-
-**** Internet
-#+begin_src scheme
-(define-public %emacs-internet-module
-  (package-module (list emacs-elpher)))
-#+end_src
-
-#+begin_src elisp
-(use-package elpher)
-#+end_src
-
-**** TODO Guix Integration
-#+begin_src scheme
-(define %emacs-guix-module
-  (package-module (list emacs-guix)))
-#+end_src
-
-#+begin_src elisp
-(use-package guix)
-#+end_src
-
-This should have a service that ensures a guix repo is in the correct directory.
-#+begin_src elisp
-(with-eval-after-load 'geiser-guile
-  (add-to-list 'geiser-guile-load-path "~/src/guix"))
-
-(with-eval-after-load 'yasnippet
-  (add-to-list 'yas-snippet-dirs "~/src/guix/etc/snippets"))
-
-(load-file "~/src/guix/etc/copyright.el")
-
-(setq copyright-names-regexp
-      (format "%s <%s>" user-full-name user-mail-address))
-#+end_src
-
-**** Debbugs
-#+begin_src scheme
-(define %emacs-debbugs-module
-  (package-module (list emacs-debbugs)))
-#+end_src
-
-#+begin_src elisp
-(use-package debbugs)
-#+end_src
-
-**** Full Emacs Module
-#+begin_src scheme
-(define-public %emacs-full-module
-  (append-home-modules
-   (list %emacs-base-module
-         %emacs-theme-module
-         %emacs-completion-module
-         %emacs-utilities-module
-         %emacs-org-module
-         %emacs-language-full-module
-         %emacs-mail-module
-         %emacs-messaging-module
-         %emacs-internet-module
-         %emacs-guix-module
-         %emacs-debbugs-module)))
 #+end_src
 
 *** Coding Tools
@@ -2440,16 +1172,16 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
 *** Japanese
 **** Japanese Input
-IBus requires the cache to be removed and the following environment variables to be set for Anthy to
-work. See [[https://issues.guix.gnu.org/35610]].
+IBus requires the cache to be removed and the following environment variables to
+be set for Anthy to work. See [[https://issues.guix.gnu.org/35610]].
 #+begin_src shell
 rm -rf ~/.cache/ibus
 #+end_src
 
 #+begin_src scheme
-(define %jpn-input-packages '())
+(define %jpn-packages '())
 
-(define %jpn-input-services
+(define %jpn-services
   (list
    (simple-service 'jpn-input-service
                    home-environment-variables-service-type
@@ -2461,72 +1193,13 @@ rm -rf ~/.cache/ibus
                      ("QT_IM_MODULE" . "ibus")
                      ("XMODIFIERS" . "@im=ibus")))))
 
-(define-public %jpn-input-module
-  (home-module %jpn-input-packages %jpn-input-services))
+(define-public %jpn-module
+  (home-module %jpn-packages %jpn-services))
 #+end_src
 
 **** Study Setup
-***** Anki Installation
-Currently the necessary version of Anki can't be packaged because of NPM dependencies. We have to
-use flatpak instead.
-#+begin_src shell
-flatpak install --user flathub net.ankiweb.Anki
-#+end_src
-
-Downgrading to the Migaku supported version is /required/, as the Migaku addons refuse to run on any
-other version. As of /2021-01-05/, the Migaku supported version is ~v2.1.35~. The following script
-downgrades Anki to the correct version.
-#+begin_src shell
-flatpak update --user \
-        --commit=4b3fce736cd9b2a63fa5639f72f74563c1d3bb108dc93516bbf0af89623975d2 \
-        net.ankiweb.Anki
-#+end_src
-
-When the Migaku supported version is bumped, the correct commit to pin can be found with the
-following command.
-#+begin_src shell
-flatpak remote-info --log --user flathub net.ankiweb.Anki
-#+end_src
-
-To exclude Anki from automatic updates, run the following:
-#+begin_src shell
-flatpak mask --user net.ankiweb.Anki
-#+end_src
-
-We also have to manually put necessary fonts in ~~/.local/share/fonts~ since flatpak doesn't
-recognize Guix font directories. We also can't symlink because of flatpak's sandboxing, so our setup
-script has to copy them manually. See [[Reconfigure Apps]].
-#+begin_src scheme
-;; TODO: Can we set Anki up declaratively?
-(define-public %jpn-study-module
-  (home-module '() '()))
-#+end_src
-
-***** Anki Addons
-- Migaku Japanese: 278530045
-  Japanese accent audio is required for speech features.
-  + [[https://mega.nz/file/yiwlDIaA#e1CQot7oapShNt36Ys5XVOPwf-DsGT8lkw9nMeVG18o][Download]] audio
-  + Unzip audio to Migaku addon folder
-    #+begin_src shell
-    unzip ~/Downloads/accentAudio.zip -d ~/.var/app/net.ankiweb.Anki/data/Anki2/addons21/278530045/user_files/
-    #+end_src
-- Migaku Kanji God: 1872210448
-- Migaku Dictionary: 1655992655
-- Migaku Vacation: 605638174
-- Migaku Retirement: 1666520655
-- Migaku Flexible Grading: [[https://www.patreon.com/posts/45682536]]
-  In Anki, click /Migaku > Enable Pass/Fail/.
-
-***** Migaku Browser Extension
-[[https://www.patreon.com/posts/46934225]]
-
-**** Full Japanese Configuration
-#+begin_src scheme
-(define-public %jpn-full-module
-  (append-home-modules (list
-                        %jpn-input-module
-                        %jpn-study-module)))
-#+end_src
+Migaku setup has been greatly simplified. Just download the addons at
+https://www.migaku.io/download and the browser extension.
 
 *** TODO Full Configuration
 #+begin_src scheme
@@ -2536,13 +1209,13 @@ script has to copy them manually. See [[Reconfigure Apps]].
                         %security-module
                         %git-module
                         %utilities-module
-                        %emacs-full-module
+                        %emacs-module
                         %coding-module
                         %nix-module
                         %conda-module
                         %applications-module
                         %fonts-module
-                        %jpn-full-module)))
+                        %jpn-module)))
 
 (define-public %dm/home-packages (home-module-packages %full-module))
 (define-public %dm/home-services (home-module-services %full-module))
@@ -2747,7 +1420,6 @@ script_cleanup
 :PROPERTIES:
 :header-args+: :tangle bin/df-reconfigure-apps
 :END:
-
 #+begin_src shell :noweb yes
 <<script-utils>>
 script_init
@@ -2762,10 +1434,34 @@ mkdir -p ~/.local/share/fonts
 cp flatpak-fonts/* ~/.local/share/fonts/
 #+end_src
 
-Update nix/flatpak packages.
+Ensure important packages are installed.
+#+begin_src shell
+flatpak install --user              \
+    com.spotify.Client              \
+    com.slack.Slack                 \
+    com.discordapp.Discord          \
+    org.gnome.NetworkDisplays       \
+    us.zoom.Zoom                    \
+    net.ankiweb.Anki
+
+npm -g i                            \
+    yarn                            \
+    typescript                      \
+    eslint                          \
+    markdownlint                    \
+    stylelint                       \
+    pyright                         \
+    bash-language-server            \
+    typescript-language-server
+
+nix-env -iA nixpkgs._1password
+#+end_src
+
+Update nix/flatpak/npm packages.
 #+begin_src shell
 nix-env -u
 flatpak --user update
+npm update -g
 #+end_src
 
 #+begin_src shell :noweb yes
@@ -3142,13 +1838,15 @@ echo "pinentry-program /run/current-system/profile/bin/pinentry-gnome3" >> .gnup
 
 To set up the user:
 - Run ~df-init-user~
-- If ~df-weather~ is acceptable, then run ~df-reconfigure-system~, ~df-reconfigure-home~, and
-  ~df-reconfigure-apps~. Since home services haven't been set up yet, the guile load path needs to
-  be augmented manually on the first run.
+- If ~df-weather~ is acceptable, then run ~df-reconfigure-system &&
+  df-reconfigure-home~. Since home services haven't been set up yet, the guile
+  load path needs to be augmented manually on the first run.
   #+begin_src shell
   export GUILE_LOAD_PATH="$GUILE_LOAD_PATH:${HOME}/.dotfiles"
   #+end_src
-- Reboot and do any necessary manual setup
+- Log out to apply environment variable changes, then run ~df-reconfigure-apps~
+  to complete manual configuration.
+- Reboot and do any necessary manual setup.
 
 Change the following Gnome settings:
 - Tweaks
@@ -3170,28 +1868,6 @@ Change the following Gnome settings:
   + Add any necessary input methods
   + Switch Applications = Alt+Tab
   + Switch windows of an app directly = Super+Tab
-
-The following software has to be installed manually:
-- *Flatpak*
-  - Anki
-  - Slack
-  - Discord
-  - Spotify
-  - Zoom
-  - GNOME Network Displays
-- *NPM*
-  - Pyright
-  - Yarn
-  - Typescript
-  - ESLint
-- *Nix*
-  - 1password
-
-Here is a snippet to instal all necessary flathub apps (except Anki which has special instructions)
-#+begin_src shell
-flatpak install --user -y com.spotify.Client com.slack.Slack com.discordapp.Discord \
-        org.gnome.NetworkDisplays us.zoom.Zoom
-#+end_src
 
 ** Yubikey Setup
 Default pin: 123456
