@@ -622,7 +622,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
    ;; Add scripts and temporary non-guix binaries to path
    (simple-service 'extra-bin-service
                    home-environment-variables-service-type
-                   `(("PATH" . "$PATH:$HOME/.dotfiles/bin:$HOME/.bin")
+                   `(("PATH" . "$PATH:$HOME/.dotfiles/bin:$HOME/.bin:$HOME/.emacs.d/bin")
                      ("GUILE_LOAD_PATH" . "$GUILE_LOAD_PATH:$HOME/.dotfiles")))))
 
 (define-public %shell-module
