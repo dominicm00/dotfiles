@@ -853,7 +853,9 @@ compile_commands.json*
 (use-modules (gnu packages emacs)
              (gnu packages emacs-xyz)
              ;; from rde
-             (gnu home-services emacs))
+             (gnu home-services emacs)
+             ;; from flat
+             (flat packages emacs))
 #+end_src
 
 **** Base
@@ -861,7 +863,7 @@ We use ~use-package~ for the rest of our setup, and ~delight~ to modify mode lin
 is included at the beginning to troubleshoot long load times.
 #+begin_src scheme
 (define %emacs-base-packages
-  (list emacs
+  (list emacs-native-comp
         emacs-use-package
         emacs-delight
         emacs-benchmark-init))
@@ -870,7 +872,7 @@ is included at the beginning to troubleshoot long load times.
   (list
    (service home-emacs-service-type
             (home-emacs-configuration
-             (server-mode? #t)))
+             (package emacs-native-comp)))
 
    (simple-service 'emacs-config-service
                    home-files-service-type
