@@ -1039,7 +1039,6 @@ Olivetti provides max-width buffers for writing prose.
   (package-module (list ripgrep
                         emacs-which-key
                         emacs-vertico
-                        emacs-fussy
                         emacs-marginalia
                         emacs-consult
                         emacs-company
@@ -1063,20 +1062,6 @@ Vertico uses several companion packages.
   :init (vertico-mode)
   ;; Don't display vertico mode
   :delight)
-#+end_src
-
-***** Fussy
-Fussy uses various backends for accurate fuzzy matching.
-#+begin_src elisp
-(use-package fussy
-  :config
-  (push 'fussy completion-styles)
-  (setq
-   ;; For example, project-find-file uses 'project-files which uses
-   ;; substring completion by default. Set to nil to make sure it's using
-   ;; flx.
-   completion-category-defaults nil
-   completion-category-overrides nil))
 #+end_src
 
 ***** Marginalia
@@ -1243,8 +1228,7 @@ YASnippet provides...well...snippets.
                         emacs-persp-mode
                         emacs-hl-todo
                         emacs-undo-tree
-                        emacs-helpful
-                        emacs-ace-popup-menu)))
+                        emacs-helpful)))
 #+end_src
 
 ***** Magit
@@ -1324,14 +1308,6 @@ I maintain that default Emacs undo is dumb and annoying.
          ("C-c C-d" . helpful-at-point)
          ("C-h F" . helpful-function)
          ("C-h C" . helpful-command)))
-#+end_src
-
-***** Ace Popup Menu
-Replace the GUI popup menu with a textual one; especially useful for Flyspell.
-#+begin_src elisp
-(use-package ace-popup-menu
-  :init (ace-popup-menu-mode 1)
-  :delight)
 #+end_src
 
 **** Languages
@@ -2794,6 +2770,23 @@ flatpak --user update
 script_cleanup
 #+end_src
 
+** Reconfigure Guix
+:PROPERTIES:
+:header-args+: :tangle bin/df-reconfigure-guix
+:END:
+
+#+begin_src shell :noweb yes
+<<script-utils>>
+#+end_src
+
+#+begin_src shell
+script_init
+
+guix pull -C channels.scm --allow-downgrades
+
+script_cleanup
+#+end_src
+
 ** Create Install USB
 *** Operating System Definition
 The following operating system definition is derived from our base system definition, but with
@@ -2888,65 +2881,8 @@ script_cleanup
 #+begin_src shell
 script_init
 
-# Abort if a git operation fails
-set -e
-
-pushd $guix_repo > /dev/null
-
-# Update repo
-git fetch origin
-git fetch personal
-
-function commits_between {
-    echo $(git log --oneline ${1}..${2} | wc -l)
-}
-
-# Determine status of personal commits
-personal_behind=$(commits_between locally-applied personal/locally-applied)
-personal_ahead=$(commits_between personal/locally-applied locally-applied)
-
-previous_branch=$(git rev-parse --abbrev-ref HEAD)
-
-if [[ $previous_branch != "locally-applied" ]]; then
-    git checkout locally-applied
-fi
-
-if (( $personal_behind != 0 )); then
-    echo "Pulling ${personal_behind} new personal commits."
-
-    if (( $personal_ahead != 0 )); then
-        echo "Ahead by ${personal_ahead} commits; attempting to rebase."
-    fi
-
-    git pull --rebase personal locally-applied
-fi
-
-# Determine status of guix commits
-guix_ahead=$(commits_between locally-applied origin/master)
-
-if (( $guix_ahead != 0 )); then
-    echo "Pulling ${guix_ahead} new guix commits."
-    git rebase origin/master
-fi
-
-if (( $(( $personal_ahead + $guix_ahead )) != 0 )); then
-    while true; do
-        read -p "Personal remote is behind; update? (y/n) " yn
-        case $yn in
-            [Yy]* ) git push --force-with-lease personal; break;;
-            [Nn]* ) break;;
-            ,* ) echo "Please answer yes or no.";;
-        esac
-    done
-fi
-
-if [[ $previous_branch != "locally-applied" ]]; then
-    git checkout ${previous_branch}
-fi
-
-popd > /dev/null
-
-guix pull --disable-authentication --allow-downgrades -C channels.scm
+guix pull -C base-channels.scm
+guix describe --format=channels > channels.scm
 nix-channel --update
 
 script_cleanup
@@ -2996,7 +2932,6 @@ Initialize required git repos:
 #+begin_src shell
 git clone https://git.savannah.gnu.org/git/guix.git ~/src/guix
 git remote add -f personal git\@git.sr.ht\:\~dominicm/guix
-git checkout -b locally-applied personal/locally-applied
 #+end_src
 
 Finally ensure guix is up to date
