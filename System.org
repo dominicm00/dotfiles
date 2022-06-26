@@ -865,7 +865,7 @@ compile_commands.json*
              ;; for native compilation
              (flat packages emacs))
 
-(define %emacs emacs-native-comp)
+(define %emacs emacs-pgtk-native-comp)
 
 (define-public dm/emacs-org-protocol
   (package
