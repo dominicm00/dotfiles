@@ -918,6 +918,7 @@ compile_commands.json*
    texlive              ; \writing{\with{\symbols}}
    (list openjdk11 "jdk")
    graphviz             ; org mode vizualizations
+   dm/languagetool      ; grammar checking
 
    ;; Mail
    mu

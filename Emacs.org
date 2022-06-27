@@ -88,7 +88,7 @@
        :checkers
        syntax              ; tasing you for every semicolon you forget
        (spell +aspell) ; tasing you for misspelling mispelling
-       ;;grammar           ; tasing grammar mistake every you make
+       grammar           ; tasing grammar mistake every you make
 
        :tools
        ;;ansible
@@ -294,6 +294,10 @@
 
 ;; This shouldn't even be a config
 (global-auto-revert-mode 1)
+
+;; Variables
+(defvar dm/profile "~/.guix-home/profile"
+  "Path to guix profile with installed applications.")
 #+end_src
 
 ** Colemak-DHm Keybindings
@@ -534,6 +538,12 @@ Then we hook in our helper functions.
 ** Debbugs
 #+begin_src elisp
 (use-package! debbugs)
+#+end_src
+
+** Grammar Checking
+#+begin_src elisp
+(setq langtool-language-tool-jar
+      (concat dm/profile "/share/languagetool/languagetool-commandline.jar"))
 #+end_src
 
 ** Extra Languages

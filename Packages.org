@@ -72,6 +72,34 @@ The default kernel and firmware is defined here to make it easier to extend.
 (define-public %dm/firmware (list linux-firmware))
 #+end_src
 
+** Language Tool
+#+begin_src scheme
+(use-modules (guix build-system copy))
+
+(define-public dm/languagetool
+  (package
+   (name "languagetool")
+   (version "5.7")
+   (source
+    (origin
+     (method url-fetch/zipbomb)
+     (uri
+      (string-append
+       "https://languagetool.org/download/LanguageTool-"
+       version ".zip"))
+     (sha256
+      (base32
+       "0yffnlvk4kljjixj40jn069nxkri7srl5lxrzz29illlzbvs6z0c"))))
+   (build-system copy-build-system)
+   (arguments
+    `(#:install-plan
+      `((,(string-append "LanguageTool-" ,version) "share/languagetool"))))
+   (home-page "https://languagetool.org/")
+   (synopsis "A multilingual style, grammar, and spell checker")
+   (description "")
+   (license license:lgpl2.1)))
+#+end_src
+
 * To be Upstreamed
 ** Sof Firmware
 Newer sof-firmware
