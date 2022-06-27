@@ -1202,6 +1202,11 @@ rm -rf ~/.cache/ibus
 Migaku setup has been greatly simplified. Just download the addons at
 https://www.migaku.io/download and the browser extension.
 
+You may have to give Anki filesystem permissions to install downloaded addons:
+#+begin_src shell
+flatpak --user override net.ankiweb.Anki --filesystem=home:ro
+#+end_src
+
 *** TODO Full Configuration
 #+begin_src scheme
 (define-public %full-module
