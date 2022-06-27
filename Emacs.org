@@ -518,13 +518,13 @@ Then we hook in our helper functions.
 #+begin_src elisp
 (use-package! guix)
 
-(defvar guix-repo-path "~/src/guix"
+(defvar dm/guix-repo-path "~/src/guix"
   "Path to locally available guix repository.")
 
 (after! yasnippet
-  (add-to-list 'yas-snippet-dirs (concat guix-repo-path "/etc/snippets")))
+  (add-to-list 'yas-snippet-dirs (concat dm/guix-repo-path "/etc/snippets")))
 
-(load! "copyright.el" (concat guix-repo-path "/etc") t)
+(load! "copyright.el" (concat dm/guix-repo-path "/etc") t)
 
 (setq copyright-names-regexp
       (format "%s <%s>" user-full-name user-mail-address))
