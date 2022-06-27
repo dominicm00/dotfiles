@@ -423,14 +423,6 @@
                                  :key ?e))))))
 #+end_src
 
-** Completion
-#+begin_src elisp
-(use-package! fussy
-  :config
-  (add-to-list 'completion-styles 'fussy t)
-  (setq fussy-filter-fn 'fussy-filter-orderless))
-#+end_src
-
 ** Org
 #+begin_src elisp
 (defun transform-square-brackets (string)
@@ -607,9 +599,6 @@ Then we hook in our helper functions.
 ;(unpin! pinned-package another-pinned-package)
 ;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
 ;(unpin! t)
-
-;; Better completion-style scoring
-(package! fussy)
 
 ;; Only the instructions you need
 (package! mips-mode)
