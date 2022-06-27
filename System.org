@@ -1460,6 +1460,7 @@ nix-env -iA nixpkgs._1password
 
 Update nix/flatpak/npm packages.
 #+begin_src shell
+nix-channel --update
 nix-env -u
 flatpak --user update
 npm update -g
@@ -1568,7 +1569,7 @@ tput setaf 2; echo "Installation ISO successfully created at ./installer.iso"; t
 script_cleanup
 #+end_src
 
-** Update Packages Definitions
+** Update Guix
 :PROPERTIES:
 :header-args+: :tangle bin/df-update
 :END:
@@ -1582,7 +1583,6 @@ script_init
 
 guix pull -C base-channels.scm
 guix describe --format=channels > channels.scm
-nix-channel --update
 
 script_cleanup
 #+end_src
