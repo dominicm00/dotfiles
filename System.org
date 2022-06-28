@@ -907,7 +907,10 @@ compile_commands.json*
                      ("EDITOR" . "$VISUAL")))
    (simple-service 'isync-mail-config-service
                    home-files-service-type
-                   `((".mbsyncrc" ,(local-file "./mbsyncrc"))))))
+                   `((".mbsyncrc" ,(local-file "./mbsyncrc"))))
+   (simple-service 'clangd-config-service
+                   home-xdg-configuration-files-service-type
+                   `(("clangd/config.yaml" ,(local-file "./clangd-config.yaml"))))))
 
 (define %emacs-packages
   (list
@@ -1025,6 +1028,13 @@ Patterns * !Drafts
 Create Both
 Expunge Both
 SyncState *
+#+end_src
+
+**** Clangd Configuration
+#+begin_src yaml :tangle base/clangd-config.yaml
+Diagnostics:
+  ClangTidy:
+    Add: *
 #+end_src
 
 *** Coding Tools
