@@ -2,10 +2,11 @@
 *
 !.gitignore
 !*.org
-!base-channels.scm
 !channels.scm
+!lock.scm
 !tangle.sh
-!substitute-key.pub
+!nix/
+!nix/flake.lock
 !secrets/
 !secrets/*
 !secrets/**/*

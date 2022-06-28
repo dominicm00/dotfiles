@@ -593,6 +593,14 @@ Certain services need to have modified packages to run with proprietary nvidia d
                   `(,(plain-file
                       (string-append script "-profile")
                       (string-append "source /run/current-system/profile/etc/profile.d/" script ".sh")))))
+
+(define-public (profile-service name path)
+  "Creates a service that sources a script."
+  (simple-service 'profile-service
+                  home-shell-profile-service-type
+                  `(,(plain-file
+                      (string-append name "-profile")
+                      (string-append "source " path)))))
 #+end_src
 
 *** Shell
@@ -1026,7 +1034,6 @@ SyncState *
              (gnu packages gdb)
              (gnu packages valgrind)
              (gnu packages python)
-             (gnu packages node)
              (gnu packages docker)
              (gnu packages cmake)
              (gnu packages base)
@@ -1045,7 +1052,6 @@ SyncState *
          lldb
          valgrind
          python
-         node-lts
          docker-cli
          zeal)
 
@@ -1067,6 +1073,11 @@ SyncState *
                     `(("PATH" . "$PATH:$HOME/.npm_global/bin"))))))
 #+end_src
 
+The nix version of nodejs is used since the Guix version (v14) is too old at the time of writing.
+#+begin_src nix :noweb-ref nix-packages
+nodejs
+#+end_src
+
 *** TODO Nix
 Many useful applications are not available in the Guix package repository due to their licensing requirements. Until I learn
 to create Guix packages, the simplest solution is to use Nix packages. In the current setup, all Nix packages will be tangled
@@ -1082,10 +1093,19 @@ The following Nix config allows unfree packages and sets variables for path/desk
 (define %nix-services
   (list
    (system-profile-service "nix")
+   (profile-service "home-manager" "~/.nix-profile/etc/profile.d/hm-session-vars.sh")
+
    (simple-service 'nix-unfree-config-service
-                   home-files-service-type
-                   `((".config/nixpkgs/config.nix" ,(plain-file "nix-unfree-config"
-								"{ allowUnfree = true; }"))))
+                   home-xdg-configuration-files-service-type
+                   `(("nixpkgs/config.nix"
+                      ,(plain-file "nix-unfree-config"
+                                   "{ allowUnfree = true; }"))))
+
+   (simple-service 'nix-config-service
+                   home-xdg-configuration-files-service-type
+                   `(("nix/nix.conf"
+                      ,(plain-file "nix-config"
+                                   "experimental-features = nix-command flakes"))))
 
    (simple-service 'nix-env-service
                    home-environment-variables-service-type
@@ -1094,10 +1114,74 @@ The following Nix config allows unfree packages and sets variables for path/desk
                    ;; global profile
                    `(("PATH" . "$PATH:$HOME/.nix-profile/bin")
                      ("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.nix-profile/share")
-                     ("XDG_CONFIG_DIRS" . "$XDG_CONFIG_DIRS:$HOME/.nix-profile/etc/xdg")))))
+                     ("XDG_CONFIG_DIRS" . "$XDG_CONFIG_DIRS:$HOME/.nix-profile/etc/xdg")
+                     ("NIX_PATH" . "$HOME/.nix-defexpr/channels:/nix/var/nix/profiles/per-user/root/channels")))))
 
 (define-public %nix-module
   (home-module (list nix) %nix-services))
+#+end_src
+
+#+begin_src nix :tangle nix/flake.nix
+{
+  description = "Personal Home Manager configuration";
+
+  inputs = {
+    # Specify the source of Home Manager and Nixpkgs.
+    nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = { nixpkgs, home-manager, ... }:
+    let
+      system = "x86_64-linux";
+      pkgs = import nixpkgs {
+        inherit system;
+        config.allowUnfree = true;
+      };
+    in {
+      homeConfigurations.dominic = home-manager.lib.homeManagerConfiguration {
+        inherit pkgs;
+
+        # Specify your home configuration modules here, for example,
+        # the path to your home.nix.
+        modules = [
+          ./home.nix
+        ];
+      };
+    };
+}
+#+end_src
+
+#+begin_src nix :tangle nix/home.nix :noweb yes
+{ config, pkgs, ... }:
+
+{
+  # Home Manager needs a bit of information about you and the
+  # paths it should manage.
+  home.username = "dominic";
+  home.homeDirectory = "/home/dominic";
+  xdg.stateHome = "/home/dominic/.local/var/lib";
+
+  # This value determines the Home Manager release that your
+  # configuration is compatible with. This helps avoid breakage
+  # when a new Home Manager release introduces backwards
+  # incompatible changes.
+  #
+  # You can update Home Manager without changing this value. See
+  # the Home Manager release notes for a list of state version
+  # changes in each release.
+  home.stateVersion = "22.05";
+
+  # Let Home Manager install and manage itself.
+  programs.home-manager.enable = true;
+
+  home.packages = with pkgs; [
+    <<nix-packages>>
+  ];
+}
 #+end_src
 
 *** Conda
@@ -1149,6 +1233,10 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
 (define-public %applications-module
   (home-module %applications-packages %applications-services))
+#+end_src
+
+#+begin_src nix :noweb-ref nix-packages
+_1password-gui
 #+end_src
 
 *** Fonts
@@ -1418,6 +1506,7 @@ script_cleanup
 machine_script_init $1
 
 guix home -L . reconfigure --allow-downgrades machines/${MACHINE}-home.scm
+home-manager switch --flake 'path:nix#dominic'
 
 script_cleanup
 #+end_src
@@ -1464,8 +1553,6 @@ npm -g i                            \
 
 Update nix/flatpak/npm packages.
 #+begin_src shell
-nix-channel --update
-nix-env -u
 flatpak --user update
 npm update -g
 #+end_src
@@ -1486,7 +1573,7 @@ script_cleanup
 #+begin_src shell
 script_init
 
-guix pull -C channels.scm --allow-downgrades
+guix pull -C lock.scm --allow-downgrades
 
 script_cleanup
 #+end_src
@@ -1573,7 +1660,7 @@ tput setaf 2; echo "Installation ISO successfully created at ./installer.iso"; t
 script_cleanup
 #+end_src
 
-** Update Guix
+** Update Package Definitions
 :PROPERTIES:
 :header-args+: :tangle bin/df-update
 :END:
@@ -1585,8 +1672,10 @@ script_cleanup
 #+begin_src shell
 script_init
 
-guix pull -C base-channels.scm
-guix describe --format=channels > channels.scm
+guix pull -C channels.scm
+guix describe --format=channels > lock.scm
+
+nix flake update 'path:nix'
 
 script_cleanup
 #+end_src
@@ -1604,10 +1693,10 @@ script_cleanup
 machine_script_init $1
 #+end_src
 
-The main step here is setting up nix, which can be done with the following:
+Set up nix; this is done once to bootstrap home-manager.
 #+begin_src shell
-nix-channel --add https://nixos.org/channels/nixpkgs-unstable
-nix-channel --update
+nix build --no-link 'path:.#homeConfigurations.dominic.activationPackage'
+"$(nix path-info path:.#homeConfigurations.dominic.activationPackage)"/activate
 #+end_src
 
 Add flatpak remote:
