@@ -1274,7 +1274,7 @@ _1password-gui
 IBus requires the cache to be removed and the following environment variables to
 be set for Anthy to work. See [[https://issues.guix.gnu.org/35610]].
 #+begin_src shell
-rm -rf ~/.cache/ibus
+rm -rf ~/.cache/ibus ~/.config/ibus
 #+end_src
 
 #+begin_src scheme
