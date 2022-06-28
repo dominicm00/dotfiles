@@ -66,8 +66,8 @@ The default kernel and firmware is defined here to make it easier to extend.
 (use-modules (nongnu packages linux)
              (gnu packages linux))
 
-(define-public %dm/kernel (use-kernel-config linux "linux-configs/general.config"))
-(define-public %dm/kernel-lts (use-kernel-config linux-lts "linux-configs/general-lts.config"))
+(define-public %dm/kernel (use-kernel-config linux "../linux-configs/general.config"))
+(define-public %dm/kernel-lts (use-kernel-config linux-lts "../linux-configs/general-lts.config"))
 (define-public %dm/kernel-nvidia linux-lts)
 (define-public %dm/firmware (list linux-firmware))
 #+end_src
