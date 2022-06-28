@@ -1458,9 +1458,8 @@ npm -g i                            \
     stylelint                       \
     pyright                         \
     bash-language-server            \
-    typescript-language-server
-
-nix-env -iA nixpkgs._1password
+    typescript-language-server      \
+    yaml-language-server
 #+end_src
 
 Update nix/flatpak/npm packages.
