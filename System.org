@@ -911,7 +911,10 @@ compile_commands.json*
                    `((".mbsyncrc" ,(local-file "./mbsyncrc"))))
    (simple-service 'clangd-config-service
                    home-xdg-configuration-files-service-type
-                   `(("clangd/config.yaml" ,(local-file "./clangd-config.yaml"))))))
+                   `(("clangd/config.yaml" ,(local-file "./clangd-config.yaml"))))
+   (simple-service 'proselint-config-service
+                   home-xdg-configuration-files-service-type
+                   `(("proselint/config.json" ,(local-file "./proselint-config.json"))))))
 
 (define %emacs-packages
   (list
@@ -1057,6 +1060,16 @@ SyncState *
 Diagnostics:
   ClangTidy:
     Add: *
+#+end_src
+
+**** Proselint Configuration
+#+begin_src json :tangle base/proselint-config.json
+{
+    "checks": {
+        "annotations.misc": false,
+        "lexical_illusions.misc": false
+    }
+}
 #+end_src
 
 *** Coding Tools
