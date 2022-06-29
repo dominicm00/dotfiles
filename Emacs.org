@@ -433,24 +433,63 @@
   (subst-char-in-string
    ?\[ ?\( (subst-char-in-string ?\] ?\) string)))
 
+(setq +org-capture-todo-file "Inbox.org"
+      +org-capture-emails-file "Inbox.org"
+      +org-capture-projects-file "Projects.org"
+      +org-capture-notes-file "Notes.org")
+
+(defun dm/org-capture-to-project-heading ()
+  (let* ((project-file (concat org-directory +org-capture-projects-file))
+         (projects
+          (org-map-entries
+           `(lambda () (nth 4 (org-heading-components)))
+           "+LEVEL=1"
+           (list project-file)))
+         (project (completing-read "Project: " projects nil 'confirm)))
+    (org-capture-set-target-location (list 'file+headline project-file project))))
+
 (after! org
   ;; Add "text" keyword for plaintext files
   (add-to-list 'org-src-lang-modes '("text" . fundamental))
 
+  ;; Headline todo keywords
+  (setq org-todo-keywords
+        '((sequence "FILE(f)"
+                    "TODO(t)"
+                    "PROJ(p)"
+                    "LOOP(r)"
+                    "STRT(s)"
+                    "WAIT(w)"
+                    "HOLD(h)"
+                    "IDEA(i)"
+                    "|"
+                    "DONE(d)"
+                    "KILL(k)")
+          (sequence "[ ](T)" "[-](S)" "[?](W)" "|" "[X](D)")
+          (sequence "|" "OKAY(o)" "YES(y)" "NO(n)")))
+
+
   ;; Capture templates
   (setq org-capture-templates
-        `(("i" "Inbox" entry (file "Inbox.org")
+        `(("i" "Inbox" entry (file ,+org-capture-todo-file)
            "* FILE %?
 Captured on: %U")
-          ("p" "Protocol" entry (file "Inbox.org")
+          ("n" "Note" entry (file ,+org-capture-todo-file)
            "* FILE %^{Title}
-Source: %u, [[%:link][%(transform-square-brackets\"%:description\")]]
-
 \#+BEGIN_QUOTE
 %i
 \#+END_QUOTE
 %?\n")
-          ("L" "Protocol Link" entry (file "Inbox.org")
+
+          ;; Project templates
+          ("p" "Project related captures")
+          ("pt" "Project Todo" entry (file+function
+                                      ,+org-capture-projects-file
+                                      dm/org-capture-to-project-heading)
+           "** TODO %i%?")
+
+          ("G" "Generated captures from external applications")
+          ("GB" "Bookmarklet" entry (file ,+org-capture-todo-file)
            "* FILE \
 [[%:link][%(transform-square-brackets\"%:description\")]]
 Captured on: %U"
