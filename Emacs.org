@@ -438,15 +438,15 @@
       +org-capture-projects-file "Projects.org"
       +org-capture-notes-file "Notes.org")
 
-(defun dm/org-capture-to-project-heading ()
-  (let* ((project-file (concat org-directory +org-capture-projects-file))
-         (projects
-          (org-map-entries
-           `(lambda () (nth 4 (org-heading-components)))
-           "+LEVEL=1"
-           (list project-file)))
-         (project (completing-read "Project: " projects nil 'confirm)))
-    (org-capture-set-target-location (list 'file+headline project-file project))))
+(defun dm/org-goto-project-heading ()
+  "Go to a project heading in Projects.org"
+  (interactive)
+  (find-file (concat org-directory +org-capture-projects-file))
+  (let* ((projects-list
+          (org-map-entries #'org-get-heading "+LEVEL=1"))
+         (project-headline
+          (completing-read "Project: " projects-list nil 'confirm)))
+    (goto-char (org-find-exact-headline-in-buffer project-headline nil t))))
 
 (after! org
   ;; Add "text" keyword for plaintext files
@@ -483,10 +483,8 @@ Captured on: %U")
 
           ;; Project templates
           ("p" "Project related captures")
-          ("pt" "Project Todo" entry (file+function
-                                      ,+org-capture-projects-file
-                                      dm/org-capture-to-project-heading)
-           "** TODO %i%?")
+          ("pt" "Project Todo" entry (function dm/org-goto-project-heading)
+           "* TODO %i%?")
 
           ("G" "Generated captures from external applications")
           ("GB" "Bookmarklet" entry (file ,+org-capture-todo-file)
