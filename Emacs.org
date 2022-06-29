@@ -343,7 +343,10 @@
   (add-hook 'message-send-hook 'mml-secure-message-sign-pgpmime)
 
   ;; use plain text by default
-  (setq +mu4e-compose-org-msg-toggle-next nil))
+  (setq +mu4e-compose-org-msg-toggle-next nil)
+
+  ;; disable "pretty" bullet list
+  (setq +mu4e-main-bullet "*"))
 
 (use-package! mu4e-actions
   :after mu4e
