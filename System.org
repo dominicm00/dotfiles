@@ -952,6 +952,22 @@ compile_commands.json*
   (home-module %emacs-packages %emacs-services))
 #+end_src
 
+#+begin_src nix :noweb-ref nix-node-packages
+typescript
+
+# Language servers
+bash-language-server
+pyright
+typescript-language-server
+yaml-language-server
+
+# Formatting/linting
+eslint
+# markdownlint; not provided in nixpkgs
+stylelint
+js-beautify
+#+end_src
+
 **** Mbsync Configuration
 #+begin_src text :tangle base/mbsyncrc
 IMAPAccount gmail
@@ -1094,6 +1110,10 @@ The nix version of nodejs is used since the Guix version (v14) is too old at the
 nodejs
 #+end_src
 
+#+begin_src nix :noweb-ref nix-node-packages
+yarn
+#+end_src
+
 *** TODO Nix
 Many useful applications are not available in the Guix package repository due to their licensing requirements. Until I learn
 to create Guix packages, the simplest solution is to use Nix packages. In the current setup, all Nix packages will be tangled
@@ -1196,7 +1216,9 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
   home.packages = with pkgs; [
     <<nix-packages>>
-  ];
+  ] ++ (with pkgs.nodePackages; [
+    <<nix-node-packages>>
+  ]);
 }
 #+end_src
 
@@ -1555,22 +1577,14 @@ flatpak install --user              \
     us.zoom.Zoom                    \
     net.ankiweb.Anki
 
-npm -g i                            \
-    yarn                            \
-    typescript                      \
-    eslint                          \
-    markdownlint                    \
-    stylelint                       \
-    pyright                         \
-    bash-language-server            \
-    typescript-language-server      \
-    yaml-language-server
+npm -g install                      \
+    markdownlint
 #+end_src
 
 Update nix/flatpak/npm packages.
 #+begin_src shell
+npm -g update
 flatpak --user update
-npm update -g
 #+end_src
 
 #+begin_src shell :noweb yes
