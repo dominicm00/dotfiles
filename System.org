@@ -1613,7 +1613,7 @@ script_cleanup
 The following operating system definition is derived from our base system definition, but with
 ~file-system~ and ~bootloader~ declarations from the official installation media. This is necessary
 since our file system and bootloader configuration is necessarily different than the install
-media. For convienence, tools we are likely to use are also included.
+media. For convenience, tools we are likely to use are also included.
 #+begin_src scheme :tangle base/install.scm
 (use-modules (gnu)
              (gnu system)
@@ -1642,7 +1642,7 @@ media. For convienence, tools we are likely to use are also included.
  (firmware %dm/firmware)
 
  ;; Add the 'net.ifnames' argument to prevent network interfaces
- ;; from having really long names.  This can cause an issue with
+ ;; from having really long names. This can cause an issue with
  ;; wpa_supplicant when you try to connect to a wifi network.
  (kernel-arguments '("quiet" "modprobe.blacklist=radeon" "net.ifnames=0"))
 
