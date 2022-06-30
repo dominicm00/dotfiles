@@ -599,7 +599,8 @@ Then we hook in our helper functions.
 ** Extra Languages
 *** MIPS
 #+begin_src elisp
-(use-package! mips-mode)
+(use-package! mips-mode
+  :commands mips-mode)
 #+end_src
 
 * Packages
