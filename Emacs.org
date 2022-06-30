@@ -596,6 +596,13 @@ Then we hook in our helper functions.
       (concat dm/profile "/share/languagetool/languagetool-commandline.jar"))
 #+end_src
 
+** Sourcehut
+#+begin_src elisp
+(use-package! srht
+  :config
+  (setq srht-username "dominicm"))
+#+end_src
+
 ** Extra Languages
 *** MIPS
 #+begin_src elisp
@@ -661,4 +668,7 @@ Then we hook in our helper functions.
 
 (package! guix)
 (package! debbugs)
+(package! srht
+  :recipe
+  (:files ("*.el" "lisp/*.el")))
 #+end_src
