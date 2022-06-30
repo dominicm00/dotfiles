@@ -1077,7 +1077,6 @@ Diagnostics:
 (use-modules (gnu packages sml)
              (gnu packages llvm)
              (gnu packages gdb)
-             (gnu packages valgrind)
              (gnu packages python)
              (gnu packages docker)
              (gnu packages cmake)
@@ -1095,7 +1094,6 @@ Diagnostics:
          gnu-make
          gdb
          lldb
-         valgrind
          python
          docker-cli
          zeal)
