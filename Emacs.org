@@ -495,7 +495,6 @@ Captured on: %U"
 
 (map! :after org
       :map org-mode-map
-      :localleader
       "N" #'org-add-note
       "w" #'org-babel-tangle)
 #+end_src
@@ -583,11 +582,11 @@ Then we hook in our helper functions.
   :config
   (setq debbugs-gnu-default-packages '("guix-patches" "guix")))
 
-(map! :leader
-      (:prefix "o"
+(map! (:map doom-leader-open-map
        :desc "GNU Debbugs" "G" #'debbugs-gnu)
-      (:prefix "s"
-       :desc "Search GNU Debbugs" "G" #'debbugs-gnu-search))
+
+      (:map doom-leader-search-map
+      :desc "Search GNU Debbugs" "G" #'debbugs-gnu-search))
 #+end_src
 
 ** Grammar Checking
