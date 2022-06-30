@@ -578,7 +578,16 @@ Then we hook in our helper functions.
 
 ** Debbugs
 #+begin_src elisp
-(use-package! debbugs)
+(use-package! debbugs
+  :commands debbugs-gnu debbugs-gnu-search
+  :config
+  (setq debbugs-gnu-default-packages '("guix-patches" "guix")))
+
+(map! :leader
+      (:prefix "o"
+       :desc "GNU Debbugs" "G" #'debbugs-gnu)
+      (:prefix "s"
+       :desc "Search GNU Debbugs" "G" #'debbugs-gnu-search))
 #+end_src
 
 ** Grammar Checking
