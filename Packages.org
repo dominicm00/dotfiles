@@ -649,6 +649,40 @@ requires mesa.")
         (replace package))))
 #+end_src
 
+** LLDB MI
+#+begin_src scheme
+(use-modules (guix build-system cmake)
+             (gnu packages llvm))
+
+(define-public dm/lldb-mi
+  (let ((commit "2388bd74133bc21eac59b2e2bf97f2a30770a315")
+        (revision "0"))
+    (package
+      (name "lldb-mi")
+      (version (git-version "1.0" revision commit))
+      (source
+       (origin
+         (uri (git-reference
+               (url "https://github.com/lldb-tools/lldb-mi")
+               (commit commit)))
+         (method git-fetch)
+         (file-name (git-file-name name version))
+         (sha256
+          (base32
+           "1ag7dvdg5hxyzh3ngawxlb84x9n44mix96qa6q4zlrjqccwsc6x8"))))
+      (build-system cmake-build-system)
+      (inputs (list lldb llvm))
+      (arguments
+       (list
+        ;; XXX: Has tests but are run in build phase
+        #:tests? #f))
+      (home-page "https://github.com/lldb-tools/lldb-mi")
+      (synopsis "Machine interface driver for LLDB")
+      (description "Machine interface driver for LLDB")
+      ;; fix license
+      (license license:expat))))
+#+end_src
+
 ** Emacs
 *** Modules
 #+begin_src scheme

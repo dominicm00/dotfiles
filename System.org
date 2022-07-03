@@ -939,6 +939,7 @@ compile_commands.json*
    python-isort         ; python import sorting
    python-pyflakes
    editorconfig-core-c  ; fast .editorconfig
+   dm/lldb-mi           ; DAP-mode with lldb
 
    ;; Mail
    mu
