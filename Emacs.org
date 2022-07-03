@@ -460,6 +460,9 @@
   ;; Add "text" keyword for plaintext files
   (add-to-list 'org-src-lang-modes '("text" . fundamental))
 
+  ;; Text property folds don't work with search so revert for now.
+  (setq org-fold-core-style 'overlays)
+
   ;; Headline todo keywords
   (setq org-todo-keywords
         '((sequence "FILE(f)"
