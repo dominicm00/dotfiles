@@ -1737,8 +1737,8 @@ machine_script_init $1
 
 Set up nix; this is done once to bootstrap home-manager.
 #+begin_src shell
-nix build --no-link 'path:.#homeConfigurations.dominic.activationPackage'
-"$(nix path-info path:.#homeConfigurations.dominic.activationPackage)"/activate
+nix --extra-experimental-features nix-command --extra-experimental-features flakes build --no-link 'path:nix#homeConfigurations.dominic.activationPackage'
+"$(nix --extra-experimental-features nix-command --extra-experimental-features flakes path-info path:nix#homeConfigurations.dominic.activationPackage)"/activate
 #+end_src
 
 Add flatpak remote:
