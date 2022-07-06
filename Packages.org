@@ -52,13 +52,15 @@ agent from the Gnome keyring entirely.
 ** Linux
 This helper function modifies a linux kernel package to use a local config file.
 #+begin_src scheme
-(define-public (use-kernel-config kernel config-name)
-  (package
-   (inherit kernel)
-   (native-inputs
-     `(("kconfig" ,(local-file config-name))
-      ,@(alist-delete "kconfig"
-                      (package-native-inputs kernel))))))
+(define-syntax use-kernel-config
+  (syntax-rules ()
+    ((use-kernel-config kernel config-file)
+     (package
+      (inherit kernel)
+      (native-inputs
+       `(("kconfig" ,(local-file config-file))
+         ,@(alist-delete "kconfig"
+                         (package-native-inputs kernel))))))))
 #+end_src
 
 The default kernel and firmware is defined here to make it easier to extend.
@@ -67,8 +69,8 @@ The default kernel and firmware is defined here to make it easier to extend.
              (gnu packages linux))
 
 (define-public %dm/kernel (use-kernel-config linux "../linux-configs/general.config"))
-(define-public %dm/kernel-lts (use-kernel-config linux-lts "../linux-configs/general-lts.config"))
-(define-public %dm/kernel-nvidia linux-lts)
+(define-public %dm/kernel-lts (use-kernel-config linux-5.15 "../linux-configs/general-lts.config"))
+(define-public %dm/kernel-nvidia linux-5.15)
 (define-public %dm/firmware (list linux-firmware))
 #+end_src
 
