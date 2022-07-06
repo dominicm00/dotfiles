@@ -677,6 +677,9 @@ Then we hook in our helper functions.
 ;; Only the instructions you need
 (package! mips-mode)
 
+;; Proselint obseletes writegood-mode
+(package! writegood-mode :disable t)
+
 (package! guix)
 (package! debbugs)
 (package! srht
