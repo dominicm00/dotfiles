@@ -302,10 +302,11 @@
 
 ** Fonts
 #+begin_src elisp
-(setq doom-font (font-spec :family "Hack")
-      doom-variable-pitch-font (font-spec :family "Noto Sans")
-      doom-unicode-font (font-spec :family "Noto Mono")
-      doom-serif-font (font-spec :family "Noto Serif"))
+(after! unicode-fonts
+  (setq doom-font (font-spec :family "Hack")
+        doom-variable-pitch-font (font-spec :family "Noto Sans")
+        doom-unicode-font (font-spec :family "Noto Sans")
+        doom-serif-font (font-spec :family "Noto Serif")))
 #+end_src
 
 ** Colemak-DHm Keybindings
