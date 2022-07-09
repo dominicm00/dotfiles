@@ -636,6 +636,11 @@ Certain services need to have modified packages to run with proprietary nvidia d
   (home-module %shell-packages %shell-services))
 #+end_src
 
+If ~$TERM~ is ~dumb~ (i.e. a Tramp session), skip shell customization.
+#+begin_src shell
+[[ $TERM == "dumb" ]] && unsetopt zle && PS1='$ ' && return
+#+end_src
+
 Conda is a special snowflake and needs to be sourced in interactive shells.
 #+begin_src shell
 source ~/.guix-home/profile/etc/profile.d/conda.sh
