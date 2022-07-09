@@ -10,6 +10,11 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
 #+end_src
 
 * Universal Configuration
+** Constants
+#+begin_src text :noweb-ref nebula-lighthouse-ip
+138.197.228.208
+#+end_src
+
 ** Base System Configuration
 :PROPERTIES:
 :header-args+: :tangle base/system.scm
@@ -1127,6 +1132,11 @@ The nix version of nodejs is used since the Guix version (v14) is too old at the
 nodejs
 #+end_src
 
+Go packaging is dumb and stupid.
+#+begin_src nix :noweb-ref nix-packages
+nebula
+#+end_src
+
 #+begin_src nix :noweb-ref nix-node-packages
 yarn
 #+end_src
@@ -1403,7 +1413,7 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
 * Machine Configurations
 ** XPS 9700
 *** System
-#+begin_src scheme :tangle machines/xps-9700-system.scm
+#+begin_src scheme :tangle machines/xps-9700/system.scm
 (use-modules (base system)
              (base packages)
              (gnu)
@@ -1411,18 +1421,23 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
              (gnu services xorg))
 
 (operating-system
- (inherit %dm/operating-system)
- ;; SOF binaries are required for our soundcard
- (firmware (cons* dm/sof-firmware %dm/firmware))
- (packages (cons* dm/sof-tools %dm/system-packages))
- ;; Use laptop power services
- (services (dm/allow-substitutes %dm/laptop-system-services))
- ;; Use colemak keyboard layout
- (keyboard-layout %colemak-layout))
+  (inherit %dm/operating-system)
+  ;; SOF binaries are required for our soundcard
+  (firmware (cons* dm/sof-firmware %dm/firmware))
+  (packages (cons* dm/sof-tools %dm/system-packages))
+  ;; Use laptop power services
+  (services (cons*
+             (service nebula-service-type
+                      (nebula-configuration
+                       (config-file
+                        (local-file "nebula-config.yml"))))
+             (dm/allow-substitutes %dm/laptop-system-services)))
+  ;; Use colemak keyboard layout
+  (keyboard-layout %colemak-layout))
 #+end_src
 
 *** Home
-#+begin_src scheme :tangle machines/xps-9700-home.scm
+#+begin_src scheme :tangle machines/xps-9700/home.scm
 (use-modules (base home)
              (gnu home))
 
@@ -1434,7 +1449,7 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
 #+end_src
 
 *** Extra Grub Entries
-#+begin_src text :tangle machines/xps-9700-grub
+#+begin_src text :tangle machines/xps-9700/grub
 menuentry "Haiku" {
   insmod part_gpt
   insmod fat
@@ -1452,20 +1467,224 @@ menuentry "Windows" {
 }
 #+end_src
 
+*** Nebula Configuration
+#+begin_src yaml :noweb yes :tangle machines/xps-9700/nebula-config.yml
+# this is the nebula example configuration file. you must edit, at a minimum, the static_host_map, lighthouse, and firewall sections
+# some options in this file are hupable, including the pki section. (a hup will reload credentials from disk without affecting existing tunnels)
+
+# pki defines the location of credentials for this node. each of these can also be inlined by using the yaml ": |" syntax.
+pki:
+  # the cas that are accepted by this node. must contain one or more certificates created by 'nebula-cert ca'
+  ca: /home/dominic/.dotfiles/certs/ca.crt
+  cert: /home/dominic/.dotfiles/certs/laptop.crt
+  key: /home/dominic/.dotfiles/deployed/laptop.key
+  disconnect_invalid: true
+
+# the static host map defines a set of hosts with fixed ip addresses on the internet (or any network).
+# a host can have multiple fixed ip addresses defined here, and nebula will try each when establishing a tunnel.
+# the syntax is:
+#   "{nebula ip}": ["{routable ip/dns name}:{routable port}"]
+# example, if your lighthouse has the nebula ip of 192.168.100.1 and has the real ip address of 100.64.22.11 and runs on port 4242:
+static_host_map:
+  "192.168.100.1": ["<<nebula-lighthouse-ip>>:4242"]
+
+lighthouse:
+  # am_lighthouse is used to enable lighthouse functionality for a node. this should only be true on nodes
+  # you have configured to be lighthouses in your network
+  am_lighthouse: false
+
+  # interval is the number of seconds between updates from this node to a lighthouse.
+  # during updates, a node sends information about its current ip addresses to each node.
+  interval: 60
+
+  hosts:
+    - "192.168.100.1"
+
+# port nebula will be listening on. the default here is 4242. for a lighthouse node, the port should be defined,
+# however using port 0 will dynamically assign a port and is recommended for roaming nodes.
+listen:
+  # to listen on both any ipv4 and ipv6 use "[::]"
+  host: 0::0::0::0
+  port: 0
+
+# routines is the number of thread pairs to run that consume from the tun and udp queues.
+# currently, this defaults to 1 which means we have 1 tun queue reader and 1
+# udp queue reader. setting this above one will set iff_multi_queue on the tun
+# device and so_reuseport on the udp socket to allow multiple queues.
+# this option is only supported on linux.
+#routines: 1
+
+punchy:
+  # continues to punch inbound/outbound at a regular interval to avoid expiration of firewall nat mappings
+  punch: true
+
+  # respond means that a node you are trying to reach will connect back out to you if your hole punching fails
+  # this is extremely useful if one node is behind a difficult nat, such as a symmetric nat
+  # default is false
+  respond: true
+
+  # delays a punch response for misbehaving nats, default is 1 second, respond must be true to take effect
+  #delay: 1s
+
+# cipher allows you to choose between the available ciphers for your network. options are chachapoly or aes
+# important: this value must be identical on all nodes/lighthouses. we do not/will not support use of different ciphers simultaneously!
+#cipher: chachapoly
+
+# preferred ranges is used to define a hint about the local network ranges, which speeds up discovering the fastest
+# path to a network adjacent nebula node.
+# note: the previous option "local_range" only allowed definition of a single range
+# and has been deprecated for "preferred_ranges"
+#preferred_ranges: ["172.16.0.0/24"]
+
+# experimental: relay support for networks that can't establish direct connections.
+relay:
+  # relays are a list of nebula ip's that peers can use to relay packets to me.
+  # ips in this list must have am_relay set to true in their configs, otherwise
+  # they will reject relay requests.
+  relays:
+  - 192.168.100.1
+  # set am_relay to true to permit other hosts to list my ip in their relays config. default false.
+  am_relay: false
+  # set use_relays to false to prevent this instance from attempting to establish connections through relays.
+  # default true
+  use_relays: true
+
+# configure the private interface. note: addr is baked into the nebula certificate
+tun:
+  # when tun is disabled, a lighthouse can be started without a local tun interface (and therefore without root)
+  disabled: false
+  # name of the device. if not set, a default will be chosen by the os.
+  # for macos: if set, must be in the form `utun[0-9]+`.
+  # for freebsd: required to be set, must be in the form `tun[0-9]+`.
+  dev: nebula1
+  # toggles forwarding of local broadcast packets, the address of which depends on the ip/mask encoded in pki.cert
+  drop_local_broadcast: false
+  # toggles forwarding of multicast packets
+  drop_multicast: false
+  # sets the transmit queue length, if you notice lots of transmit drops on the tun it may help to raise this number. default is 500
+  tx_queue: 500
+  # default mtu for every packet, safe setting is (and the default) 1300 for internet based traffic
+  mtu: 1300
+  # route based mtu overrides, you have known vpn ip paths that can support larger mtus you can increase/decrease them here
+  routes:
+    #- mtu: 8800
+    #  route: 10.0.0.0/16
+  # unsafe routes allows you to route traffic over nebula to non-nebula nodes
+  # unsafe routes should be avoided unless you have hosts/services that cannot run nebula
+  # note: the nebula certificate of the "via" node *must* have the "route" defined as a subnet in its certificate
+  # `mtu` will default to tun mtu if this option is not specified
+  # `metric` will default to 0 if this option is not specified
+  unsafe_routes:
+    #- route: 172.16.1.0/24
+    #  via: 192.168.100.99
+    #  mtu: 1300
+    #  metric: 100
+
+# todo
+# configure logging level
+logging:
+  # panic, fatal, error, warning, info, or debug. default is info
+  level: info
+  # json or text formats currently available. default is text
+  format: text
+  # disable timestamp logging. useful when output is redirected to logging system that already adds timestamps. default is false
+  #disable_timestamp: true
+  # timestamp format is specified in go time format, see:
+  #     https://golang.org/pkg/time/#pkg-constants
+  # default when `format: json`: "2006-01-02t15:04:05z07:00" (rfc3339)
+  # default when `format: text`:
+  #     when tty attached: seconds since beginning of execution
+  #     otherwise: "2006-01-02t15:04:05z07:00" (rfc3339)
+  # as an example, to log as rfc3339 with millisecond precision, set to:
+  #timestamp_format: "2006-01-02t15:04:05.000z07:00"
+
+#stats:
+#type: graphite
+#prefix: nebula
+#protocol: tcp
+#host: 127.0.0.1:9999
+#interval: 10s
+
+#type: prometheus
+#listen: 127.0.0.1:8080
+#path: /metrics
+#namespace: prometheusns
+#subsystem: nebula
+#interval: 10s
+
+# enables counter metrics for meta packets
+#   e.g.: `messages.tx.handshake`
+# note: `message.{tx,rx}.recv_error` is always emitted
+#message_metrics: false
+
+# enables detailed counter metrics for lighthouse packets
+#   e.g.: `lighthouse.rx.hostquery`
+#lighthouse_metrics: false
+
+# handshake manager settings
+#handshakes:
+# handshakes are sent to all known addresses at each interval with a linear backoff,
+# wait try_interval after the 1st attempt, 2 * try_interval after the 2nd, etc, until the handshake is older than timeout
+# a 100ms interval with the default 10 retries will give a handshake 5.5 seconds to resolve before timing out
+#try_interval: 100ms
+#retries: 20
+# trigger_buffer is the size of the buffer channel for quickly sending handshakes
+# after receiving the response for lighthouse queries
+#trigger_buffer: 64
+
+# nebula security group configuration
+firewall:
+  conntrack:
+    tcp_timeout: 12m
+    udp_timeout: 3m
+    default_timeout: 10m
+
+  # the firewall is default deny. there is no way to write a deny rule.
+  # rules are comprised of a protocol, port, and one or more of host, group, or cidr
+  # logical evaluation is roughly: port and proto and (ca_sha or ca_name) and (host or group or groups or cidr)
+  # - port: takes `0` or `any` as any, a single number `80`, a range `200-901`, or `fragment` to match second and further fragments of fragmented packets (since there is no port available).
+  #   code: same as port but makes more sense when talking about icmp, todo: this is not currently implemented in a way that works, use `any`
+  #   proto: `any`, `tcp`, `udp`, or `icmp`
+  #   host: `any` or a literal hostname, ie `test-host`
+  #   group: `any` or a literal group name, ie `default-group`
+  #   groups: same as group but accepts a list of values. multiple values are and'd together and a certificate would have to contain all groups to pass
+  #   cidr: a cidr, `0.0.0.0/0` is any.
+  #   ca_name: an issuing ca name
+  #   ca_sha: an issuing ca shasum
+
+  outbound:
+    # allow all outbound traffic from this node
+    - port: any
+      proto: any
+      host: any
+
+  inbound:
+    # allow icmp between any nebula hosts
+    - port: any
+      proto: any
+      host: any
+#+end_src
+
 ** Phanteks Desktop
 *** System
-#+begin_src scheme :tangle machines/phanteks-desktop-system.scm
+#+begin_src scheme :tangle machines/phanteks-desktop/system.scm
 (use-modules (base system)
+             (base packages)
              (gnu system)
              (gnu))
 
 (operating-system
  (inherit %dm/nvidia-operating-system)
- (services (dm/allow-substitutes %dm/nvidia-system-services)))
+ (services (cons*
+            (service nebula-service-type
+                      (nebula-configuration
+                       (config-file
+                        (local-file "nebula-config.yml"))))
+            (dm/allow-substitutes %dm/nvidia-system-services))))
 #+end_src
 
 *** Home
-#+begin_src scheme :tangle machines/phanteks-desktop-home.scm
+#+begin_src scheme :tangle machines/phanteks-desktop/home.scm
 (use-modules (base home)
              (gnu home))
 
@@ -1477,7 +1696,7 @@ menuentry "Windows" {
 #+end_src
 
 *** Extra Grub Entries
-#+begin_src text :tangle machines/phanteks-desktop-grub
+#+begin_src text :tangle machines/phanteks-desktop/grub
 menuentry "Windows" {
   insmod part_gpt
   insmod fat
@@ -1485,6 +1704,422 @@ menuentry "Windows" {
   search --label --set=root WINBOOT
   chainloader ($root)/EFI/Microsoft/Boot/bootmgfw.efi
 }
+#+end_src
+
+*** Nebula Configuration
+#+begin_src yaml :noweb yes :tangle machines/phanteks-desktop/nebula-config.yml
+# this is the nebula example configuration file. you must edit, at a minimum, the static_host_map, lighthouse, and firewall sections
+# some options in this file are hupable, including the pki section. (a hup will reload credentials from disk without affecting existing tunnels)
+
+# pki defines the location of credentials for this node. each of these can also be inlined by using the yaml ": |" syntax.
+pki:
+  # the cas that are accepted by this node. must contain one or more certificates created by 'nebula-cert ca'
+  ca: /home/dominic/.dotfiles/certs/ca.crt
+  cert: /home/dominic/.dotfiles/certs/desktop.crt
+  key: /home/dominic/.dotfiles/deployed/desktop.key
+  disconnect_invalid: true
+
+# the static host map defines a set of hosts with fixed ip addresses on the internet (or any network).
+# a host can have multiple fixed ip addresses defined here, and nebula will try each when establishing a tunnel.
+# the syntax is:
+#   "{nebula ip}": ["{routable ip/dns name}:{routable port}"]
+# example, if your lighthouse has the nebula ip of 192.168.100.1 and has the real ip address of 100.64.22.11 and runs on port 4242:
+static_host_map:
+  "192.168.100.1": ["<<nebula-lighthouse-ip>>:4242"]
+
+lighthouse:
+  # am_lighthouse is used to enable lighthouse functionality for a node. this should only be true on nodes
+  # you have configured to be lighthouses in your network
+  am_lighthouse: false
+
+  # interval is the number of seconds between updates from this node to a lighthouse.
+  # during updates, a node sends information about its current ip addresses to each node.
+  interval: 60
+
+  hosts:
+    - "192.168.100.1"
+
+# port nebula will be listening on. the default here is 4242. for a lighthouse node, the port should be defined,
+# however using port 0 will dynamically assign a port and is recommended for roaming nodes.
+listen:
+  # to listen on both any ipv4 and ipv6 use "[::]"
+  host: 0::0::0::0
+  port: 0
+
+# routines is the number of thread pairs to run that consume from the tun and udp queues.
+# currently, this defaults to 1 which means we have 1 tun queue reader and 1
+# udp queue reader. setting this above one will set iff_multi_queue on the tun
+# device and so_reuseport on the udp socket to allow multiple queues.
+# this option is only supported on linux.
+#routines: 1
+
+punchy:
+  # continues to punch inbound/outbound at a regular interval to avoid expiration of firewall nat mappings
+  punch: true
+
+  # respond means that a node you are trying to reach will connect back out to you if your hole punching fails
+  # this is extremely useful if one node is behind a difficult nat, such as a symmetric nat
+  # default is false
+  respond: true
+
+  # delays a punch response for misbehaving nats, default is 1 second, respond must be true to take effect
+  #delay: 1s
+
+# cipher allows you to choose between the available ciphers for your network. options are chachapoly or aes
+# important: this value must be identical on all nodes/lighthouses. we do not/will not support use of different ciphers simultaneously!
+#cipher: chachapoly
+
+# preferred ranges is used to define a hint about the local network ranges, which speeds up discovering the fastest
+# path to a network adjacent nebula node.
+# note: the previous option "local_range" only allowed definition of a single range
+# and has been deprecated for "preferred_ranges"
+#preferred_ranges: ["172.16.0.0/24"]
+
+# experimental: relay support for networks that can't establish direct connections.
+relay:
+  # relays are a list of nebula ip's that peers can use to relay packets to me.
+  # ips in this list must have am_relay set to true in their configs, otherwise
+  # they will reject relay requests.
+  relays:
+  - 192.168.100.1
+  # set am_relay to true to permit other hosts to list my ip in their relays config. default false.
+  am_relay: false
+  # set use_relays to false to prevent this instance from attempting to establish connections through relays.
+  # default true
+  use_relays: true
+
+# configure the private interface. note: addr is baked into the nebula certificate
+tun:
+  # when tun is disabled, a lighthouse can be started without a local tun interface (and therefore without root)
+  disabled: false
+  # name of the device. if not set, a default will be chosen by the os.
+  # for macos: if set, must be in the form `utun[0-9]+`.
+  # for freebsd: required to be set, must be in the form `tun[0-9]+`.
+  dev: nebula1
+  # toggles forwarding of local broadcast packets, the address of which depends on the ip/mask encoded in pki.cert
+  drop_local_broadcast: false
+  # toggles forwarding of multicast packets
+  drop_multicast: false
+  # sets the transmit queue length, if you notice lots of transmit drops on the tun it may help to raise this number. default is 500
+  tx_queue: 500
+  # default mtu for every packet, safe setting is (and the default) 1300 for internet based traffic
+  mtu: 1300
+  # route based mtu overrides, you have known vpn ip paths that can support larger mtus you can increase/decrease them here
+  routes:
+    #- mtu: 8800
+    #  route: 10.0.0.0/16
+  # unsafe routes allows you to route traffic over nebula to non-nebula nodes
+  # unsafe routes should be avoided unless you have hosts/services that cannot run nebula
+  # note: the nebula certificate of the "via" node *must* have the "route" defined as a subnet in its certificate
+  # `mtu` will default to tun mtu if this option is not specified
+  # `metric` will default to 0 if this option is not specified
+  unsafe_routes:
+    #- route: 172.16.1.0/24
+    #  via: 192.168.100.99
+    #  mtu: 1300
+    #  metric: 100
+
+# todo
+# configure logging level
+logging:
+  # panic, fatal, error, warning, info, or debug. default is info
+  level: info
+  # json or text formats currently available. default is text
+  format: text
+  # disable timestamp logging. useful when output is redirected to logging system that already adds timestamps. default is false
+  #disable_timestamp: true
+  # timestamp format is specified in go time format, see:
+  #     https://golang.org/pkg/time/#pkg-constants
+  # default when `format: json`: "2006-01-02t15:04:05z07:00" (rfc3339)
+  # default when `format: text`:
+  #     when tty attached: seconds since beginning of execution
+  #     otherwise: "2006-01-02t15:04:05z07:00" (rfc3339)
+  # as an example, to log as rfc3339 with millisecond precision, set to:
+  #timestamp_format: "2006-01-02t15:04:05.000z07:00"
+
+#stats:
+#type: graphite
+#prefix: nebula
+#protocol: tcp
+#host: 127.0.0.1:9999
+#interval: 10s
+
+#type: prometheus
+#listen: 127.0.0.1:8080
+#path: /metrics
+#namespace: prometheusns
+#subsystem: nebula
+#interval: 10s
+
+# enables counter metrics for meta packets
+#   e.g.: `messages.tx.handshake`
+# note: `message.{tx,rx}.recv_error` is always emitted
+#message_metrics: false
+
+# enables detailed counter metrics for lighthouse packets
+#   e.g.: `lighthouse.rx.hostquery`
+#lighthouse_metrics: false
+
+# handshake manager settings
+#handshakes:
+# handshakes are sent to all known addresses at each interval with a linear backoff,
+# wait try_interval after the 1st attempt, 2 * try_interval after the 2nd, etc, until the handshake is older than timeout
+# a 100ms interval with the default 10 retries will give a handshake 5.5 seconds to resolve before timing out
+#try_interval: 100ms
+#retries: 20
+# trigger_buffer is the size of the buffer channel for quickly sending handshakes
+# after receiving the response for lighthouse queries
+#trigger_buffer: 64
+
+# nebula security group configuration
+firewall:
+  conntrack:
+    tcp_timeout: 12m
+    udp_timeout: 3m
+    default_timeout: 10m
+
+  # the firewall is default deny. there is no way to write a deny rule.
+  # rules are comprised of a protocol, port, and one or more of host, group, or cidr
+  # logical evaluation is roughly: port and proto and (ca_sha or ca_name) and (host or group or groups or cidr)
+  # - port: takes `0` or `any` as any, a single number `80`, a range `200-901`, or `fragment` to match second and further fragments of fragmented packets (since there is no port available).
+  #   code: same as port but makes more sense when talking about icmp, todo: this is not currently implemented in a way that works, use `any`
+  #   proto: `any`, `tcp`, `udp`, or `icmp`
+  #   host: `any` or a literal hostname, ie `test-host`
+  #   group: `any` or a literal group name, ie `default-group`
+  #   groups: same as group but accepts a list of values. multiple values are and'd together and a certificate would have to contain all groups to pass
+  #   cidr: a cidr, `0.0.0.0/0` is any.
+  #   ca_name: an issuing ca name
+  #   ca_sha: an issuing ca shasum
+
+  outbound:
+    # allow all outbound traffic from this node
+    - port: any
+      proto: any
+      host: any
+
+  inbound:
+    # allow icmp between any nebula hosts
+    - port: any
+      proto: any
+      host: any
+#+end_src
+** Personal Cloud
+*** Dockerfile
+#+begin_src dockerfile :tangle machines/cloud/Dockerfile.nebula
+FROM golang:1.18
+
+RUN git clone https://github.com/slackhq/nebula /usr/src/nebula
+
+WORKDIR /usr/src/nebula
+RUN git checkout v1.6.0
+
+RUN go mod download && go mod verify
+
+RUN go build -v -o /usr/local/bin/nebula-cert ./cmd/nebula-cert
+RUN go build -v -o /usr/local/bin/nebula ./cmd/nebula
+
+WORKDIR /usr/src
+
+COPY ./machines/cloud/nebula-config.yml .
+COPY ./certs ./certs
+COPY ./deployed/lighthouse.key .
+
+CMD ["nebula", "-config", "./nebula-config.yml"]
+#+end_src
+
+*** Nebula Configuration
+#+begin_src yaml :noweb yes :tangle machines/cloud/nebula-config.yml
+# this is the nebula example configuration file. you must edit, at a minimum, the static_host_map, lighthouse, and firewall sections
+# some options in this file are hupable, including the pki section. (a hup will reload credentials from disk without affecting existing tunnels)
+
+# pki defines the location of credentials for this node. each of these can also be inlined by using the yaml ": |" syntax.
+pki:
+  # the cas that are accepted by this node. must contain one or more certificates created by 'nebula-cert ca'
+  ca: /usr/src/certs/ca.crt
+  cert: /usr/src/certs/lighthouse.crt
+  key: /usr/src/lighthouse.key
+  disconnect_invalid: true
+
+# the static host map defines a set of hosts with fixed ip addresses on the internet (or any network).
+# a host can have multiple fixed ip addresses defined here, and nebula will try each when establishing a tunnel.
+# the syntax is:
+#   "{nebula ip}": ["{routable ip/dns name}:{routable port}"]
+# example, if your lighthouse has the nebula ip of 192.168.100.1 and has the real ip address of 100.64.22.11 and runs on port 4242:
+static_host_map:
+  "192.168.100.1": ["<<nebula-lighthouse-ip>>:4242"]
+
+lighthouse:
+  # am_lighthouse is used to enable lighthouse functionality for a node. this should only be true on nodes
+  # you have configured to be lighthouses in your network
+  am_lighthouse: true
+
+  # interval is the number of seconds between updates from this node to a lighthouse.
+  # during updates, a node sends information about its current ip addresses to each node.
+  interval: 60
+
+# port nebula will be listening on. the default here is 4242. for a lighthouse node, the port should be defined,
+# however using port 0 will dynamically assign a port and is recommended for roaming nodes.
+listen:
+  # to listen on both any ipv4 and ipv6 use "[::]"
+  host: 0::0::0::0
+  port: 4242
+
+# routines is the number of thread pairs to run that consume from the tun and udp queues.
+# currently, this defaults to 1 which means we have 1 tun queue reader and 1
+# udp queue reader. setting this above one will set iff_multi_queue on the tun
+# device and so_reuseport on the udp socket to allow multiple queues.
+# this option is only supported on linux.
+#routines: 1
+
+punchy:
+  # continues to punch inbound/outbound at a regular interval to avoid expiration of firewall nat mappings
+  punch: true
+
+  # respond means that a node you are trying to reach will connect back out to you if your hole punching fails
+  # this is extremely useful if one node is behind a difficult nat, such as a symmetric nat
+  # default is false
+  respond: true
+
+  # delays a punch response for misbehaving nats, default is 1 second, respond must be true to take effect
+  #delay: 1s
+
+# cipher allows you to choose between the available ciphers for your network. options are chachapoly or aes
+# important: this value must be identical on all nodes/lighthouses. we do not/will not support use of different ciphers simultaneously!
+#cipher: chachapoly
+
+# preferred ranges is used to define a hint about the local network ranges, which speeds up discovering the fastest
+# path to a network adjacent nebula node.
+# note: the previous option "local_range" only allowed definition of a single range
+# and has been deprecated for "preferred_ranges"
+#preferred_ranges: ["172.16.0.0/24"]
+
+# experimental: relay support for networks that can't establish direct connections.
+relay:
+  # relays are a list of nebula ip's that peers can use to relay packets to me.
+  # ips in this list must have am_relay set to true in their configs, otherwise
+  # they will reject relay requests.
+  relays:
+  - 192.168.100.1
+  # set am_relay to true to permit other hosts to list my ip in their relays config. default false.
+  am_relay: true
+  # set use_relays to false to prevent this instance from attempting to establish connections through relays.
+  # default true
+  use_relays: true
+
+# configure the private interface. note: addr is baked into the nebula certificate
+tun:
+  # when tun is disabled, a lighthouse can be started without a local tun interface (and therefore without root)
+  disabled: false
+  # name of the device. if not set, a default will be chosen by the os.
+  # for macos: if set, must be in the form `utun[0-9]+`.
+  # for freebsd: required to be set, must be in the form `tun[0-9]+`.
+  dev: nebula1
+  # toggles forwarding of local broadcast packets, the address of which depends on the ip/mask encoded in pki.cert
+  drop_local_broadcast: false
+  # toggles forwarding of multicast packets
+  drop_multicast: false
+  # sets the transmit queue length, if you notice lots of transmit drops on the tun it may help to raise this number. default is 500
+  tx_queue: 500
+  # default mtu for every packet, safe setting is (and the default) 1300 for internet based traffic
+  mtu: 1300
+  # route based mtu overrides, you have known vpn ip paths that can support larger mtus you can increase/decrease them here
+  routes:
+    #- mtu: 8800
+    #  route: 10.0.0.0/16
+  # unsafe routes allows you to route traffic over nebula to non-nebula nodes
+  # unsafe routes should be avoided unless you have hosts/services that cannot run nebula
+  # note: the nebula certificate of the "via" node *must* have the "route" defined as a subnet in its certificate
+  # `mtu` will default to tun mtu if this option is not specified
+  # `metric` will default to 0 if this option is not specified
+  unsafe_routes:
+    #- route: 172.16.1.0/24
+    #  via: 192.168.100.99
+    #  mtu: 1300
+    #  metric: 100
+
+# todo
+# configure logging level
+logging:
+  # panic, fatal, error, warning, info, or debug. default is info
+  level: info
+  # json or text formats currently available. default is text
+  format: text
+  # disable timestamp logging. useful when output is redirected to logging system that already adds timestamps. default is false
+  #disable_timestamp: true
+  # timestamp format is specified in go time format, see:
+  #     https://golang.org/pkg/time/#pkg-constants
+  # default when `format: json`: "2006-01-02t15:04:05z07:00" (rfc3339)
+  # default when `format: text`:
+  #     when tty attached: seconds since beginning of execution
+  #     otherwise: "2006-01-02t15:04:05z07:00" (rfc3339)
+  # as an example, to log as rfc3339 with millisecond precision, set to:
+  #timestamp_format: "2006-01-02t15:04:05.000z07:00"
+
+#stats:
+#type: graphite
+#prefix: nebula
+#protocol: tcp
+#host: 127.0.0.1:9999
+#interval: 10s
+
+#type: prometheus
+#listen: 127.0.0.1:8080
+#path: /metrics
+#namespace: prometheusns
+#subsystem: nebula
+#interval: 10s
+
+# enables counter metrics for meta packets
+#   e.g.: `messages.tx.handshake`
+# note: `message.{tx,rx}.recv_error` is always emitted
+#message_metrics: false
+
+# enables detailed counter metrics for lighthouse packets
+#   e.g.: `lighthouse.rx.hostquery`
+#lighthouse_metrics: false
+
+# handshake manager settings
+#handshakes:
+# handshakes are sent to all known addresses at each interval with a linear backoff,
+# wait try_interval after the 1st attempt, 2 * try_interval after the 2nd, etc, until the handshake is older than timeout
+# a 100ms interval with the default 10 retries will give a handshake 5.5 seconds to resolve before timing out
+#try_interval: 100ms
+#retries: 20
+# trigger_buffer is the size of the buffer channel for quickly sending handshakes
+# after receiving the response for lighthouse queries
+#trigger_buffer: 64
+
+# nebula security group configuration
+firewall:
+  conntrack:
+    tcp_timeout: 12m
+    udp_timeout: 3m
+    default_timeout: 10m
+
+  # the firewall is default deny. there is no way to write a deny rule.
+  # rules are comprised of a protocol, port, and one or more of host, group, or cidr
+  # logical evaluation is roughly: port and proto and (ca_sha or ca_name) and (host or group or groups or cidr)
+  # - port: takes `0` or `any` as any, a single number `80`, a range `200-901`, or `fragment` to match second and further fragments of fragmented packets (since there is no port available).
+  #   code: same as port but makes more sense when talking about icmp, todo: this is not currently implemented in a way that works, use `any`
+  #   proto: `any`, `tcp`, `udp`, or `icmp`
+  #   host: `any` or a literal hostname, ie `test-host`
+  #   group: `any` or a literal group name, ie `default-group`
+  #   groups: same as group but accepts a list of values. multiple values are and'd together and a certificate would have to contain all groups to pass
+  #   cidr: a cidr, `0.0.0.0/0` is any.
+  #   ca_name: an issuing ca name
+  #   ca_sha: an issuing ca shasum
+
+  outbound:
+    # allow all outbound traffic from this node
+    - port: any
+      proto: any
+      host: any
+
+  inbound:
+    # allow icmp between any nebula hosts
+    - port: any
+      proto: any
+      host: any
 #+end_src
 
 * Scripts
@@ -1532,8 +2167,8 @@ system reconfiguration and bootloader entry all need to be done with the root us
 create a script intended to be run with sudo that is passed the necessary values from the overall
 script.
 #+begin_src shell :tangle bin/helpers/rs-sudo-subscript
-guix system -L . reconfigure --allow-downgrades machines/${1}-system.scm \
-&& cat machines/${1}-grub >> /boot/grub/grub.cfg
+guix system -L . reconfigure --allow-downgrades machines/${1}/system.scm \
+&& cat machines/${1}/grub >> /boot/grub/grub.cfg
 #+end_src
 
 
@@ -1561,7 +2196,7 @@ script_cleanup
 #+begin_src shell
 machine_script_init $1
 
-guix home -L . reconfigure --allow-downgrades machines/${MACHINE}-home.scm
+guix home -L . reconfigure --allow-downgrades machines/${MACHINE}/home.scm
 home-manager switch --flake 'path:nix#dominic'
 
 script_cleanup
@@ -1863,6 +2498,28 @@ gpg --decrypt --quiet secrets/${1}.gpg
 script_cleanup
 #+end_src
 
+** Deploy Secrets
+:PROPERTIES:
+:header-args+: :tangle bin/df-deploy-secrets
+:END:
+
+Deploy all encrypted files.
+#+begin_src shell :noweb yes
+<<script-utils>>
+#+end_src
+
+#+begin_src shell
+script_init
+
+mkdir -p ./deployed
+for secret in ./secrets/deployable/*
+do
+    gpg --decrypt --quiet $secret > ./deployed/$(basename -s .gpg $secret)
+done
+
+script_cleanup
+#+end_src
+
 ** Launch Emacs
 First arguments are set, and some wrapping is done so input can be piped into Emacs.
 #+begin_src shell :noweb-ref emacs-script-utils
@@ -1916,6 +2573,17 @@ fi
 #+begin_src shell :noweb yes :tangle bin/em-client
 emacsclient "${args[@]}"
 #+end_src
+** Build Cloud Image
+Builds a docker cloud image.
+#+begin_src shell :noweb yes :tangle bin/df-build-image
+<<script-utils>>
+script_init
+DOCKER_BUILDKIT=1 docker build -t "${1}:latest" -f "./machines/cloud/Dockerfile.${1}" .
+docker image tag ${1}:latest registry.digitalocean.com/dominic/${1}:latest
+docker push registry.digitalocean.com/dominic/${1}:latest
+script_cleanup
+#+end_src
+
 * Notes
 ** Kernel Configuration
 To enter the linux configuration menu (while in the appropriate source tree):
@@ -2041,6 +2709,12 @@ gpg --key-edit <key-id>
 #+end_src
 Then for each key, select it (~key <num>~) and run ~keytocard~.
 
+** Setup Cloud
+- Follow [[https://www.digitalocean.com/community/tutorials/initial-server-setup-with-ubuntu-22-04][Digital Ocean's Ubuntu setup guide]].
+- Follow [[https://www.digitalocean.com/community/tutorials/how-to-install-and-use-docker-on-ubuntu-22-04][Digital Ocean's Docker setup guide]].
+- Build necessary images with ~df-build-image~.
+- Run applications with:
+  - Nebula: ~docker run --privileged dominicm00/nebula~
 * Troubleshooting
 ** Links are opening in Chromium instead of Firefox
 For some reason xdg can report Firefox as the default browser, but xdg-open will still use

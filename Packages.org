@@ -5,13 +5,17 @@
 
 * Functions/Modules
 #+begin_src scheme
-(define-module (base packages))
+(define-module (base packages)
+  #:export (nebula-configuration
+            nebula-configuration?
+            nebula-service-type))
 
 (use-modules (gnu)
              (guix packages)
              (guix utils)
              (guix download)
              (guix git-download)
+             (guix records)
              ((guix licenses) #:prefix license:)
              (ice-9 match)
              (srfi srfi-1))
@@ -684,6 +688,48 @@ requires mesa.")
       ;; fix license
       (license license:expat))))
 #+end_src
+
+** Nebula
+#+begin_src scheme
+(use-modules (gnu packages golang)
+             (gnu packages syncthing)
+             (gnu packages networking)
+             (guix build-system go)
+             (gnu services)
+             (gnu services base)
+             (gnu services shepherd)
+             (gnu services networking))
+
+(define-record-type* <nebula-configuration>
+  nebula-configuration make-nebula-configuration
+  nebula-configuration?
+  (config-file nebula-configuration-config-file ;file-like
+               (default #f)))
+
+(define nebula-shepherd-service
+  (match-lambda
+    (($ <nebula-configuration> config-file)
+     (list
+      (shepherd-service
+       (provision '(nebula))
+       (documentation "Run nebula.")
+       (requirement '(loopback))
+       (start #~(make-forkexec-constructor
+                 (list "/home/dominic/.nix-profile/bin/nebula"
+                       "-config" #$config-file)
+                 #:log-file "/var/log/nebula.log"))
+       (stop #~(make-kill-destructor)))))))
+
+(define nebula-service-type
+  (service-type (name 'nebula)
+                (extensions (list (service-extension shepherd-root-service-type
+                                                     nebula-shepherd-service)))
+                (description
+                 "Run Nebula routing software.")))
+
+#+end_src
+
+#+RESULTS:
 
 ** Emacs
 *** Modules

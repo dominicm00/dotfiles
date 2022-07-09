@@ -5,6 +5,7 @@
 !channels.scm
 !lock.scm
 !tangle.sh
+!.docker-ignore
 !nix/
 !nix/flake.lock
 !secrets/
@@ -19,6 +20,9 @@
 !helpers/
 !helpers/*
 !helpers/**/*
+!certs/
+!certs/*
+!certs/**/*
 
 # Still ignore emacs artifacts
 *~
