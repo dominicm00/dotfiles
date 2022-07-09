@@ -1298,6 +1298,7 @@ _1password-gui
 (define-public %fonts-module
   (home-module (list
                 font-hack
+                font-fira-code
                 font-lato
                 font-google-noto
                 font-google-roboto
