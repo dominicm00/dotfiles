@@ -173,9 +173,6 @@ custom layout has thus-far been a huge pain.
    xdg-desktop-portal
    xdg-utils
 
-   ;; Yggdrasil network
-   yggdrasil
-
    ;; Utilities
    virt-manager
 
@@ -282,17 +279,6 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
             (libvirt-configuration
              (unix-sock-group "libvirt")))
    (service virtlog-service-type)
-
-   ;; Yggdrasil network connection
-   (service yggdrasil-service-type
-            (yggdrasil-configuration
-             (package (package-modifier yggdrasil))
-             (json-config
-              ;; Peers
-              '((peers . #("tcp://ygg-ny-us.incognet.io:8883"
-                           "tcp://longseason.1200bps.xyz:13121"
-                           "tcp://ygg-tx-us.incognet.io:8883"
-                           "tcp://lancis.iscute.moe:49273"))))))
 
    ;; Syncthing
    (service syncthing-service-type
@@ -453,7 +439,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
 #+end_src
 
 *** Base Operating System
-#+begin_src scheme
+#+begin_src scheme :noweb yes
 (define-public %dm/operating-system
   (operating-system
    (host-name "guix")
@@ -511,9 +497,11 @@ Certain services need to have modified packages to run with proprietary nvidia d
                  ;; localhost setup
                  "127.0.0.1 localhost guix\n"
                  "::1       localhost guix\n"
-                 ;; yggdrasil networked devices
-                 "201:ab5a:8872:7ba0:2009:e11c:bf9e:d97a phanteks.desktop desktop\n"
-                 "200:7d89:c1f1:7f7d:1235:6de0:2890:e572 xps.desktop laptop\n")))
+                 ;; nebula networked devices
+                 "192.168.100.3 phanteks.desktop desktop\n"
+                 "192.168.100.2 xps.desktop laptop\n"
+                 "<<nebula-lighthouse-ip>> nebula.cloud cloud\n"
+                 "")))
 
 
    (packages %dm/system-packages)
@@ -526,7 +514,6 @@ Certain services need to have modified packages to run with proprietary nvidia d
     (kernel %dm/kernel-nvidia)
     (kernel-arguments (list "modprobe.blacklist=nouveau"
                             "nvidia-drm.modeset=1"))
-
     (kernel-loadable-modules (list %dm/nvidia-driver))
     (services %dm/nvidia-system-services)
     (packages %dm/nvidia-system-packages)))
