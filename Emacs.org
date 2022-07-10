@@ -393,7 +393,7 @@
  "Personal"
  `((user-mail-address . "dom@dominicm.dev")
    (user-full-name    . "Dominic Martinez")
-   (smtpmail-smtp-server . "mail.privateemail.com")
+   (smtpmail-smtp-server . "smtp.migadu.com")
    (smtpmail-smtp-service . 465)
    (smtpmail-stream-type . ssl)
    (mu4e-drafts-folder . "/personal/Drafts")
