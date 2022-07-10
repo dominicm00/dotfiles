@@ -309,8 +309,8 @@
       doom-variable-pitch-font (font-spec :family "Noto Sans")
       doom-serif-font (font-spec :family "Noto Serif"))
 
-;; Disable ligatures in org-mode
-(add-to-list '+ligatures-in-modes 'org-mode t)
+;; Disable ligatures in programming-like modes
+(appendq! +ligatures-in-modes '(org-mode diff-mode))
 #+end_src
 
 ** Colemak-DHm Keybindings
