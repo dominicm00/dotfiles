@@ -718,7 +718,8 @@ requires mesa.")
                  (list "/home/dominic/.nix-profile/bin/nebula"
                        "-config" #$config-file)
                  #:log-file "/var/log/nebula.log"))
-       (stop #~(make-kill-destructor)))))))
+       (stop #~(make-kill-destructor))
+       (auto-start? #f))))))
 
 (define nebula-service-type
   (service-type (name 'nebula)
