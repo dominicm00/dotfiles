@@ -1087,7 +1087,8 @@ Diagnostics:
    (list smlnj
          ;; XXX: Force clang 14 until default is updated.
          clang-toolchain-14
-         gcc-toolchain
+         ;; XXX: Force gcc 12 until default is updated.
+         gcc-toolchain-12
          cmake
          gnu-make
          gdb
