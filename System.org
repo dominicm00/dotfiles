@@ -2592,7 +2592,7 @@ cd .dotfiles
 
 Pull in nonguix + updated packages
 #+begin_src shell
-guix pull -C channels.scm
+guix pull -C lock.scm
 hash guix
 #+end_src
 
@@ -2654,7 +2654,7 @@ Change the following Gnome settings:
     + Applications = Adwaita-dark
   + Fonts
     + Interface/Document Text = Noto Sans Regular
-    + Monospace Text = Hack Regular
+    + Monospace Text = Fira Code
     + Antialiasing = Subpixel
   + Top Bar
     + Battery Percentage = on
