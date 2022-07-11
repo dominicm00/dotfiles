@@ -12,28 +12,18 @@ The ~fprintd~ daemon provides general fingerprint functionality, but the XPS 970
 proprietary drivers. No idea how these would be included as of yet.  *Resources*
 - [[https://wiki.archlinux.org/title/Dell_XPS_17_(9700)#Fingerprint_sensor][Arch Wiki article]]
 - [[https://git.launchpad.net/~oem-solutions-engineers/libfprint-2-tod1-goodix/+git/libfprint-2-tod1-goodix/?h=devel][Proprietary driver from Dell]]
-  
-* TODO Sync
-Files like org need to be synced outside of git; a good solution seems to be [[https://github.com/syncthing/syncthing][Syncthing]].
-
-* TODO SSH
-We can't setup a dynamic DNS because of the NAT on the school network, but there are more robust
-solutions available. A promising one is self-hosting a [[https://github.com/slackhq/nebula][Nebula]] cluster.
 
 * TODO Wayland
 Proprietary NVIDIA drivers don't work with wayland.
 
 * PROJ Emacs
-** Autocomplete
-Company and LSP need to be set up with more backends
-
-** Better Literate Programming Themes
+** TODO Better Literate Programming Themes
 Org mode literate programming is great, but a bit difficult to read because of the lack of
 distinction between text and code. Projects like [[https://github.com/kunalb/poet][Poet]] and [[https://github.com/minad/org-modern][Org Modern]] offer attractive solutions; we
 should look into them.
 
-** Org Roam
-Set up org roam with org agenda.
+** TODO Eglot
+Eglot seems like a great alternative to LSP mode but doesn't work correctly with Flycheck.
 
 * TODO Git sendmail password
 We have a git credential configuration that works with our dotfiles, but it isn't scoped correctly;
@@ -48,9 +38,8 @@ Services to ensure folders/repos are available
 Named ~git-modes~ instead of ~emacs-git-modes~ for some reason.
 
 ** TODO Fcitx Mozc
-** HOLD Submit Fcitx Anthy package
-Submitted, but waiting on review.
 
 ** TODO Submit emacs-mips-mode package
 
 ** TODO Create [[https://github.com/slackhq/nebula][Nebula]] package
+A patch was submitted but is broken because the protobuf version is outdated.
