@@ -12,7 +12,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
 * Universal Configuration
 ** Constants
 #+begin_src text :noweb-ref nebula-lighthouse-ip
-159.223.107.84
+147.182.222.73
 #+end_src
 
 ** Base System Configuration
