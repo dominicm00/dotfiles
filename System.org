@@ -2699,7 +2699,7 @@ Then for each key, select it (~key <num>~) and run ~keytocard~.
 ** Setup Cloud
 - Follow [[https://www.digitalocean.com/community/tutorials/initial-server-setup-with-ubuntu-22-04][Digital Ocean's Ubuntu setup guide]].
 - Follow [[https://www.digitalocean.com/community/tutorials/how-to-install-and-use-docker-on-ubuntu-22-04][Digital Ocean's Docker setup guide]].
-- Build necessary images with ~df-build-image~.
+- Build and push necessary images with ~df-build-image~.
 - Run applications with:
   - Nebula: ~docker run -d --privileged --network=host registry.digitalocean.com/dominic/nebula:latest~
 * Troubleshooting

@@ -696,6 +696,7 @@ requires mesa.")
              (gnu packages networking)
              (guix build-system go)
              (gnu services)
+             (gnu services admin)
              (gnu services base)
              (gnu services shepherd)
              (gnu services networking))
@@ -713,19 +714,26 @@ requires mesa.")
       (shepherd-service
        (provision '(nebula))
        (documentation "Run nebula.")
-       (requirement '(loopback))
+       (requirement '(networking))
        (start #~(make-forkexec-constructor
                  (list "/home/dominic/.nix-profile/bin/nebula"
                        "-config" #$config-file)
                  #:log-file "/var/log/nebula.log"))
        (stop #~(make-kill-destructor)))))))
 
+(define %nebula-log-rotation
+  (list (log-rotation
+         (files '("/var/log/nebula.log")))))
+
 (define nebula-service-type
-  (service-type (name 'nebula)
-                (extensions (list (service-extension shepherd-root-service-type
-                                                     nebula-shepherd-service)))
-                (description
-                 "Run Nebula routing software.")))
+  (service-type
+   (name 'nebula)
+   (extensions (list (service-extension shepherd-root-service-type
+                                        nebula-shepherd-service)
+                     (service-extension rottlog-service-type
+                                        (const %nebula-log-rotation))))
+   (description
+    "Run Nebula routing software.")))
 
 #+end_src
 
