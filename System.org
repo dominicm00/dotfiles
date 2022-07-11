@@ -12,7 +12,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
 * Universal Configuration
 ** Constants
 #+begin_src text :noweb-ref nebula-lighthouse-ip
-138.197.228.208
+159.223.107.84
 #+end_src
 
 ** Base System Configuration
@@ -1492,7 +1492,7 @@ lighthouse:
 listen:
   # to listen on both any ipv4 and ipv6 use "[::]"
   host: 0::0::0::0
-  port: 0
+  port: 4242
 
 # routines is the number of thread pairs to run that consume from the tun and udp queues.
 # currently, this defaults to 1 which means we have 1 tun queue reader and 1
@@ -1731,7 +1731,7 @@ lighthouse:
 listen:
   # to listen on both any ipv4 and ipv6 use "[::]"
   host: 0::0::0::0
-  port: 0
+  port: 4242
 
 # routines is the number of thread pairs to run that consume from the tun and udp queues.
 # currently, this defaults to 1 which means we have 1 tun queue reader and 1
@@ -1948,7 +1948,7 @@ lighthouse:
 # however using port 0 will dynamically assign a port and is recommended for roaming nodes.
 listen:
   # to listen on both any ipv4 and ipv6 use "[::]"
-  host: 0::0::0::0
+  host: 0.0.0.0
   port: 4242
 
 # routines is the number of thread pairs to run that consume from the tun and udp queues.
@@ -2701,7 +2701,7 @@ Then for each key, select it (~key <num>~) and run ~keytocard~.
 - Follow [[https://www.digitalocean.com/community/tutorials/how-to-install-and-use-docker-on-ubuntu-22-04][Digital Ocean's Docker setup guide]].
 - Build necessary images with ~df-build-image~.
 - Run applications with:
-  - Nebula: ~docker run --privileged dominicm00/nebula~
+  - Nebula: ~docker run -d --privileged --network=host registry.digitalocean.com/dominic/nebula:latest~
 * Troubleshooting
 ** Links are opening in Chromium instead of Firefox
 For some reason xdg can report Firefox as the default browser, but xdg-open will still use
