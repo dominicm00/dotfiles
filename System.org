@@ -2284,7 +2284,8 @@ media. For convenience, tools we are likely to use are also included.
              (gnu packages emacs)
              (gnu packages version-control)
 
-             (base system))
+             (base system)
+             (base packages))
 
 ;; The operating system used on installation images for USB sticks etc.
 (operating-system
