@@ -2336,6 +2336,8 @@ The following guix script creates an install ISO that is put in the project dire
 #+begin_src shell
 script_init
 
+set -e
+
 cp --no-preserve=mode $(guix system image -t iso9660 base/install.scm) installer.iso
 tput setaf 2; echo "Installation ISO successfully created at ./installer.iso"; tput sgr0
 
@@ -2577,6 +2579,7 @@ Builds a docker cloud image.
 #+begin_src shell :noweb yes :tangle bin/df-build-image
 <<script-utils>>
 script_init
+set -e
 DOCKER_BUILDKIT=1 docker build -t "${1}:latest" -f "./machines/cloud/Dockerfile.${1}" .
 docker image tag ${1}:latest registry.digitalocean.com/dominic/${1}:latest
 docker push registry.digitalocean.com/dominic/${1}:latest
