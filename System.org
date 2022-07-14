@@ -953,6 +953,17 @@ compile_commands.json*
   (home-module %emacs-packages %emacs-services))
 #+end_src
 
+Nix is essentially the official Haskell package manager.
+#+begin_src nix :noweb-ref nix-packages
+ghc
+ghc.doc
+haskell-language-server
+stack
+hlint
+ormolu
+haskellPackages.hoogle
+#+end_src
+
 #+begin_src nix :noweb-ref nix-node-packages
 typescript
 
