@@ -298,6 +298,9 @@
 ;; Variables
 (defvar dm/profile "~/.guix-home/profile"
   "Path to guix profile with installed applications.")
+
+;; Increase undo granularity
+(setq evil-want-fine-undo t)
 #+end_src
 
 ** Fonts
