@@ -2394,25 +2394,24 @@ mkdir -p ~/Maildir/gmail
 mkdir -p ~/Maildir/personal
 mkdir -p ~/Maildir/duke
 mkdir -p ~/src
-mkdir -p ~/.emacs.d
 mkdir -p ~/org/roam
 mkdir -p ~/.bin
 #+end_src
 
-And empty files:
+Initialize Doom:
 #+begin_src shell
-touch ~/.emacs.d/custom.el
+git clone https://github.com/doomemacs/doomemacs ~/.emacs.d
+~/.emacs.d/bin/doom install
 #+end_src
 
 Initialize required git repos:
 #+begin_src shell
 git clone https://git.savannah.gnu.org/git/guix.git ~/src/guix
-git remote add -f personal git\@git.sr.ht\:\~dominicm/guix
 #+end_src
 
 Finally ensure guix is up to date
 #+begin_src shell
-./bin/df-update
+./bin/df-reconfigure-guix
 #+end_src
 
 We don't reconfigure system/home to give the user a chance to check the weather before deciding to
@@ -2600,7 +2599,7 @@ you install an X server.
 
 Clone dotfiles repo
 #+begin_src shell
-git clone https://github.com/dominicm00/dotfiles .dotfiles
+git clone https://git.sr.ht/~dominicm/dotfiles .dotfiles
 cd .dotfiles
 #+end_src
 
@@ -2638,7 +2637,7 @@ Finally, initialize the system. In order to execute the system definition, ~$GUI
 to be augmented with the dotfiles repo.
 #+begin_src shell
 export GUILE_LOAD_PATH="$GUILE_LOAD_PATH:${HOME}/.dotfiles"
-guix system init machines/<system>-system.scm /mnt
+guix system init machines/<system>/system.scm /mnt
 #+end_src
 
 ** Post-installation
@@ -2649,10 +2648,13 @@ echo "pinentry-program /run/current-system/profile/bin/pinentry-gnome3" >> .gnup
 #+end_src
 
 To set up the user:
-- Run ~df-init-user~
-- If ~df-weather~ is acceptable, then run ~df-reconfigure-system &&
-  df-reconfigure-home~. Since home services haven't been set up yet, the guile
-  load path needs to be augmented manually on the first run.
+- Import GPG key
+- Clone and tangle dotfiles
+- Run ~cd .dotfiles && ./bin/df-init-user~
+- If ~df-weather~ is acceptable, then reconfigure. Because of how guix is
+  packaged, you *must* reconfigure the system first, then restart and
+  reconfigure both system and home. Since home services haven't been set up yet,
+  the guile load path needs to be augmented manually on the first run.
   #+begin_src shell
   export GUILE_LOAD_PATH="$GUILE_LOAD_PATH:${HOME}/.dotfiles"
   #+end_src
