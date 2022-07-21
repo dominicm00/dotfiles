@@ -248,9 +248,9 @@
 
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
-(setq org-directory "~/org/")
-;; Use ~/org/roam as org-roam directory
-(setq org-roam-directory "~/org/roam")
+(setq org-directory "~/Org/")
+;; Use ~/Org/roam as org-roam directory
+(setq org-roam-directory "~/Org/roam")
 
 
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
@@ -521,7 +521,7 @@ Captured on: %U"
 
 ** Org Roam
 When org builds the agenda buffer, it opens every available ~.org~ file to find
-relevant TODOs. While this means we can just add ~~/org/roam~ to our org
+relevant TODOs. While this means we can just add ~~/Org/roam~ to our org
 directories and call it a day, it would also be /tremendously/ slow on a large
 number of notes (i.e. how you should be using org-roam; it comes with a database
 for a reason). To fix this, we can add a tag to any org roam file that has an

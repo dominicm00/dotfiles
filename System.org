@@ -2394,7 +2394,7 @@ mkdir -p ~/Maildir/gmail
 mkdir -p ~/Maildir/personal
 mkdir -p ~/Maildir/duke
 mkdir -p ~/src
-mkdir -p ~/org/roam
+mkdir -p ~/Org/roam
 mkdir -p ~/.bin
 #+end_src
 
