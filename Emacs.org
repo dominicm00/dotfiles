@@ -365,8 +365,7 @@
 
   ;; disable troublesome "pretty" characters
   (setq +mu4e-main-bullet "*"
-        mu4e-headers-thread-root-prefix '("* " . "* ")
-        mu4e-headers-thread-first-child-prefix '("o " . "o ")))
+        mu4e-use-fancy-chars nil))
 
 (use-package! mu4e-actions
   :after mu4e
