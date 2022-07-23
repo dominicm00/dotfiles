@@ -306,7 +306,7 @@
 ** Fonts
 #+begin_src elisp
 (after! unicode-fonts
-  (setq doom-unicode-font (font-spec :family "Noto Sans")))
+  (setq doom-unicode-font (font-spec :family "Noto Color Emoji")))
 
 (setq doom-font (font-spec :family "Fira Code" :size 12.0)
       doom-variable-pitch-font (font-spec :family "Noto Sans")
@@ -363,8 +363,10 @@
   ;; use plain text by default
   (setq +mu4e-compose-org-msg-toggle-next nil)
 
-  ;; disable "pretty" bullet list
-  (setq +mu4e-main-bullet "*"))
+  ;; disable troublesome "pretty" characters
+  (setq +mu4e-main-bullet "*"
+        mu4e-headers-thread-root-prefix '("* " . "* ")
+        mu4e-headers-thread-first-child-prefix '("o " . "o ")))
 
 (use-package! mu4e-actions
   :after mu4e
