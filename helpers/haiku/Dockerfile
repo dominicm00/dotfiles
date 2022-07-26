@@ -19,7 +19,7 @@ RUN apt-get install -y pkg-config
 RUN apt-get install -y libncurses-dev
 
 # Developer sundries
-RUN apt-get install -y vim nano zsh bear
+RUN apt-get install -y vim nano zsh bear gdb valgrind
 RUN echo "autoload -Uz compinit promptinit" > /root/.zshrc \
     && echo "compinit" >> /root/.zshrc \
     && echo "promptinit" >> /root/.zshrc \
