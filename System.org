@@ -1089,6 +1089,7 @@ Diagnostics:
              (gnu packages python)
              (gnu packages docker)
              (gnu packages cmake)
+             (gnu packages ninja)
              (gnu packages base)
              (gnu packages commencement)
              (gnu packages documentation))
@@ -1100,6 +1101,7 @@ Diagnostics:
          clang-toolchain-14
          gcc-toolchain
          cmake
+         ninja
          gnu-make
          gdb
          lldb
