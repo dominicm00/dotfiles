@@ -2232,6 +2232,8 @@ flatpak install --user              \
 
 npm -g install                      \
     markdownlint
+
+pip3 install cmake-language-server
 #+end_src
 
 Update nix/flatpak/npm packages.
