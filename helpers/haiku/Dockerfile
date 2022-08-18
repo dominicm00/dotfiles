@@ -1,25 +1,25 @@
-FROM docker.io/debian:bullseye-slim
+FROM docker.io/debian:latest
 
 ENV DEBIAN_FRONTEND="noninteractive"
 
-RUN apt-get update
+RUN apt update
 
 # Base Haiku requirements
-RUN apt-get install -y git nasm autoconf automake texinfo \
+RUN apt install -y git nasm autoconf automake texinfo \
     flex bison gawk build-essential unzip wget less \
     zip zlib1g-dev libzstd-dev xorriso libtool bc attr
 
 # GCC requirements
-RUN apt-get install -y python3 gcc-multilib
+RUN apt install -y python3 gcc-multilib
 # zlib requirements
-RUN apt-get install -y cmake
+RUN apt install -y cmake
 # ICU requirements
-RUN apt-get install -y pkg-config
+RUN apt install -y pkg-config
 # texinfo requirements
-RUN apt-get install -y libncurses-dev
+RUN apt install -y libncurses-dev
 
 # Developer sundries
-RUN apt-get install -y vim nano zsh bear gdb valgrind
+RUN apt install -y vim nano zsh bear gdb valgrind man
 RUN echo "autoload -Uz compinit promptinit" > /root/.zshrc \
     && echo "compinit" >> /root/.zshrc \
     && echo "promptinit" >> /root/.zshrc \
