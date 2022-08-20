@@ -939,7 +939,6 @@ compile_commands.json*
    python-isort         ; python import sorting
    python-pyflakes
    editorconfig-core-c  ; fast .editorconfig
-   dm/lldb-mi           ; DAP-mode with lldb
    (list rust "rustfmt")
    rust-analyzer
 
@@ -1111,7 +1110,6 @@ Diagnostics:
          ninja
          gnu-make
          gdb
-         lldb
          python
          docker-cli
          rust
