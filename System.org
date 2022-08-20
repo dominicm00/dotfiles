@@ -829,13 +829,15 @@ compile_commands.json*
              (gnu packages terminals)
              (gnu packages compression)
              (gnu packages linux)
-             (gnu packages haskell-xyz))
+             (gnu packages haskell-xyz)
+             (gnu packages curl))
 
 (define-public %utilities-module
   (package-module (list
                    ;; CLI tools
                    htop
                    cloc
+                   curl
                    thefuck
                    ripgrep
                    fzf
