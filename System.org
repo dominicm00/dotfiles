@@ -859,6 +859,7 @@ compile_commands.json*
              (gnu packages java)
              (gnu packages mail)
              (gnu packages python-xyz)
+             (gnu packages rust)
              (gnu packages rust-apps)
              (gnu packages sqlite)
              (gnu packages tex)
@@ -937,6 +938,8 @@ compile_commands.json*
    python-pyflakes
    editorconfig-core-c  ; fast .editorconfig
    dm/lldb-mi           ; DAP-mode with lldb
+   (list rust "rustfmt")
+   rust-analyzer
 
    ;; Mail
    mu
@@ -1090,6 +1093,8 @@ Diagnostics:
              (gnu packages docker)
              (gnu packages cmake)
              (gnu packages ninja)
+             (gnu packages golang)
+             (gnu packages rust)
              (gnu packages base)
              (gnu packages commencement)
              (gnu packages documentation))
@@ -1107,6 +1112,9 @@ Diagnostics:
          lldb
          python
          docker-cli
+         rust
+         (list rust "cargo")
+         go
          zeal)
 
    (list
