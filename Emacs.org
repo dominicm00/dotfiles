@@ -623,6 +623,25 @@ Then we hook in our helper functions.
   (setq srht-username "dominicm"))
 #+end_src
 
+** Markdown TOC
+#+begin_src elisp
+(defun dm/fix-markdown-toc (toc-orig)
+  (let* ((toc (cdr toc-orig))
+         (levels (-map #'car toc))
+         (min-level (-min levels)))
+    (-map (-lambda ((level . header))
+            `(,(- level min-level) . ,header))
+          toc)))
+
+(after! markdown-mode
+  (setq markdown-toc-user-toc-structure-manipulation-fn #'dm/fix-markdown-toc
+        markdown-toc-indentation-space 2)
+
+  (add-hook 'markdown-mode-hook
+            (lambda () (setq imenu-create-index-function
+                             #'markdown-imenu-create-nested-index))))
+#+end_src
+
 ** Languages
 *** MIPS
 #+begin_src elisp
