@@ -574,7 +574,7 @@ Then we hook in our helper functions.
 #+begin_src elisp
 (use-package! org-roam-protocol)
 (after! org-roam
-  (add-hook! '(org-roam-file-setup before-save) #'dm-roam/update-todo-tag))
+  (add-hook! (org-capture-before-finalize before-save) :append #'dm-roam/update-todo-tag))
 (after! org
   ;; Update org agenda with TODOs
   (advice-add 'org-agenda :before #'dm-roam/update-todo-files))
