@@ -1312,6 +1312,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
 #+begin_src nix :noweb-ref nix-packages
 _1password-gui
+pdfmixtool
 #+end_src
 
 *** Fonts
