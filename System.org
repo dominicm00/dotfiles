@@ -671,6 +671,21 @@ alias ll='ls -l'
 alias grep='grep --color=auto'
 #+end_src
 
+Enable ~vterm~ features.
+#+begin_src shell
+vterm_printf(){
+    if [ -n "$TMUX" ] && ([ "${TERM%%-*}" = "tmux" ] || [ "${TERM%%-*}" = "screen" ] ); then
+        # Tell tmux to pass the escape sequences through
+        printf "\ePtmux;\e\e]%s\007\e\\" "$1"
+    elif [ "${TERM%%-*}" = "screen" ]; then
+        # GNU screen (screen, screen-256color, screen-256color-bce)
+        printf "\eP\e]%s\007\e\\" "$1"
+    else
+        printf "\e]%s\e\\" "$1"
+    fi
+}
+#+end_src
+
 *** Security
 To generate/manage PGP keys, we need to configure a pinentry tool. We also let GnuPG manage ssh
 authentication.
@@ -869,6 +884,7 @@ compile_commands.json*
              (gnu packages tls)
              (gnu packages web)
              (gnu packages wordnet)
+             (gnu packages terminals)
 
              (guix build-system copy)
              ;; for native compilation
@@ -951,6 +967,7 @@ compile_commands.json*
    imagemagick          ; mu4e org messages
    wordnet              ; offline dictionary
    sqlite               ; org roam
+   emacs-vterm
    ))
 
 (define-public %emacs-module
