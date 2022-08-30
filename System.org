@@ -2710,6 +2710,8 @@ Change the following Gnome settings:
   + Window Titlebars
     + Maximize = on
     + Minimize = on
+  + Windows
+    + Focus on hover
 - Settings
   + Add any necessary input methods
   + Switch Applications = Alt+Tab
