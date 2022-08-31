@@ -465,6 +465,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
                                          "video"
                                          "input"
                                          "lp" ;; Manage bluetooth
+                                         "dialout"
                                          "kvm"
                                          "docker"
                                          "libvirt"))
