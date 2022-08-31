@@ -210,8 +210,13 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
                     (guix-configuration
                      (inherit config)
                      (authorize-key? #t)
+                     (substitute-urls
+                      (append (list "https://substitutes.nonguix.org")
+                              %default-substitute-urls))
                      (authorized-keys
-                      (append (list (local-file "../substitute-key.pub"))
+                      (append (list
+                               (local-file "../nonguix-key.pub")
+                               (local-file "../substitute-key.pub"))
                               %default-authorized-guix-keys))))))
 #+end_src
 
