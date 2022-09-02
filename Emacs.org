@@ -472,6 +472,8 @@
   ;; Text property folds don't work with search so revert for now.
   (setq org-fold-core-style 'overlays)
 
+  (setq org-log-done 'time)
+
   ;; Headline todo keywords
   (setq org-todo-keywords
         '((sequence "FILE(f)"
