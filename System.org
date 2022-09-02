@@ -609,6 +609,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
 #+begin_src scheme
 (use-modules (gnu packages shells)
              (gnu packages shellutils)
+             (gnu packages admin)
              (gnu packages terminals)
              (gnu home services shells))
 
@@ -616,6 +617,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
                          zsh-syntax-highlighting
                          zsh-autosuggestions
                          alacritty ;; RIP Gnome terminal
+                         thefuck
                          direnv))
 
 (define %shell-services
@@ -647,6 +649,11 @@ source ~/.guix-home/profile/etc/profile.d/conda.sh
 Use direnv.
 #+begin_src shell
 eval "$(direnv hook zsh)"
+#+end_src
+
+Use thefuck.
+#+begin_src shell
+eval $(thefuck --alias)
 #+end_src
 
 Basic config.
@@ -859,7 +866,6 @@ compile_commands.json*
                    htop
                    cloc
                    curl
-                   thefuck
                    ripgrep
                    fzf
                    unzip
