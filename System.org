@@ -2772,3 +2772,8 @@ Clear the IBus cache, then restart.
 #+begin_src shell
 rm -r ~/.cache/ibus
 #+end_src
+
+** Can't open Zoom from web browser
+Login to Zoom on the web, and in settings enable Meeting > In Meeting (Advanced)
+> Show a "Join from your browser" link. Then, when joining a meeting, click the
+join button and then a join from browser link will appear.
