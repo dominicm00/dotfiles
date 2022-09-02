@@ -891,6 +891,7 @@ compile_commands.json*
              (gnu packages web)
              (gnu packages wordnet)
              (gnu packages terminals)
+             (gnu packages image)
 
              (guix build-system copy)
              ;; for native compilation
@@ -974,6 +975,7 @@ compile_commands.json*
    wordnet              ; offline dictionary
    sqlite               ; org roam
    emacs-vterm
+   flameshot            ; org screenshots
    ))
 
 (define-public %emacs-module
@@ -2623,6 +2625,20 @@ docker push registry.digitalocean.com/dominic/${1}:latest
 script_cleanup
 #+end_src
 
+** Take Screenshot
+#+begin_src shell :tangle bin/df-screenshot
+if [[ $# -ne 1 ]]; then
+    echo "usage: df-screenshot <filename>"
+    exit 1
+fi
+
+fname="$1"
+tmpf=$(mktemp -t flshot-XXXX)
+
+flameshot gui --raw > "$tmpf"
+
+mv "$tmpf" $1
+#+end_src
 * Notes
 ** Kernel Configuration
 To enter the linux configuration menu (while in the appropriate source tree):

@@ -159,7 +159,7 @@
        ;;nim               ; python + lisp at the speed of c
        nix               ; I hereby declare "nix geht mehr!"
        ;;ocaml             ; an objective camel
-       (org +noter +pandoc +pomodoro +present +roam2) ; organize your plain life in plain text
+       (org +noter +pandoc +pomodoro +present +roam2 +dragndrop) ; organize your plain life in plain text
        ;;php               ; perl's insecure younger brother
        ;;plantuml          ; diagrams for confusing people more
        ;;purescript        ; javascript, but functional
@@ -520,6 +520,20 @@ Captured on: %U"
       "w" #'org-babel-tangle)
 #+end_src
 
+Org screenshots:
+#+begin_src elisp
+(use-package! org-attach-screenshot
+  :after org
+  :config
+  (setq org-attach-screenshot-command-line "df-screenshot %f"
+        org-attach-screenshot-dirfunction (lambda () org-attach-directory)))
+
+(map! :after org-attach-screenshot
+      :map org-mode-map
+      :localleader
+      "S" #'org-attach-screenshot)
+#+end_src
+
 ** Org Roam
 When org builds the agenda buffer, it opens every available ~.org~ file to find
 relevant TODOs. While this means we can just add ~~/Org/roam~ to our org
@@ -569,9 +583,6 @@ tasks."
 org directory and org-roam files."
   (setq org-agenda-files (cons org-directory (dm-roam/todo-files))))
 #+end_src
-
-#+RESULTS:
-: dm-roam/update-todo-files
 
 Then we hook in our helper functions.
 #+begin_src elisp
@@ -722,6 +733,8 @@ Then we hook in our helper functions.
 (package! srht
   :recipe
   (:files ("*.el" "lisp/*.el")))
+(package! org-attach-screenshot
+  :recipe (:host github :repo "dfeich/org-screenshot"))
 
 ;; Use guix emacs-vterm
 (package! vterm :disable t)
