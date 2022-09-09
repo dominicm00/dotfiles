@@ -616,7 +616,6 @@ Certain services need to have modified packages to run with proprietary nvidia d
 (define %shell-packages (list
                          zsh-syntax-highlighting
                          zsh-autosuggestions
-                         alacritty ;; RIP Gnome terminal
                          thefuck
                          direnv))
 
