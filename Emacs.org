@@ -399,7 +399,16 @@
               " AND NOT from:/.*@edstem.org/"
               " AND NOT flag:list"
               " AND NOT flag:trashed")
-     :key ?i)))
+     :key ?i)
+    (:name "High-volume lists"
+     :query "list:/.*guix.*\.gnu\.org/"
+     :key ?h)
+    (:name "Low-volume lists"
+     :query ,(concat "flag:list"
+                     " AND NOT list:/.*guix.*\.gnu\.org/"
+                     " AND NOT maildir:/gmail/"
+                     " AND NOT maildir:/signup/")
+     :key ?l)))
 
 (set-email-account!
  "Personal"
@@ -412,13 +421,7 @@
    (mu4e-sent-folder  . "/personal/Sent")
    (mu4e-trash-folder  . "/personal/Trash")
    (mu4e-maildir-shortcuts . (("/personal/Inbox" . ?i)))
-   (mu4e-bookmarks . ,(append dm/mu4e-bookmarks
-                              `((:name "High-volume lists"
-                                 :query "list:/.*guix.*\.gnu\.org/"
-                                 :key ?h)
-                                (:name "Low-volume lists"
-                                 :query "flag:list AND NOT list:/.*guix.*\.gnu\.org/"
-                                 :key ?l))))))
+   (mu4e-bookmarks . ,dm/mu4e-bookmarks)))
 
 (set-email-account!
  "Signup"
