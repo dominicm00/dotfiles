@@ -380,6 +380,8 @@
   (add-to-list 'mu4e-view-actions
                '("MboxGitApply" . mu4e-action-git-apply-mbox) t))
 
+(use-package! mu4e-speedbar :after mu4e)
+
 (defvar dm/mu4e-bookmarks
   `((:name "Unread messages"
      :query "flag:unread AND NOT flag:trashed AND NOT flag:list"
