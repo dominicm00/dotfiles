@@ -885,6 +885,7 @@ compile_commands.json*
              (gnu packages haskell-apps)
              (gnu packages imagemagick)
              (gnu packages java)
+             (gnu packages parallel)
              (gnu packages mail)
              (gnu packages python-xyz)
              (gnu packages rust)
@@ -973,6 +974,7 @@ compile_commands.json*
    ;; Mail
    mu
    isync
+   parallel
    gnutls
 
    ;; Utilities
@@ -1066,6 +1068,30 @@ Trash Trash
 Channel personal
 Far :personal-remote:
 Near :personal-local:
+Patterns * !Drafts
+Create Both
+Expunge Both
+SyncState *
+
+IMAPAccount signup
+Host imap.migadu.com
+User su@dominicm.dev
+PassCmd "df-get-secret signup-email-password"
+SSLType IMAPS
+CertificateFile /etc/ssl/certs/ca-certificates.crt
+
+IMAPStore signup-remote
+Account signup
+
+MaildirStore signup-local
+SubFolders Verbatim
+Path ~/Maildir/signup/
+Inbox ~/Maildir/signup/Inbox
+Trash Trash
+
+Channel signup
+Far :signup-remote:
+Near :signup-local:
 Patterns * !Drafts
 Create Both
 Expunge Both
@@ -2437,6 +2463,7 @@ We also create necessary directories:
 #+begin_src shell
 mkdir -p ~/Maildir/gmail
 mkdir -p ~/Maildir/personal
+mkdir -p ~/Maildir/signup
 mkdir -p ~/Maildir/duke
 mkdir -p ~/src
 mkdir -p ~/Org/roam
@@ -2472,7 +2499,7 @@ script_cleanup
 
 #+begin_src shell
 mu init --maildir=~/Maildir \
-   --my-address=dom@dominicm.dev \
+   '--my-address=/.*@dominicm.dev/' \
    --my-address=dcm67@duke.edu \
    --my-address=dominic.martinez@duke.edu \
    --my-address=dcm67@cs.duke.edu \
@@ -2644,6 +2671,16 @@ flameshot gui --raw > "$tmpf"
 
 mv "$tmpf" $1
 #+end_src
+
+** Sync Mail
+#+begin_src shell :tangle bin/df-sync-channel
+mbsync $1 ; echo "Synced $1"
+#+end_src
+
+#+begin_src shell :tangle bin/df-sync-mail
+parallel -j4 df-sync-channel ::: personal signup duke gmail
+#+end_src
+
 * Notes
 ** Kernel Configuration
 To enter the linux configuration menu (while in the appropriate source tree):

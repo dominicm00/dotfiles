@@ -353,6 +353,9 @@
 
 ** Mail
 #+begin_src elisp
+;; needs to be set before mu4e loads
+(setq mu4e-update-interval 600)
+
 (after! mu4e
   ;; sign mail with PGP
   (setq mml-secure-openpgp-signers '("44F2D37ED666838793A3CCD1A3DCD91F4C759B63"))
@@ -360,6 +363,9 @@
 
   ;; use plain text by default
   (setq +mu4e-compose-org-msg-toggle-next nil)
+
+  ;; faster mail sync
+  (setq mu4e-get-mail-command "df-sync-mail")
 
   ;; disable troublesome "pretty" characters
   (setq +mu4e-main-bullet "*"
@@ -376,21 +382,21 @@
 
 (defvar dm/mu4e-bookmarks
   `((:name "Unread messages"
-     :query "flag:unread AND NOT flag:trashed"
+     :query "flag:unread AND NOT flag:trashed AND NOT flag:list"
      :key ?u)
     (:name "Today's messages"
-     :query "date:today..now"
+     :query "date:today..now AND NOT flag:list"
      :key ?t)
-    (:name "Last 7 days"
-     :query "date:7d..now"
-     :hide-unread t
-     :key ?w)
+    (:name "Flagged"
+     :query "flag:flagged"
+     :key ?f)
     (:name "Sane Inbox"
      :query ,(concat
               "NOT maildir:/gmail/"
+              " AND NOT maildir:/signup/"
               " AND NOT from:/.*@edstem.org/"
-              " AND NOT list:/.*gnu.org/"
-              " AND NOT list:/.*freelists.org/")
+              " AND NOT flag:list"
+              " AND NOT flag:trashed")
      :key ?i)))
 
 (set-email-account!
@@ -405,12 +411,26 @@
    (mu4e-trash-folder  . "/personal/Trash")
    (mu4e-maildir-shortcuts . (("/personal/Inbox" . ?i)))
    (mu4e-bookmarks . ,(append dm/mu4e-bookmarks
-                              `((:name "Guix"
+                              `((:name "High-volume lists"
                                  :query "list:/.*guix.*\.gnu\.org/"
-                                 :key ?g)
-                                (:name "Haiku"
-                                 :query "list:/.*haiku.*\freelists.org/"
-                                 :key ?h))))))
+                                 :key ?h)
+                                (:name "Low-volume lists"
+                                 :query "flag:list AND NOT list:/.*guix.*\.gnu\.org/"
+                                 :key ?l))))))
+
+(set-email-account!
+ "Signup"
+ `((user-mail-address . "su@dominicm.dev")
+   (user-full-name    . "Dominic Martinez")
+   (smtpmail-smtp-server . "smtp.migadu.com")
+   (smtpmail-smtp-service . 465)
+   (smtpmail-stream-type . ssl)
+   (mu4e-drafts-folder . "/signup/Drafts")
+   (mu4e-sent-folder  . "/signup/Sent")
+   (mu4e-trash-folder  . "/signup/Trash")
+   (mu4e-maildir-shortcuts . (("/signup/Inbox" . ?i)
+                              ("/signup/professional" . ?p)))
+   (mu4e-bookmarks . ,dm/mu4e-bookmarks)))
 
 (set-email-account!
  "Gmail"
