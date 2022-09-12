@@ -1494,10 +1494,6 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
   (packages (cons* dm/sof-tools %dm/system-packages))
   ;; Use laptop power services
   (services (cons*
-             (service nebula-service-type
-                      (nebula-configuration
-                       (config-file
-                        (local-file "nebula-config.yml"))))
              (dm/allow-substitutes %dm/laptop-system-services)))
   ;; Use colemak keyboard layout
   (keyboard-layout %colemak-layout))
@@ -1743,10 +1739,6 @@ firewall:
 (operating-system
  (inherit %dm/nvidia-operating-system)
  (services (cons*
-            (service nebula-service-type
-                      (nebula-configuration
-                       (config-file
-                        (local-file "nebula-config.yml"))))
             (dm/allow-substitutes %dm/nvidia-system-services))))
 #+end_src
 
