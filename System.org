@@ -1326,8 +1326,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
 *** Applications
 #+begin_src scheme
-(use-modules (nongnu packages mozilla)
-             (gnu packages chromium)
+(use-modules (gnu packages chromium)
              (gnu packages maths)
              (gnu packages libreoffice)
              (gnu packages inkscape)
@@ -1341,7 +1340,6 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
 (define %applications-packages
   (list
-   firefox
    speedcrunch
    qalculate-gtk
    octave
@@ -1481,34 +1479,63 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
 ** XPS 9700
 *** System
 #+begin_src scheme :tangle machines/xps-9700/system.scm
+(define-module (machines xps-9700 system))
+
 (use-modules (base system)
              (base packages)
              (gnu)
              (gnu services)
              (gnu services xorg))
 
-(operating-system
-  (inherit %dm/operating-system)
-  ;; SOF binaries are required for our soundcard
-  (firmware (cons* dm/sof-firmware %dm/firmware))
-  (packages (cons* dm/sof-tools %dm/system-packages))
-  ;; Use laptop power services
-  (services (cons*
-             (dm/allow-substitutes %dm/laptop-system-services)))
-  ;; Use colemak keyboard layout
-  (keyboard-layout %colemak-layout))
+(define-public %dm/xps-9700-operating-system
+  (operating-system
+   (inherit %dm/operating-system)
+   ;; SOF binaries are required for our soundcard
+   (firmware (cons* dm/sof-firmware %dm/firmware))
+   (packages (cons* dm/sof-tools %dm/system-packages))
+   ;; Use laptop power services
+   (services (cons*
+              (dm/allow-substitutes %dm/laptop-system-services)))
+   ;; Use colemak keyboard layout
+   (keyboard-layout %colemak-layout)))
+
+%dm/xps-9700-operating-system
 #+end_src
 
 *** Home
 #+begin_src scheme :tangle machines/xps-9700/home.scm
-(use-modules (base home)
-             (gnu home))
+(define-module (machines xps-9700 home))
 
-(home-environment
- (packages %dm/home-packages)
- (services (cons*
-            (machine-service "xps-9700")
-            %dm/home-services)))
+(use-modules (base home)
+             (gnu home)
+             (nongnu packages mozilla))
+
+(define-public %dm/xps-9700-home-environment
+  (home-environment
+   (packages (cons*
+              firefox/wayland
+              %dm/home-packages))
+   (services (cons*
+              (machine-service "xps-9700")
+              %dm/home-services))))
+
+%dm/xps-9700-home-environment
+#+end_src
+
+*** Weather Manifest
+#+begin_src scheme :tangle machines/xps-9700/weather-manifest.scm
+(use-modules (base system)
+             (base home)
+             (gnu)
+             (gnu system)
+             (gnu home)
+             (machines xps-9700 system)
+             (machines xps-9700 home))
+
+(packages->manifest
+ (append
+  (operating-system-packages %dm/xps-9700-operating-system)
+  ((@ (gnu home) home-environment-packages) %dm/xps-9700-home-environment)))
 #+end_src
 
 *** Extra Grub Entries
@@ -1731,27 +1758,56 @@ firewall:
 ** Phanteks Desktop
 *** System
 #+begin_src scheme :tangle machines/phanteks-desktop/system.scm
+(define-module (machines phanteks-desktop system))
+
 (use-modules (base system)
              (base packages)
              (gnu system)
              (gnu))
 
-(operating-system
- (inherit %dm/nvidia-operating-system)
- (services (cons*
-            (dm/allow-substitutes %dm/nvidia-system-services))))
+(define-public %dm/phanteks-desktop-operating-system
+  (operating-system
+   (inherit %dm/nvidia-operating-system)
+   (services (cons*
+              (dm/allow-substitutes %dm/nvidia-system-services)))))
+
+%dm/phanteks-desktop-operating-system
 #+end_src
 
 *** Home
 #+begin_src scheme :tangle machines/phanteks-desktop/home.scm
-(use-modules (base home)
-             (gnu home))
+(define-module (machines phanteks-desktop home))
 
-(home-environment
- (packages %dm/nvidia-home-packages)
- (services (cons*
-            (machine-service "phanteks-desktop")
-            %dm/home-services)))
+(use-modules (base home)
+             (gnu home)
+             (nongnu packages mozilla))
+
+(define-public %dm/phanteks-desktop-home-environment
+  (home-environment
+   (packages (cons*
+              (replace-mesa firefox)
+              %dm/nvidia-home-packages))
+   (services (cons*
+              (machine-service "phanteks-desktop")
+              %dm/home-services))))
+
+%dm/phanteks-desktop-home-environment
+#+end_src
+
+*** Weather Manifest
+#+begin_src scheme :tangle machines/phanteks-desktop/weather-manifest.scm
+(use-modules (base system)
+             (base home)
+             (gnu)
+             (gnu system)
+             (gnu home)
+             (machines phanteks-desktop system)
+             (machines phanteks-desktop home))
+
+(packages->manifest
+ (append
+  (operating-system-packages %dm/phanteks-desktop-operating-system)
+  ((@ (gnu home) home-environment-packages) %dm/phanteks-desktop-home-environment)))
 #+end_src
 
 *** Extra Grub Entries
@@ -2499,22 +2555,14 @@ mu init --maildir=~/Maildir \
 #+end_src
 
 ** Guix Weather
-~guix weather~ requires a plain package manifest to check packages, so we create a redundant
-manifest to make it easier to check substitute status for system/home packages.
-#+begin_src scheme :tangle base/weather-manifest.scm
-(use-modules (base system)
-             (base home))
-
-(packages->manifest (append %dm/system-packages %dm/home-packages))
-#+end_src
-
-Then our weather script just invokes ~guix weather~ on the above manifest.
+Our weather script just invokes ~guix weather~ on the manifest defined per-system.
 #+begin_src shell :noweb yes :tangle bin/df-weather
 <<script-utils>>
 
-script_init
+machine_script_init $1
 
-guix weather --manifest=base/weather-manifest.scm --display-missing
+guix weather --manifest=machines/${MACHINE}/weather-manifest.scm --display-missing \
+    '--substitute-urls=https://substitutes.nonguix.org https://ci.guix.gnu.org https://bordeaux.guix.gnu.org'
 
 script_cleanup
 #+end_src
