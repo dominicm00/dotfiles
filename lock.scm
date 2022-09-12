@@ -25,7 +25,7 @@
         (url "https://git.sr.ht/~abcdw/rde")
         (branch "master")
         (commit
-          "e8c851e115b4cfde8363fbaaeeed8e2db9a5951b")
+          "cc76ea5f900237b5792393dab5d80dc7da2ae5dc")
         (introduction
           (make-channel-introduction
             "257cebd587b66e4d865b3537a9a88cccd7107c95"
