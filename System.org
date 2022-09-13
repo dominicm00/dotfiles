@@ -1779,6 +1779,7 @@ firewall:
 (define-module (machines phanteks-desktop home))
 
 (use-modules (base home)
+             (base packages)
              (gnu home)
              (nongnu packages mozilla))
 
