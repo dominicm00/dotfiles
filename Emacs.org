@@ -301,6 +301,9 @@
 
 ;; Increase undo granularity
 (setq evil-want-fine-undo t)
+
+;; Save my bacon
+(setq delete-by-moving-to-trash t)
 #+end_src
 
 ** Fonts
