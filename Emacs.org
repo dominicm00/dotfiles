@@ -248,9 +248,9 @@
 
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
-(setq org-directory "~/Org/")
+(setq org-directory "~/Files/Org/")
 ;; Use ~/Org/roam as org-roam directory
-(setq org-roam-directory "~/Org/roam")
+(setq org-roam-directory "~/Files/Org/roam")
 
 
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
