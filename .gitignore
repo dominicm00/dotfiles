@@ -1,6 +1,7 @@
 # Ignore everything but whitelisted files
 *
 !.gitignore
+!README.md
 !*.org
 !channels.scm
 !lock.scm
