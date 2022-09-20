@@ -1673,7 +1673,7 @@ compile_commands.json*
 #+end_src
 
 *** Emacs
-**** Guix Packages
+**** Home Packages
 #+begin_src scheme :tangle base/home.scm
 (use-modules (gnu packages emacs)
              (gnu packages emacs-xyz)
@@ -1796,6 +1796,11 @@ stack
 hlint
 ormolu
 haskellPackages.hoogle
+#+end_src
+
+Hugo isn't available in Guix:
+#+begin_src nix :noweb-ref nix-packages
+hugo
 #+end_src
 
 #+begin_src nix :noweb-ref nix-node-packages
@@ -2376,6 +2381,11 @@ Org screenshots:
       "S" #'org-attach-screenshot)
 #+end_src
 
+***** Org Websites
+#+begin_src elisp
+(use-package! ox-hugo)
+#+end_src
+
 ***** Org Roam
 When org builds the agenda buffer, it opens every available ~.org~ file to find
 relevant TODOs. While this means we can just add ~~/Org/roam~ to our org
@@ -2511,7 +2521,7 @@ Then we hook in our helper functions.
   (setq lsp-haskell-formatting-provider "ormolu"))
 #+end_src
 
-**** Packages
+**** Emacs Packages
 #+begin_src elisp :tangle ~/.doom.d/packages.el
 ;; -*- no-byte-compile: t; -*-
 ;;; $DOOMDIR/packages.el
@@ -2577,6 +2587,7 @@ Then we hook in our helper functions.
   (:files ("*.el" "lisp/*.el")))
 (package! org-attach-screenshot
   :recipe (:host github :repo "dfeich/org-screenshot"))
+(package! ox-hugo :recipe (:source melpa))
 
 ;; Use guix emacs-vterm
 (package! vterm :disable t)
