@@ -2695,7 +2695,7 @@ Trash Trash
 Channel duke
 Far :duke-remote:
 Near :duke-local:
-Patterns * !Drafts
+Patterns * !Drafts !proc-log* !.msgid.cache
 Create Both
 Expunge Both
 SyncState *
