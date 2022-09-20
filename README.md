@@ -1,6 +1,6 @@
-# Dominic's Dotfiles
+# Dominic's dotfiles
 ## Disclaimer
-This is my _personal_ setup. A lot of work has gone into smoothing out the edges of [GNU Guix](https://guix.gnu.org/) and you are encouraged to take any snippets you find useful, but don't expect copying this project wholesale to work well for you. There are many additions specific to my workflow, manually set constants like GPG keys/email servers, and configuration specifically for my hardware.
+This is my _personal_ setup. A lot of work has gone into smoothing out the edges of [GNU Guix](https://guix.gnu.org/) and you are encouraged to take any snippets you find useful, but don't expect copying this project wholesale to work well for you. There are many additions specific to my workflow, manually set constants like GPG keys/email servers, and configurations specifically for my hardware.
 
 You can also expect absolutely none of the polish I'd put into a proper project. Documentation is abysmal, dead code litters the landscape, and nasty hacks linger around every corner.
 
@@ -16,11 +16,11 @@ Everything is sectioned into org headings, and you'll likely find something usef
 ## Use of non-free software
 I try as much as possible to stick to free software. That said, there are some notable places where non-free software is used:
 - *Linux kernel:* My hardware requires blobs to function, so I can't use [Linux-libre](https://www.fsfla.org/ikiwiki/selibre/linux-libre/).
-- *Nvidia drivers:* I'm currently stuck with an nvidia graphics card and no integrated graphics, and because I currently use Gnome software rendering is a non-starter. I'm looking into tiling window managers and it's possible software rendering will be usable with them.
+- *Nvidia drivers:* I'm currently stuck with an Nvidia graphics card and no integrated graphics, and because I currently use Gnome software rendering is a non-starter. I'm looking into tiling window managers, and it's possible software rendering will be usable with them.
 - *GUI applications:* I'm required to have some proprietary GUI applications that I manage through Flatpak.
 
 ## Scripts
-System management is handled with a variety of `df-*` scripts. A better CLI interface will probably happen...eventually. These are all located in the Scripts section near the bottom of `System.org`.
+System management is handled with a variety of `df-*` scripts. A better CLI interface will probably happen...eventually. These are all located in the "Scripts" section near the bottom of `System.org`.
 
 ## Package Management
 Most packages are managed with [GNU Guix](https://guix.gnu.org/). Anything that Guix doesn't have (see: Javascript/Electron) or that can't be used for some other reason (outdated/broken) is managed with [Nix](https://nixos.org/), or for GUI apps where I don't care about reproducibility, [Flatpak](https://flatpak.org/).
