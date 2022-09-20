@@ -2719,6 +2719,7 @@ Diagnostics:
              (gnu packages golang)
              (gnu packages rust)
              (gnu packages base)
+             (gnu packages perl)
              (gnu packages commencement)
              (gnu packages documentation))
 
@@ -2737,6 +2738,7 @@ Diagnostics:
          rust
          (list rust "cargo")
          go
+         perl
          zeal)
 
    (list
