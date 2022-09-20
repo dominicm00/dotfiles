@@ -2,6 +2,7 @@
 *
 !.gitignore
 !README.md
+!LICENSE
 !*.org
 !channels.scm
 !lock.scm
