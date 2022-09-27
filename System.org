@@ -89,6 +89,15 @@ The default kernel and firmware is defined here to make it easier to extend.
 (define-public %dm/firmware (list linux-firmware))
 #+end_src
 
+Modules need to use our kernel, so this helper generates a new module with a replaced linux.
+#+begin_src scheme
+(define-public (module-with-kernel module kernel)
+  (package
+   (inherit module)
+   (arguments
+    `(#:linux ,kernel))))
+#+end_src
+
 *** Language Tool
 #+begin_src scheme
 (use-modules (guix build-system copy))
@@ -169,6 +178,35 @@ Newer sof-firmware
         #:patchelf-plan
         `((,(string-append "v" ,minor-version ".x/" "tools-v" ,version "/sof-ctl")
            ("alsa-lib"))))))))
+#+end_src
+
+*** BB switch
+Fixes build on linux 5.18+
+#+begin_src scheme
+(define-public %dm/bbswitch-module
+  ;; Use fork until https://github.com/Bumblebee-Project/bbswitch/pull/219 is merged.
+  (let ((commit "19f60204596a6463b162fc7ca11f4946f5c20cea"))
+    (package
+      (name "bbswitch-module")
+      (version (git-version "0.8" "1" commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                      (url "https://github.com/madchic/bbswitch/tree/develop")
+                      (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "1pv41y02c9xg9k1bg4i4ll3w7hxxzdr651i08f092b9q5hr57mqn"))))
+      (build-system linux-module-build-system)
+      (arguments
+       (list #:tests? #f
+             #:linux %dm/kernel))              ; no test suite
+      (home-page "https://github.com/Bumblebee-Project/bbswitch")
+      (synopsis "Kernel module that disables discrete Nvidia graphics cards")
+      (description "The bbswitch module provides a way to toggle the Nvidia
+graphics card on Optimus laptops.")
+      (license license:gpl2))))
 #+end_src
 
 *** Nvidia
@@ -1210,8 +1248,11 @@ Certain services need to have modified packages to run with proprietary nvidia d
   (list
    (service tlp-service-type
             (tlp-configuration
+             (tlp-default-mode "BAT")
              (cpu-scaling-governor-on-ac '("performance"))
-             (cpu-boost-on-ac? #t)))
+             (cpu-scaling-governor-on-bat '("powersave"))
+             (cpu-boost-on-ac? #t)
+             (sched-powersave-on-bat? #t)))
 
    (service thermald-service-type
             (thermald-configuration
@@ -3063,6 +3104,7 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
 (use-modules (base system)
              (base packages)
              (gnu)
+             (gnu packages linux)
              (gnu services)
              (gnu services xorg))
 
@@ -3072,9 +3114,10 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
    ;; SOF binaries are required for our soundcard
    (firmware (cons* dm/sof-firmware %dm/firmware))
    (packages (cons* dm/sof-tools %dm/system-packages))
+   ;; Screw Nvidia
+   (kernel-loadable-modules (list %dm/bbswitch-module))
    ;; Use laptop power services
-   (services (cons*
-              (dm/allow-substitutes %dm/laptop-system-services)))
+   (services (dm/allow-substitutes %dm/laptop-system-services))
    ;; Use colemak keyboard layout
    (keyboard-layout %colemak-layout)))
 
