@@ -1839,11 +1839,6 @@ ormolu
 haskellPackages.hoogle
 #+end_src
 
-Hugo isn't available in Guix:
-#+begin_src nix :noweb-ref nix-packages
-hugo
-#+end_src
-
 #+begin_src nix :noweb-ref nix-node-packages
 typescript
 
@@ -2438,11 +2433,6 @@ Org screenshots:
       "S" #'org-attach-screenshot)
 #+end_src
 
-***** Org Websites
-#+begin_src elisp
-(use-package! ox-hugo)
-#+end_src
-
 ***** Org Roam
 When org builds the agenda buffer, it opens every available ~.org~ file to find
 relevant TODOs. While this means we can just add ~~/Org/roam~ to our org
@@ -2644,7 +2634,6 @@ Then we hook in our helper functions.
   (:files ("*.el" "lisp/*.el")))
 (package! org-attach-screenshot
   :recipe (:host github :repo "dfeich/org-screenshot"))
-(package! ox-hugo :recipe (:source melpa))
 (package! engrave-faces)
 
 ;; Use guix emacs-vterm
@@ -2789,6 +2778,7 @@ Diagnostics:
              (gnu packages rust)
              (gnu packages base)
              (gnu packages perl)
+             (gnu packages guile-xyz)
              (gnu packages commencement)
              (gnu packages documentation))
 
@@ -2808,6 +2798,7 @@ Diagnostics:
          (list rust "cargo")
          go
          perl
+         haunt
          zeal)
 
    (list
