@@ -3114,6 +3114,7 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
              (gnu)
              (gnu packages linux)
              (gnu services)
+             (gnu services linux)
              (gnu services xorg))
 
 (define-public %dm/xps-9700-operating-system
@@ -3125,7 +3126,15 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
    ;; Screw Nvidia
    (kernel-loadable-modules (list %dm/bbswitch-module))
    ;; Use laptop power services
-   (services (dm/allow-substitutes %dm/laptop-system-services))
+   (services (cons*
+              (service kernel-module-loader-service-type
+                       '("bbswitch"))
+              (simple-service 'bbswitch-config etc-service-type
+                              (list `("modprobe.d/bbswitch.conf"
+                                      ,(plain-file
+                                        "bbswitch.conf"
+                                        "options bbswitch load_state=0\n"))))
+              (dm/allow-substitutes %dm/laptop-system-services)))
    ;; Use colemak keyboard layout
    (keyboard-layout %colemak-layout)))
 
