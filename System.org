@@ -2778,7 +2778,6 @@ Diagnostics:
              (gnu packages rust)
              (gnu packages base)
              (gnu packages perl)
-             (gnu packages guile-xyz)
              (gnu packages commencement)
              (gnu packages documentation))
 
@@ -2798,8 +2797,6 @@ Diagnostics:
          (list rust "cargo")
          go
          perl
-         haunt
-         guile-reader
          zeal)
 
    (list
