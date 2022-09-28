@@ -2411,6 +2411,12 @@ Captured on: %U")
 Captured on: %U"
            :immediate-finish t))))
 
+;; Better code in latex
+(use-package! engrave-faces
+  :after org
+  :config
+  (setq org-latex-src-block-backend 'engraved))
+
 (map! :after org
       :map org-mode-map
       :localleader
@@ -2639,6 +2645,7 @@ Then we hook in our helper functions.
 (package! org-attach-screenshot
   :recipe (:host github :repo "dfeich/org-screenshot"))
 (package! ox-hugo :recipe (:source melpa))
+(package! engrave-faces)
 
 ;; Use guix emacs-vterm
 (package! vterm :disable t)
