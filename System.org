@@ -4356,7 +4356,7 @@ mbsync $1 ; echo "Synced $1"
 #+end_src
 
 #+begin_src shell :tangle bin/df-sync-mail
-parallel -j4 df-sync-channel ::: personal signup duke gmail
+parallel -j4 df-sync-channel ::: personal signup duke
 #+end_src
 
 * Notes
