@@ -2835,6 +2835,7 @@ nebula
 
 #+begin_src nix :noweb-ref nix-node-packages
 yarn
+prettier
 #+end_src
 
 *** TODO Nix
