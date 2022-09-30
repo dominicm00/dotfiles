@@ -1738,11 +1738,9 @@ compile_commands.json*
              (gnu packages terminals)
              (gnu packages image)
 
-             (guix build-system copy)
-             ;; for native compilation
-             (flat packages emacs))
+             (guix build-system copy))
 
-(define %emacs emacs-pgtk-native-comp)
+(define %emacs emacs)
 
 (define-public dm/emacs-org-protocol
   (package
