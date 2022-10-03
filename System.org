@@ -2043,7 +2043,7 @@ js-beautify
        ;;emms
        ;;everywhere        ; *leave* Emacs!? You must be joking
        ;;irc               ; how neckbeards socialize
-       ;;(rss +org)        ; emacs as an RSS reader
+       (rss +org)        ; emacs as an RSS reader
        ;;twitter           ; twitter client https://twitter.com/vnought
 
        :config
@@ -2551,6 +2551,14 @@ Then we hook in our helper functions.
   (add-hook 'markdown-mode-hook
             (lambda () (setq imenu-create-index-function
                              #'markdown-imenu-create-nested-index))))
+#+end_src
+
+***** RSS
+#+begin_src elisp
+(after! elfeed
+  (add-hook 'elfeed-search-mode-hook #'elfeed-update))
+(after! elfeed-org
+  (setq rmh-elfeed-org-files (list (concat org-directory "elfeed.org"))))
 #+end_src
 
 ***** Languages
