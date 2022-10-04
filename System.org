@@ -2228,6 +2228,9 @@ js-beautify
   ;; use plain text by default
   (setq +mu4e-compose-org-msg-toggle-next nil)
 
+  ;; better wrapping
+  (setq mu4e-compose-format-flowed t)
+
   ;; faster mail sync
   (setq mu4e-get-mail-command "df-sync-mail")
 
