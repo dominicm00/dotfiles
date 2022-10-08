@@ -1323,6 +1323,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
                                          "lp" ;; Manage bluetooth
                                          "plugdev" ;; Manage moonlander
                                          "dialout"
+                                         "uucp"
                                          "kvm"
                                          "docker"
                                          "libvirt"))
@@ -1332,6 +1333,8 @@ Certain services need to have modified packages to run with proprietary nvidia d
    ;; Add "plugdev" group
    (groups (cons* (user-group
                    (name "plugdev"))
+                  (user-group
+                   (name "uucp"))
                   %base-groups))
 
    ;; Use the UEFI variant of GRUB
