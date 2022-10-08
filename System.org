@@ -4522,6 +4522,14 @@ gpg --key-edit <key-id>
 #+end_src
 Then for each key, select it (~key <num>~) and run ~keytocard~.
 
+** Stenography Setup
+Set the protocol to GeminiPR.
+
+To have Plover consistently recognize the keyboard as a steno device, set the device path to the following:
+#+begin_quote
+/dev/serial/by-id/usb-ZSA_Technology_Labs_Moonlander_Mark_I-if02
+#+end_quote
+
 ** Setup Cloud
 - Follow [[https://www.digitalocean.com/community/tutorials/initial-server-setup-with-ubuntu-22-04][Digital Ocean's Ubuntu setup guide]].
 - Follow [[https://www.digitalocean.com/community/tutorials/how-to-install-and-use-docker-on-ubuntu-22-04][Digital Ocean's Docker setup guide]].
