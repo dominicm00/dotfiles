@@ -2677,37 +2677,6 @@ Then we hook in our helper functions.
 
 **** Mbsync Configuration
 #+begin_src text :tangle base/mbsyncrc
-IMAPAccount gmail
-Host imap.gmail.com
-User martinez.dominic147@gmail.com
-PassCmd "df-get-secret gmail-password"
-SSLType IMAPS
-CertificateFile /etc/ssl/certs/ca-certificates.crt
-
-IMAPStore gmail-remote
-Account gmail
-
-MaildirStore gmail-local
-SubFolders Verbatim
-# The trailing "/" is important
-Path ~/Maildir/gmail/
-Inbox ~/Maildir/gmail/Inbox
-Trash [Gmail]/Trash
-
-Channel gmail
-Far :gmail-remote:
-Near :gmail-local:
-# Exclude everything under the internal [Gmail] folder, except the interesting folders
-Patterns * ![Gmail]* "[Gmail]/Sent Mail" "[Gmail]/Starred" "[Gmail]/Trash"
-# Automatically create missing mailboxes, both locally and on the server
-Create Both
-# Sync the movement of messages between folders and deletions, add after making sure the sync works
-Expunge Both
-# Save the synchronization state files in the relevant directory
-SyncState *
-#+end_src
-
-#+begin_src text :tangle base/mbsyncrc
 IMAPAccount personal
 Host imap.migadu.com
 User dom@dominicm.dev
@@ -4392,7 +4361,7 @@ mbsync $1 ; echo "Synced $1"
 #+end_src
 
 #+begin_src shell :tangle bin/df-sync-mail
-parallel -j4 df-sync-channel ::: personal signup duke
+parallel -j3 df-sync-channel ::: personal signup duke
 #+end_src
 
 * Notes
