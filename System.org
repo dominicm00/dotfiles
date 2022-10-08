@@ -2271,6 +2271,9 @@ js-beautify
                '("MboxGitApply" . mu4e-action-git-apply-mbox) t))
 
 (use-package! mu4e-speedbar :after mu4e)
+(use-package! mu4e-icalendar
+  :after mu4e
+  :init (mu4e-icalendar-setup))
 
 (defvar dm/mu4e-bookmarks
   `((:name "Unread messages"
