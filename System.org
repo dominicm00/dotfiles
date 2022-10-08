@@ -1714,6 +1714,7 @@ compile_commands.json*
              (gnu packages compression)
              (gnu packages linux)
              (gnu packages haskell-xyz)
+             (gnu packages stenography)
              (gnu packages curl))
 
 (define-public %utilities-module
@@ -1728,7 +1729,8 @@ compile_commands.json*
                    solaar
                    strace
                    ;; General tools
-                   pandoc)))
+                   pandoc
+                   plover)))
 #+end_src
 
 *** Emacs
