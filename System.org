@@ -2274,6 +2274,7 @@ js-beautify
 (use-package! mu4e-icalendar
   :after mu4e
   :init (mu4e-icalendar-setup))
+(use-package! mu4e-contrib :after mu4e)
 
 (defvar dm/mu4e-bookmarks
   `((:name "Unread messages"
