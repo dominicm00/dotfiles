@@ -2486,7 +2486,12 @@ tasks."
              (org-roam-file-p buffer-file-name))
       (if (dm-roam/todo-p)
           (org-roam-tag-add '("todo"))
-        (org-roam-tag-remove '("todo")))))
+        (let ((current-tags (split-string (or (cadr (assoc "FILETAGS"
+                                                           (org-collect-keywords '("filetags"))))
+                                                "")
+                                            ":" 'omit-nulls)))
+          (unless (not (-contains? current-tags "todo"))
+            (org-roam-tag-remove '("todo")))))))
 
 (defun dm-roam/todo-files ()
   "Return a list of note files containing the 'todo' tag."
