@@ -2033,7 +2033,7 @@ js-beautify
        ;;nim               ; python + lisp at the speed of c
        nix               ; I hereby declare "nix geht mehr!"
        ;;ocaml             ; an objective camel
-       (org +noter +pandoc +pomodoro +present +roam2 +dragndrop) ; organize your plain life in plain text
+       (org +noter +pandoc +pomodoro +present +roam2 +dragndrop +journal) ; organize your plain life in plain text
        ;;php               ; perl's insecure younger brother
        ;;plantuml          ; diagrams for confusing people more
        ;;purescript        ; javascript, but functional
@@ -2460,6 +2460,7 @@ Org screenshots:
 #+end_src
 
 ***** Org Roam
+****** Org Agenda Integration
 When org builds the agenda buffer, it opens every available ~.org~ file to find
 relevant TODOs. While this means we can just add ~~/Org/roam~ to our org
 directories and call it a day, it would also be /tremendously/ slow on a large
@@ -2509,7 +2510,15 @@ org directory and org-roam files."
   (setq org-agenda-files (cons org-directory (dm-roam/todo-files))))
 #+end_src
 
-Then we hook in our helper functions.
+****** Journaling
+#+begin_src elisp
+(after! (org org-roam org-journal)
+  (setq org-journal-dir (concat org-directory "journal/"))
+        org-journal-file-type 'weekly
+        org-journal-encrypt-journal 't)
+#+end_src
+
+****** Setup
 #+begin_src elisp
 (use-package! org-roam-protocol)
 (after! org-roam
