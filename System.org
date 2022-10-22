@@ -2513,10 +2513,10 @@ org directory and org-roam files."
 
 ****** Journaling
 #+begin_src elisp
-(after! (org org-roam org-journal)
-  (setq org-journal-dir (concat org-directory "journal/"))
+(after! org-journal
+  (setq org-journal-dir (concat org-directory "journal/")
         org-journal-file-type 'weekly
-        org-journal-encrypt-journal 't)
+        org-journal-encrypt-journal 't))
 #+end_src
 
 ****** Setup
