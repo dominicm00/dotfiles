@@ -2278,7 +2278,7 @@ js-beautify
 
 (defvar dm/mu4e-bookmarks
   `((:name "Unread messages"
-     :query "flag:unread AND NOT flag:trashed AND NOT flag:list"
+     :query "flag:unread AND NOT flag:trashed"
      :key ?u)
     (:name "Today's messages"
      :query "date:today..now AND NOT flag:list"
@@ -2288,8 +2288,7 @@ js-beautify
      :key ?f)
     (:name "Sane Inbox"
      :query ,(concat
-              "NOT maildir:/gmail/"
-              " AND NOT maildir:/signup/"
+              "NOT maildir:/signup/"
               " AND NOT from:/.*@edstem.org/"
               " AND NOT flag:list"
               " AND NOT flag:trashed")
@@ -2300,8 +2299,7 @@ js-beautify
     (:name "Low-volume lists"
      :query ,(concat "flag:list"
                      " AND NOT list:/.*guix.*\.gnu\.org/"
-                     " AND NOT maildir:/gmail/"
-                     " AND NOT maildir:/signup/")
+                     " AND maildir:/personal/")
      :key ?l)))
 
 (set-email-account!
