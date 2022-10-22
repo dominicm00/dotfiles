@@ -2395,13 +2395,9 @@ js-beautify
   (setq org-todo-keywords
         '((sequence "FILE(f)"
                     "TODO(t)"
-                    "PROJ(p)"
-                    "LOOP(r)"
                     "STRT(s)"
-                    "WAIT(w)"
-                    "HOLD(h)"
-                    "IDEA(i)"
                     "|"
+                    "HOLD(h)"
                     "DONE(d)"
                     "KILL(k)")
           (sequence "[ ](T)" "[-](S)" "[?](W)" "|" "[X](D)")
