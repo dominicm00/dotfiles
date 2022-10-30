@@ -2456,7 +2456,7 @@ Org screenshots:
 #+end_src
 
 ***** Org Roam
-****** Org Agenda Integration
+****** Org Agenda/Drill Integration
 When org builds the agenda buffer, it opens every available ~.org~ file to find
 relevant TODOs. While this means we can just add ~~/Org/roam~ to our org
 directories and call it a day, it would also be /tremendously/ slow on a large
@@ -2465,13 +2465,17 @@ for a reason). To fix this, we can add a tag to any org roam file that has an
 active todo and tell Org to only look there. See [[https://magnus.therning.org/2021-03-14-keeping-todo-items-in-org-roam.html][this post]] for more info.
 #+begin_src elisp
 (require 'org-roam-db)
+(require 'org-drill)
 
 (defun dm-roam/todo-p ()
-  "Return non-nil if current buffer has any TODO entry.
+  "Return non-nil if current node has any TODO entry.
 
 TODO entries marked as done are ignored, meaning the this
 function returns nil if current buffer contains only completed
 tasks."
+  (let ((node (org-roam-node-at-point 'assert)))
+    (save-excursion
+      (goto-char (org-roam-node-point node))))
   (org-element-map
       (org-element-parse-buffer 'headline)
       'headline
@@ -2480,35 +2484,65 @@ tasks."
           'todo))
     nil 'first-match))
 
-(defun dm-roam/update-todo-tag ()
-  "Update TODO tag in the current buffer."
+(defun dm-roam/drill-p ()
+  "Return non-nil if current node has the `org-drill' tag."
+  (org-element-map
+      (org-element-parse-buffer 'headline)
+      'headline
+    (lambda (h)
+      (-contains? (org-element-property :tags h)
+                  org-drill-question-tag))
+    nil 'first-match))
+
+(defun dm-roam/current-file-tags ()
+  (split-string (or (cadr (assoc "FILETAGS"
+                                 (org-collect-keywords '("filetags"))))
+                    "")
+                ":" 'omit-nulls))
+
+(defun dm-roam/remove-file-tags (tags)
+  "Remove TAGS from the file"
+  (org-roam-set-keyword "filetags"
+                        (org-make-tag-string (seq-difference (dm-roam/current-file-tags)
+                                                             tags
+                                                             #'string-equal))))
+
+(defun dm-roam/add-file-tags (tags)
+  "Add TAGS to the file."
+    (org-roam-set-keyword "filetags"
+                          (org-make-tag-string (seq-uniq (append tags
+                                                                 (dm-roam/current-file-tags))))))
+
+(defun dm-roam/update-tag (predicate tag)
+  "Update tag in the current buffer."
   (when (and (not (active-minibuffer-window))
              (org-roam-file-p buffer-file-name))
-      (if (dm-roam/todo-p)
-          (org-roam-tag-add '("todo"))
-        (let ((current-tags (split-string (or (cadr (assoc "FILETAGS"
-                                                           (org-collect-keywords '("filetags"))))
-                                                "")
-                                            ":" 'omit-nulls)))
-          (unless (not (-contains? current-tags "todo"))
-            (org-roam-tag-remove '("todo")))))))
+    (if (funcall predicate)
+        (dm-roam/add-file-tags `(,tag))
+      (dm-roam/remove-file-tags `(,tag)))))
 
-(defun dm-roam/todo-files ()
-  "Return a list of note files containing the 'todo' tag."
+(defun dm-roam/update-all-tags ()
+  "Update all tags according to predicates."
+  (dm-roam/update-tag #'dm-roam/todo-p "todo")
+  (dm-roam/update-tag #'dm-roam/drill-p org-drill-question-tag))
+
+(defun dm-roam/tagged-files (search-tag)
+  "Return a list of note files containing the tag."
   (seq-uniq
    (seq-map
     #'car
     (org-roam-db-query
      [:select [nodes:file]
-              :from tags
-              :left-join nodes
-              :on (= tags:node-id nodes:id)
-              :where (like tag (quote "%\"todo\"%"))]))))
+      :from tags
+      :left-join nodes
+      :on (= tags:node-id nodes:id)
+      :where (like tag $r1)]
+     (concat "%\"" search-tag "\"%")))))
 
 (defun dm-roam/update-todo-files (&rest _)
   "Update the value of `org-agenda-files' to include files in the
 org directory and org-roam files."
-  (setq org-agenda-files (cons org-directory (dm-roam/todo-files))))
+  (setq org-agenda-files (cons org-directory (dm-roam/tagged-files "todo"))))
 #+end_src
 
 ****** Journaling
@@ -2519,11 +2553,25 @@ org directory and org-roam files."
         org-journal-encrypt-journal 't))
 #+end_src
 
+****** SRS
+All SRS functions temporarily modify the drill scope.
+#+begin_src elisp
+(defun +drill/run-with-scope (scope)
+  (let ((old-scope org-drill-scope))
+    (setq org-drill-scope scope)
+    (org-drill)
+    (setq org-drill-scope old-scope)))
+
+(defun +drill ()
+  (interactive)
+  (+drill/run-with-scope (dm-roam/tagged-files org-drill-question-tag)))
+#+end_src
+
 ****** Setup
 #+begin_src elisp
 (use-package! org-roam-protocol)
 (after! org-roam
-  (add-hook! (org-capture-before-finalize before-save) :append #'dm-roam/update-todo-tag))
+  (add-hook! (org-capture-before-finalize before-save) :append #'dm-roam/update-all-tags))
 (after! org
   ;; Update org agenda with TODOs
   (advice-add 'org-agenda :before #'dm-roam/update-todo-files))
@@ -2678,6 +2726,7 @@ org directory and org-roam files."
   (:files ("*.el" "lisp/*.el")))
 (package! org-attach-screenshot
   :recipe (:host github :repo "dfeich/org-screenshot"))
+(package! org-drill)
 (package! engrave-faces)
 
 ;; Use guix emacs-vterm
