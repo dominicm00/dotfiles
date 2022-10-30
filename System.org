@@ -4062,9 +4062,9 @@ flatpak --user update
 script_cleanup
 #+end_src
 
-** Reconfigure Guix
+** Reconfigure Locks
 :PROPERTIES:
-:header-args+: :tangle bin/df-reconfigure-guix
+:header-args+: :tangle bin/df-reconfigure-lock
 :END:
 
 #+begin_src shell :noweb yes
@@ -4074,7 +4074,11 @@ script_cleanup
 #+begin_src shell
 script_init
 
-guix pull -C lock.scm --allow-downgrades
+guix pull -C .lock.scm --allow-downgrades
+pushd ~/.emacs.d/
+git fetch && git checkout $(cat ~/.dotfiles/.doom-lock)
+popd
+doom sync
 
 script_cleanup
 #+end_src
@@ -4164,7 +4168,7 @@ tput setaf 2; echo "Installation ISO successfully created at ./installer.iso"; t
 script_cleanup
 #+end_src
 
-** Update Package Definitions
+** Update
 :PROPERTIES:
 :header-args+: :tangle bin/df-update
 :END:
@@ -4177,11 +4181,29 @@ script_cleanup
 script_init
 
 guix pull -C channels.scm
-guix describe --format=channels > lock.scm
+guix describe --format=channels > .lock.scm
 
 nix flake update 'path:nix'
 
+pushd ~/.emacs.d/
+branch=$(git rev-parse --abbrev-ref HEAD)
+if [[ $branch != "master" ]]; then
+    echo "On branch ${branch}; skipping doom update"
+    exit 0
+else
+    doom upgrade
+    echo $(git rev-parse HEAD) > ~/.dotfiles/.doom-lock
+fi
+popd
+
 script_cleanup
+#+end_src
+
+** Lock Doom
+#+begin_src shell :tangle bin/df-lock-doom
+pushd ~/.emacs.d/
+echo $(git rev-parse HEAD) > ~/.dotfiles/.doom-lock
+popd
 #+end_src
 
 ** Initialize User
@@ -4442,7 +4464,7 @@ cd .dotfiles
 
 Pull in nonguix + updated packages
 #+begin_src shell
-guix pull -C lock.scm
+guix pull -C .lock.scm
 hash guix
 #+end_src
 

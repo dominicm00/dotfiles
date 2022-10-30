@@ -5,7 +5,8 @@
 !LICENSE
 !*.org
 !channels.scm
-!lock.scm
+!.lock.scm
+!.doom-lock
 !tangle.sh
 !.docker-ignore
 !nix/
