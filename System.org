@@ -2367,20 +2367,18 @@ js-beautify
   (subst-char-in-string
    ?\[ ?\( (subst-char-in-string ?\] ?\) string)))
 
-(setq +org-capture-todo-file "Inbox.org"
-      +org-capture-emails-file "Inbox.org"
-      +org-capture-projects-file "Projects.org"
-      +org-capture-notes-file "Notes.org")
+(setq +org-capture-inbox-file "Inbox.org"
+      +org-capture-todo-file "Do.org")
 
-(defun dm/org-goto-project-heading ()
-  "Go to a project heading in Projects.org"
+(defun dm/org-goto-todo-heading ()
+  "Go to a heading in Do.org"
   (interactive)
-  (find-file (concat org-directory +org-capture-projects-file))
-  (let* ((projects-list
-          (org-map-entries #'org-get-heading "+LEVEL=1"))
-         (project-headline
-          (completing-read "Project: " projects-list nil 'confirm)))
-    (goto-char (org-find-exact-headline-in-buffer project-headline nil t))))
+  (find-file (concat org-directory +org-capture-todo-file))
+  (let* ((headings
+          (org-map-entries #'org-get-heading "+TODO=\"\""))
+         (headline
+          (completing-read "Heading: " headings nil 'confirm)))
+    (goto-char (org-find-exact-headline-in-buffer headline nil t))))
 
 (after! org
   ;; Add "text" keyword for plaintext files
@@ -2396,33 +2394,32 @@ js-beautify
         '((sequence "FILE(f)"
                     "TODO(t)"
                     "STRT(s)"
-                    "|"
                     "HOLD(h)"
+                    "|"
                     "DONE(d)"
                     "KILL(k)")
-          (sequence "[ ](T)" "[-](S)" "[?](W)" "|" "[X](D)")
-          (sequence "|" "OKAY(o)" "YES(y)" "NO(n)")))
+          (sequence "WRITE(w)"
+                    "LEARN(l)"
+                    "DRILL(r)"
+                    "|")))
 
 
   ;; Capture templates
   (setq org-capture-templates
-        `(("i" "Inbox" entry (file ,+org-capture-todo-file)
+        `(("i" "Inbox" entry (file ,+org-capture-inbox-file)
            "* FILE %?
 Captured on: %U")
-          ("n" "Note" entry (file ,+org-capture-todo-file)
+          ("n" "Note" entry (file ,+org-capture-inbox-file)
            "* FILE %^{Title}
 \#+BEGIN_QUOTE
 %i
 \#+END_QUOTE
 %?\n")
-
-          ;; Project templates
-          ("p" "Project related captures")
-          ("pt" "Project Todo" entry (function dm/org-goto-project-heading)
+          ("t" "Todo" entry (function dm/org-goto-todo-heading)
            "* TODO %i%?")
 
           ("G" "Generated captures from external applications")
-          ("GB" "Bookmarklet" entry (file ,+org-capture-todo-file)
+          ("GB" "Bookmarklet" entry (file ,+org-capture-inbox-file)
            "* FILE \
 [[%:link][%(transform-square-brackets\"%:description\")]]
 Captured on: %U"
