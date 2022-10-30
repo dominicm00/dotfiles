@@ -1628,7 +1628,7 @@ Git should be configured to use the correct identity and integrate with PGP.
 
 [sendemail]
 	from = Dominic Martinez <dom@dominicm.dev>
-	smtpserver = mail.privateemail.com
+	smtpserver = smtp.migadu.com
 	smtpuser = dom@dominicm.dev
 	smtpencryption = ssl
 	smtpserverport = 465
