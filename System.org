@@ -2461,9 +2461,6 @@ number of notes (i.e. how you should be using org-roam; it comes with a database
 for a reason). To fix this, we can add a tag to any org roam file that has an
 active todo and tell Org to only look there. See [[https://magnus.therning.org/2021-03-14-keeping-todo-items-in-org-roam.html][this post]] for more info.
 #+begin_src elisp
-(require 'org-roam-db)
-(require 'org-drill)
-
 (defun dm-roam/todo-p ()
   "Return non-nil if current node has any TODO entry.
 
@@ -2479,16 +2476,6 @@ tasks."
     (lambda (h)
       (eq (org-element-property :todo-type h)
           'todo))
-    nil 'first-match))
-
-(defun dm-roam/drill-p ()
-  "Return non-nil if current node has the `org-drill' tag."
-  (org-element-map
-      (org-element-parse-buffer 'headline)
-      'headline
-    (lambda (h)
-      (-contains? (org-element-property :tags h)
-                  org-drill-question-tag))
     nil 'first-match))
 
 (defun dm-roam/current-file-tags ()
@@ -2520,8 +2507,7 @@ tasks."
 
 (defun dm-roam/update-all-tags ()
   "Update all tags according to predicates."
-  (dm-roam/update-tag #'dm-roam/todo-p "todo")
-  (dm-roam/update-tag #'dm-roam/drill-p org-drill-question-tag))
+  (dm-roam/update-tag #'dm-roam/todo-p "todo"))
 
 (defun dm-roam/tagged-files (search-tag)
   "Return a list of note files containing the tag."
@@ -2553,20 +2539,44 @@ org directory and org-roam files."
 ****** SRS
 All SRS functions temporarily modify the drill scope.
 #+begin_src elisp
-(defun +drill/run-with-scope (scope)
-  (let ((old-scope org-drill-scope))
-    (setq org-drill-scope scope)
-    (org-drill)
-    (setq org-drill-scope old-scope)))
+(use-package! org-fc-hydra :after org-fc)
+(use-package! org-fc-keymap-hint :after org-fc)
+(use-package! org-fc
+  :after org-roam
+  :config
+  (map!
+   (:mode org-fc-review-flip-mode
+    :nie
+    "RET" #'org-fc-review-flip
+    "n" #'org-fc-review-flip
+    "s" #'org-fc-review-suspend-card
+    "q" #'org-fc-review-quit)
+   (:mode org-fc-review-rate-mode
+    :nie
+    "a" #'org-fc-review-rate-again
+    "h" #'org-fc-review-rate-hard
+    "g" #'org-fc-review-rate-good
+    "e" #'org-fc-review-rate-easy
+    "s" #'org-fc-review-suspend-card
+    "q" #'org-fc-review-quit)
+   (:mode org-fc-dashboard-mode
+    :nie
+    "r" #'org-fc-dashboard-review
+    "q" #'quit-window)
+   (:map org-mode-map
+    :localleader
+    :desc "Flashcard menu" "F" #'org-fc-hydra/body)
+   (:map doom-leader-open-map
+    :desc "Flashcard review" "c" #'org-fc-review
+    :desc "Flashcard dashboard" "C" #'org-fc-dashboard))
 
-(defun +drill ()
-  (interactive)
-  (+drill/run-with-scope (dm-roam/tagged-files org-drill-question-tag)))
+  (setq org-fc-directories `(,org-roam-directory)))
 #+end_src
 
 ****** Setup
 #+begin_src elisp
-(use-package! org-roam-protocol)
+(use-package! org-roam-protocol :after org-roam)
+(use-package! org-roam-db :after org-roam)
 (after! org-roam
   (add-hook! (org-capture-before-finalize before-save) :append #'dm-roam/update-all-tags))
 (after! org
@@ -2724,6 +2734,8 @@ All SRS functions temporarily modify the drill scope.
 (package! org-attach-screenshot
   :recipe (:host github :repo "dfeich/org-screenshot"))
 (package! org-drill)
+(package! org-fc
+  :recipe (:host nil :repo "https://git.sr.ht/~l3kn/org-fc" :files ("*")))
 (package! engrave-faces)
 
 ;; Use guix emacs-vterm
