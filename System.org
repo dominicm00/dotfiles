@@ -1831,8 +1831,6 @@ EXWM config is in another file launched specifically when Emacs is used as a win
 
 ;; Enable EXWM
 (exwm-enable)
-;; Configure Ido
-(exwm-config-ido)
 ;; Other configurations
 (exwm-config-misc)
 #+end_src
