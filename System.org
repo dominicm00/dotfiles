@@ -891,6 +891,8 @@ This can't be upstreamed until node-build-system is set up.
              (gnu packages display-managers)
              (gnu packages docker)
              (gnu packages elf)
+             (gnu packages emacs)
+             (gnu packages emacs-xyz)
              (gnu packages file)
              (gnu packages file-systems)
              (gnu packages freedesktop)
@@ -963,6 +965,12 @@ custom layout has thus-far been a huge pain.
    inxi
    mosh
    zsh
+
+   ;; EXWM
+   emacs
+   emacs-exwm
+   emacs-desktop-environment
+   pinentry-emacs
 
    ;; File system utils
    btrfs-progs
@@ -1239,7 +1247,6 @@ Certain services need to have modified packages to run with proprietary nvidia d
                 (service sddm-service-type
                          (sddm-configuration
                           (sddm (replace-mesa sddm))
-                          (auto-login-user "dominic")
                           (xorg-configuration
                            (xorg-configuration
                             (modules (cons* %dm/nvidia-driver %default-xorg-modules))
@@ -1500,6 +1507,11 @@ If ~$TERM~ is ~dumb~ (i.e. a Tramp session), skip shell customization.
 [[ $TERM == "dumb" ]] && unsetopt zle && PS1='$ ' && return
 #+end_src
 
+GPG shenanigans
+#+begin_src shell
+export GPG_TTY=$(tty)
+#+end_src
+
 Conda is a special snowflake and needs to be sourced in interactive shells.
 #+begin_src shell
 source ~/.guix-home/profile/etc/profile.d/conda.sh
@@ -1570,14 +1582,17 @@ authentication.
                    `((".gnupg/gpg-agent.conf"
                       ,(plain-file
                         "gpg-agent"
-                        (string-append "pinentry-program /run/current-system/profile/bin/pinentry-gnome3\n"
+                        (string-append "allow-emacs-pinentry\n"
+                                       "pinentry-program /run/current-system/profile/bin/pinentry-emacs\n"
+                                       "allow-loopback-pinentry\n"
                                        "enable-ssh-support\n"
                                        ;; Cache timeout of 3 hours
                                        "default-cache-ttl 10800\n"
-                                       "default-cache-ttl-ssh 10800\n"
-                                       ;; Maximum cache timeout of 1 day
-                                       "maximum-cache-ttl 86400\n"
-                                       "maximum-cache-ttl-ssh 86400\n")))
+                                       "default-cache-ttl-ssh 10800\n")))
+                     (".gnupg/gpg.conf"
+                      ,(plain-file
+                        "gpg"
+                        "use-agent\n"))
 
                      ;; Enable auth key
                      (".gnupg/sshcontrol"
@@ -1737,6 +1752,87 @@ compile_commands.json*
 #+end_src
 
 *** Emacs
+**** EXWM
+EXWM config is in another file launched specifically when Emacs is used as a window manager, to avoid interfering with normal operation.
+#+begin_src elisp :tangle base/exwm.el
+(require 'exwm)
+(require 'exwm-config)
+;; Set the initial workspace number.
+(unless (get 'exwm-workspace-number 'saved-value)
+  (setq exwm-workspace-number 4))
+;; Make class name the buffer name
+(add-hook 'exwm-update-class-hook
+          (lambda ()
+            (exwm-workspace-rename-buffer exwm-class-name)))
+
+(defun +exwm-input-line-mode ()
+  "Set exwm window to line-mode and show mode line"
+  (call-interactively #'exwm-input-grab-keyboard)
+  (exwm-layout-show-mode-line))
+
+(defun +exwm-input-char-mode ()
+  "Set exwm window to char-mode and hide mode line"
+  (call-interactively #'exwm-input-release-keyboard)
+  (exwm-layout-hide-mode-line))
+
+(defun +exwm-input-toggle-mode ()
+  "Toggle between line- and char-mode"
+  (interactive)
+  (with-current-buffer (window-buffer)
+    (when (eq major-mode 'exwm-mode)
+      (if (equal (cadr (cadr mode-line-process)) "line")
+          (+exwm-input-char-mode)
+        (+exwm-input-line-mode)))))
+
+;; Global keybindings.
+(unless (get 'exwm-input-global-keys 'saved-value)
+  (setq exwm-input-global-keys
+        `(
+          ;; 's-r': Reset (to line-mode).
+          ([?\s-r] . exwm-reset)
+          ;; Toggle line-mode
+          ([?\s-t] . +exwm-input-toggle-mode)
+          ;; 's-w': Switch workspace.
+          ([?\s-w] . exwm-workspace-switch)
+          ;; 's-&': Launch application.
+          ([?\s-&] . (lambda (command)
+                       (interactive (list (read-shell-command "$ ")))
+                       (start-process-shell-command command nil command)))
+          ;; 's-N': Switch to certain workspace.
+          ,@(mapcar (lambda (i)
+                      `(,(kbd (format "s-%d" i)) .
+                        (lambda ()
+                          (interactive)
+                          (exwm-workspace-switch-create ,i))))
+                    (number-sequence 0 9)))))
+
+;; Line-editing shortcuts
+(unless (get 'exwm-input-simulation-keys 'saved-value)
+  (setq exwm-input-simulation-keys
+        '(([?\C-b] . [left])
+          ([?\C-f] . [right])
+          ([?\C-p] . [up])
+          ([?\C-n] . [down])
+          ([?\C-a] . [home])
+          ([?\C-e] . [end])
+          ([?\M-v] . [prior])
+          ([?\C-v] . [next])
+          ([?\C-d] . [delete])
+          ([?\C-k] . [S-end delete]))))
+
+;; Use M-SPC in exwm line mode
+(setq exwm-input-prefix-keys
+  '(?\C-x ?\C-u ?\C-h ?\M-x ?\M-` ?\M-& ?\M-: ?\M- ))
+(map! "M-SPC" doom-leader-map)
+
+;; Enable EXWM
+(exwm-enable)
+;; Configure Ido
+(exwm-config-ido)
+;; Other configurations
+(exwm-config-misc)
+#+end_src
+
 **** Home Packages
 #+begin_src scheme :tangle base/home.scm
 (use-modules (gnu packages emacs)
@@ -1762,8 +1858,6 @@ compile_commands.json*
              (gnu packages image)
 
              (guix build-system copy))
-
-(define %emacs emacs)
 
 (define-public dm/emacs-org-protocol
   (package
@@ -1795,6 +1889,9 @@ compile_commands.json*
                    `(("ALTERNATE_EDITOR" . "")
                      ("VISUAL" . "emacs")
                      ("EDITOR" . "$VISUAL")))
+   (simple-service 'exwm-config-service
+                   home-files-service-type
+                   `((".exwm" ,(local-file "./exwm.el"))))
    (simple-service 'isync-mail-config-service
                    home-files-service-type
                    `((".mbsyncrc" ,(local-file "./mbsyncrc"))))
@@ -1808,7 +1905,6 @@ compile_commands.json*
 (define %emacs-packages
   (list
    ;; General
-   %emacs               ; the almightly editor!
    fd                   ; faster file searches
    dm/emacs-org-protocol
 
@@ -2179,6 +2275,9 @@ js-beautify
 ;; Save my bacon
 (setq delete-by-moving-to-trash t)
 
+;; Annoying when used with EXWM
+(map! "C-t" nil)
+
 ;; From https://www.emacswiki.org/emacs/UnfillParagraph
 ;; Stefan Monnier <foo at acm.org>. It is the opposite of fill-paragraph
 (defun unfill-paragraph (&optional region)
@@ -2238,6 +2337,32 @@ js-beautify
        :nv "k"    #'evil-previous-visual-line))
 #+end_src
 
+***** GPG
+#+begin_src elisp
+;; let's get encryption established
+(setenv "GPG_AGENT_INFO" nil)  ;; use emacs pinentry
+(setq auth-source-debug t)
+
+;; Emacs pinentry/file encryption
+(use-package! epg
+  :config
+  (setq auth-source-debug t
+        epg-gpg-program "gpg2"
+        epg-pinentry-mode 'loopback))
+
+(use-package! pinentry
+  :config
+  (pinentry-start)
+  (shell-command "gpg-connect-agent /bye >/dev/null"))
+
+;; Encrypt anything with the :crypt: tag
+(use-package! org-crypt
+  :config
+  (org-crypt-use-before-save-magic)
+  (setq org-crypt-key
+        "44F2D37ED666838793A3CCD1A3DCD91F4C759B63"))
+#+end_src
+
 ***** Mail
 #+begin_src elisp
 ;; needs to be set before mu4e loads
@@ -2273,7 +2398,7 @@ js-beautify
 (use-package! mu4e-speedbar :after mu4e)
 (use-package! mu4e-icalendar
   :after mu4e
-  :init (mu4e-icalendar-setup))
+  :config (mu4e-icalendar-setup))
 (use-package! mu4e-contrib :after mu4e)
 
 (defvar dm/mu4e-bookmarks
@@ -2737,6 +2862,7 @@ All SRS functions temporarily modify the drill scope.
 (package! org-fc
   :recipe (:host nil :repo "https://git.sr.ht/~l3kn/org-fc" :files ("*")))
 (package! engrave-faces)
+(package! pinentry)
 
 ;; Use guix emacs-vterm
 (package! vterm :disable t)
