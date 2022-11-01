@@ -1081,12 +1081,12 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
              (gnome (package-modifier dm/gnome))))
 
    ;; GDM login manager
-   (service gdm-service-type
-            (gdm-configuration
-             (gdm (package-modifier gdm))
-             (wayland? #t)
-             (auto-login? #t)
-             (default-user "dominic")))
+   (service sddm-service-type
+            (sddm-configuration
+             (sddm (package-modifier sddm))
+             (xorg-configuration
+              (xorg-configuration
+               (server (package-modifier xorg-server))))))
 
    ;; Nix daemon
    (service nix-service-type)
@@ -1250,7 +1250,6 @@ Certain services need to have modified packages to run with proprietary nvidia d
                                 (list %dm/nvidia-driver))
 
                 ;; Wayland is not working
-                ;; GDM is throwing a fit so use sddm for now
                 (service sddm-service-type
                          (sddm-configuration
                           (sddm (replace-mesa sddm))
@@ -1262,7 +1261,8 @@ Certain services need to have modified packages to run with proprietary nvidia d
 
           ;; Custom services minus GDM
           (modify-services (build-custom-services replace-mesa)
-                           (delete gdm-service-type))
+                           (delete gdm-service-type)
+                           (delete sddm-service-type))
 
           ;; Default services with fixed network manager
           modified-default-services))
