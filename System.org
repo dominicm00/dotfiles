@@ -27,6 +27,7 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (guix download)
              (guix git-download)
              (guix records)
+             (guix build-system linux-module)
              ((guix licenses) #:prefix license:)
              (ice-9 match)
              (srfi srfi-1))
@@ -1846,6 +1847,7 @@ EXWM config is in another file launched specifically when Emacs is used as a win
              (gnu packages haskell-apps)
              (gnu packages imagemagick)
              (gnu packages java)
+             (gnu packages mail)
              (gnu packages parallel)
              (gnu packages python-xyz)
              (gnu packages rust)
@@ -2277,6 +2279,11 @@ js-beautify
 
 ;; Annoying when used with EXWM
 (map! "C-t" nil)
+
+;; Status
+(display-battery-mode 1)
+(setq display-time-day-and-date t)
+(display-time-mode 1)
 
 ;; From https://www.emacswiki.org/emacs/UnfillParagraph
 ;; Stefan Monnier <foo at acm.org>. It is the opposite of fill-paragraph
