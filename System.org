@@ -888,6 +888,7 @@ This can't be upstreamed until node-build-system is set up.
              (gnu packages certs)
              (gnu packages cups)
              (gnu packages disk)
+             (gnu packages mail)
              (gnu packages display-managers)
              (gnu packages docker)
              (gnu packages elf)
@@ -971,6 +972,8 @@ custom layout has thus-far been a huge pain.
    emacs-exwm
    emacs-desktop-environment
    pinentry-emacs
+   emacs-vterm
+   mu
 
    ;; File system utils
    btrfs-progs
@@ -1844,7 +1847,6 @@ EXWM config is in another file launched specifically when Emacs is used as a win
              (gnu packages imagemagick)
              (gnu packages java)
              (gnu packages parallel)
-             (gnu packages mail)
              (gnu packages python-xyz)
              (gnu packages rust)
              (gnu packages rust-apps)
@@ -1928,7 +1930,6 @@ EXWM config is in another file launched specifically when Emacs is used as a win
    rust-analyzer
 
    ;; Mail
-   mu
    isync
    parallel
    gnutls
@@ -1937,7 +1938,6 @@ EXWM config is in another file launched specifically when Emacs is used as a win
    imagemagick          ; mu4e org messages
    wordnet              ; offline dictionary
    sqlite               ; org roam
-   emacs-vterm
    flameshot            ; org screenshots
    ))
 
@@ -4571,12 +4571,8 @@ mv "$tmpf" $1
 #+end_src
 
 ** Sync Mail
-#+begin_src shell :tangle bin/df-sync-channel
-mbsync $1 ; echo "Synced $1"
-#+end_src
-
 #+begin_src shell :tangle bin/df-sync-mail
-parallel -j3 df-sync-channel ::: personal signup duke
+mbsync -a
 #+end_src
 
 * Notes
