@@ -1868,33 +1868,43 @@ EXWM config is in another file launched specifically when Emacs is used as a win
              (gnu packages terminals)
              (gnu packages image)
 
+             (gnu home services mcron)
+
              (guix build-system copy))
 
 (define-public dm/emacs-org-protocol
   (package
-    (name "emacs-org-protocol")
-    (version "1.0.0")
-    (source
-     (plain-file "emacs-org.desktop"
-                 (string-append
-                  "[Desktop Entry]\n"
-                  "Name=Org-Protocol\n"
-                  "Icon=emacs-icon\n"
-                  "Type=Application\n"
-                  "NoDisplay=true\n"
-                  "Exec=emacsclient %u\n"
-                  "Terminal=false\n"
-                  "MimeType=x-scheme-handler/org-protocol\n")))
-    (build-system copy-build-system)
-    (arguments
-     `(#:install-plan '(("emacs-org.desktop" "share/applications/"))))
-    (home-page "https://orgmode.org/worg/org-contrib/org-protocol.html")
-    (synopsis "Handler for opening org-protocol mime types in Emacs")
-    (description "Handler for opening org-protocol mime types in Emacs.")
-    (license license:expat)))
+   (name "emacs-org-protocol")
+   (version "1.0.0")
+   (source
+    (plain-file "emacs-org.desktop"
+                (string-append
+                 "[Desktop Entry]\n"
+                 "Name=Org-Protocol\n"
+                 "Icon=emacs-icon\n"
+                 "Type=Application\n"
+                 "NoDisplay=true\n"
+                 "Exec=emacsclient %u\n"
+                 "Terminal=false\n"
+                 "MimeType=x-scheme-handler/org-protocol\n")))
+   (build-system copy-build-system)
+   (arguments
+    `(#:install-plan '(("emacs-org.desktop" "share/applications/"))))
+   (home-page "https://orgmode.org/worg/org-contrib/org-protocol.html")
+   (synopsis "Handler for opening org-protocol mime types in Emacs")
+   (description "Handler for opening org-protocol mime types in Emacs.")
+   (license license:expat)))
+
+(define update-mail-job
+  #~(job '(next-minute (range 0 60 7))
+         (string-append #$isync "/bin/mbsync -a"
+                        " ; touch /tmp/mu_reindex_now")))
 
 (define %emacs-services
   (list
+   (simple-service 'mail-update-service
+                   home-mcron-service-type
+                   (list update-mail-job))
    (simple-service 'emacs-default-editor-service
                    home-environment-variables-service-type
                    `(("ALTERNATE_EDITOR" . "")
@@ -2378,10 +2388,67 @@ js-beautify
 #+end_src
 
 ***** Mail
+****** IMAP notify
+Taken from [[https://tecosaur.github.io/emacs-config/config.html#fetching][Tecosaur's config]].
 #+begin_src elisp
-;; needs to be set before mu4e loads
-(setq mu4e-update-interval 600)
+(after! mu4e
+  (defvar mu4e-reindex-request-file "/tmp/mu_reindex_now"
+    "Location of the reindex request, signaled by existence")
+  (defvar mu4e-reindex-request-min-separation 5.0
+    "Don't refresh again until this many seconds have elapsed.
+Prevents a series of redisplays from being called (when set to an appropriate value)")
+  (defvar mu4e-reindex-request-full-index-separation 1200
+    "Do a non-lazy mu index after this many seconds.
+Ensures mail does not drift heavily out of line with filesystem state.")
 
+  (defvar mu4e-reindex-request--file-watcher nil)
+  (defvar mu4e-reindex-request--file-just-deleted nil)
+  (defvar mu4e-reindex-request--last-time 0)
+  (defvar mu4e-reindex-request--last-full-sync 0)
+
+  (defun mu4e-reindex-request--add-watcher ()
+    (setq mu4e-reindex-request--file-just-deleted nil)
+    (setq mu4e-reindex-request--file-watcher
+          (file-notify-add-watch mu4e-reindex-request-file
+                                 '(change)
+                                 #'mu4e-file-reindex-request)))
+
+  (defun mu4e-file-reindex-request (event)
+    "Act based on the existence of `mu4e-reindex-request-file'"
+    (if mu4e-reindex-request--file-just-deleted
+        (mu4e-reindex-request--add-watcher)
+      (when (equal (nth 1 event) 'created)
+        (delete-file mu4e-reindex-request-file)
+        (setq mu4e-reindex-request--file-just-deleted t)
+        (mu4e-reindex-maybe t))))
+
+  (defun mu4e-reindex-maybe (&optional new-request)
+    "Run `mu4e--server-index' if it's been more than
+`mu4e-reindex-request-min-seperation'seconds since the last request,"
+    (message "Mail was updated; indexing")
+    (let ((time-since-last-request (- (float-time)
+                                      mu4e-reindex-request--last-time))
+          (time-since-last-full-sync (- (float-time)
+                                        mu4e-reindex-request--last-full-sync)))
+      (when new-request
+        (setq mu4e-reindex-request--last-time (float-time)
+              mu4e-reindex-request--last-full-sync (float-time)))
+      (if (> time-since-last-request mu4e-reindex-request-min-separation)
+          (if (> time-since-last-full-sync mu4e-reindex-request-full-index-separation)
+              (mu4e--server-index t nil)
+            (mu4e--server-index nil t))
+        (when new-request
+          (run-at-time (* 1.1 mu4e-reindex-request-min-separation) nil
+                       #'mu4e-reindex-maybe)))))
+
+  (message "Adding mu4e file watch")
+  (when (file-exists-p mu4e-reindex-request-file)
+    (mu4e-file-reindex-request '(0 created)))
+  (mu4e-reindex-request--add-watcher))
+#+end_src
+
+****** General Setup
+#+begin_src elisp
 (after! mu4e
   ;; sign mail with PGP
   (setq mml-secure-openpgp-signers '("44F2D37ED666838793A3CCD1A3DCD91F4C759B63"))
@@ -2392,8 +2459,6 @@ js-beautify
 
   ;; better wrapping
   (setq mu4e-compose-format-flowed t)
-
-  ;; faster mail sync
   (setq mu4e-get-mail-command "df-sync-mail")
 
   ;; disable troublesome "pretty" characters
@@ -2497,6 +2562,11 @@ js-beautify
                               `((:name "Ed"
                                  :query "from:notification@edstem.org"
                                  :key ?e))))))
+#+end_src
+
+Force mu4e to load immediately so mail can be fetched in the background.
+#+begin_src elisp
+(require 'mu4e)
 #+end_src
 
 ***** Org
