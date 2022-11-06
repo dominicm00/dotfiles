@@ -2389,7 +2389,7 @@ js-beautify
 
 ***** Mail
 ****** IMAP notify
-Taken from [[https://tecosaur.github.io/emacs-config/config.html#fetching][Tecosaur's config]].
+Taken mostly from [[https://tecosaur.github.io/emacs-config/config.html#fetching][Tecosaur's config]].
 #+begin_src elisp
 (after! mu4e
   (defvar mu4e-reindex-request-file "/tmp/mu_reindex_now"
@@ -2422,7 +2422,7 @@ Ensures mail does not drift heavily out of line with filesystem state.")
         (setq mu4e-reindex-request--file-just-deleted t)
         (mu4e-reindex-maybe t))))
 
-  (defun mu4e-reindex-maybe (&optional new-request)
+  (defun mu4e-reindex-maybe (&optional new-request force-full-sync)
     "Run `mu4e--server-index' if it's been more than
 `mu4e-reindex-request-min-seperation'seconds since the last request,"
     (message "Mail was updated; indexing")
@@ -2431,15 +2431,23 @@ Ensures mail does not drift heavily out of line with filesystem state.")
           (time-since-last-full-sync (- (float-time)
                                         mu4e-reindex-request--last-full-sync)))
       (when new-request
-        (setq mu4e-reindex-request--last-time (float-time)
-              mu4e-reindex-request--last-full-sync (float-time)))
+        (setq mu4e-reindex-request--last-time (float-time)))
       (if (> time-since-last-request mu4e-reindex-request-min-separation)
-          (if (> time-since-last-full-sync mu4e-reindex-request-full-index-separation)
-              (mu4e--server-index t nil)
+          (if (or force-full-sync
+                  (> time-since-last-full-sync mu4e-reindex-request-full-index-separation))
+              (progn
+                (message "Performing full sync")
+                (setq mu4e-reindex-request--last-full-sync (float-time))
+                (mu4e--server-index t nil))
             (mu4e--server-index nil t))
         (when new-request
           (run-at-time (* 1.1 mu4e-reindex-request-min-separation) nil
                        #'mu4e-reindex-maybe)))))
+
+  (defadvice! mu4e-reindex-request--on-exit (&rest _)
+    "Reindex mail when exiting mu4e."
+    :after #'mu4e-quit
+    (mu4e-reindex-maybe t t))
 
   (message "Adding mu4e file watch")
   (when (file-exists-p mu4e-reindex-request-file)
