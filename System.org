@@ -891,6 +891,7 @@ This can't be upstreamed until node-build-system is set up.
              (gnu packages disk)
              (gnu packages mail)
              (gnu packages display-managers)
+             (gnu packages xdisorg)
              (gnu packages docker)
              (gnu packages elf)
              (gnu packages emacs)
@@ -975,6 +976,8 @@ custom layout has thus-far been a huge pain.
    pinentry-emacs
    emacs-vterm
    mu
+   dmenu
+   j4-dmenu-desktop
 
    ;; File system utils
    btrfs-progs
@@ -1798,7 +1801,11 @@ EXWM config is in another file launched specifically when Emacs is used as a win
           ([?\s-t] . +exwm-input-toggle-mode)
           ;; 's-w': Switch workspace.
           ([?\s-w] . exwm-workspace-switch)
-          ;; 's-&': Launch application.
+          ;; 's-l': Launch application with j4-dmenu-desktop
+          ([?\s-l] . (lambda ()
+                       (interactive)
+                       (start-process-shell-command "j4-dmenu-desktop" nil "j4-dmenu-desktop")))
+          ;; 's-&': Run async command.
           ([?\s-&] . (lambda (command)
                        (interactive (list (read-shell-command "$ ")))
                        (start-process-shell-command command nil command)))
