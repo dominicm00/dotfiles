@@ -1896,9 +1896,11 @@ EXWM config is in another file launched specifically when Emacs is used as a win
    (license license:expat)))
 
 (define update-mail-job
-  #~(job '(next-minute (range 0 60 7))
+  #~(job '(next-minute (range 0 60 5))
          (string-append #$isync "/bin/mbsync -a"
-                        " ; touch /tmp/mu_reindex_now")))
+                        " ; "   #$mu "/bin/mu index --lazy-fetch"
+                        " || "  "touch /tmp/mu_reindex_now"
+                        " ; "   "touch /tmp/mu_alert_now")))
 
 (define %emacs-services
   (list
@@ -2394,6 +2396,8 @@ Taken mostly from [[https://tecosaur.github.io/emacs-config/config.html#fetching
 (after! mu4e
   (defvar mu4e-reindex-request-file "/tmp/mu_reindex_now"
     "Location of the reindex request, signaled by existence")
+  (defvar mu4e-alert-request-file "/tmp/mu_alert_now"
+    "Location of the alert request, signaled by existence")
   (defvar mu4e-reindex-request-min-separation 5.0
     "Don't refresh again until this many seconds have elapsed.
 Prevents a series of redisplays from being called (when set to an appropriate value)")
@@ -2401,10 +2405,57 @@ Prevents a series of redisplays from being called (when set to an appropriate va
     "Do a non-lazy mu index after this many seconds.
 Ensures mail does not drift heavily out of line with filesystem state.")
 
+  (defvar mu4e-alert-request--file-watcher nil)
+  (defvar mu4e-alert-request--file-just-deleted nil)
+
   (defvar mu4e-reindex-request--file-watcher nil)
   (defvar mu4e-reindex-request--file-just-deleted nil)
   (defvar mu4e-reindex-request--last-time 0)
   (defvar mu4e-reindex-request--last-full-sync 0)
+
+  (defun mu4e-alert-request--remove-watcher ()
+    (if mu4e-alert-request--file-watcher
+        (file-notify-rm-watch mu4e-alert-request--file-watcher)))
+
+  (defun mu4e-alert-request--add-watcher ()
+    (setq mu4e-alert-request--file-just-deleted nil)
+    (setq mu4e-alert-request--file-watcher
+          (file-notify-add-watch mu4e-alert-request-file
+                                 '(change)
+                                 #'mu4e-file-alert-request)))
+
+  (defun mu4e-file-alert-request (event)
+    "Act based on the existence of `mu4e-alert-request-file'"
+    (if mu4e-alert-request--file-just-deleted
+        (mu4e-alert-request--add-watcher)
+      (when (equal (nth 1 event) 'created)
+        (delete-file mu4e-alert-request-file)
+        (setq mu4e-alert-request--file-just-deleted t)
+        (message "Updating mail count")
+        (mu4e-alert-update-mail-count-modeline))))
+
+  ;; Always watch for alerts
+  (mu4e-alert-request--remove-watcher)
+  (when (file-exists-p mu4e-alert-request-file)
+    (delete-file mu4e-alert-request-file))
+  (mu4e-alert-request--add-watcher)
+
+  (defadvice! mu4e-stop-watching-for-reindex-request (&rest _)
+    :after #'mu4e-quit
+    (if mu4e-reindex-request--file-watcher
+        (file-notify-rm-watch mu4e-reindex-request--file-watcher)))
+
+  (defadvice! mu4e-watch-for-reindex-request (&rest _)
+    :after #'mu4e--start
+    (mu4e-stop-watching-for-reindex-request)
+    (when (file-exists-p mu4e-reindex-request-file)
+      (delete-file mu4e-reindex-request-file))
+    (mu4e-reindex-request--add-watcher))
+
+  (defadvice! mu4e-reindex-request--on-exit (&rest _)
+    "Reindex mail when exiting mu4e."
+    :before #'mu4e-quit
+    (mu4e-reindex-maybe t t))
 
   (defun mu4e-reindex-request--add-watcher ()
     (setq mu4e-reindex-request--file-just-deleted nil)
@@ -2442,17 +2493,7 @@ Ensures mail does not drift heavily out of line with filesystem state.")
             (mu4e--server-index nil t))
         (when new-request
           (run-at-time (* 1.1 mu4e-reindex-request-min-separation) nil
-                       #'mu4e-reindex-maybe)))))
-
-  (defadvice! mu4e-reindex-request--on-exit (&rest _)
-    "Reindex mail when exiting mu4e."
-    :after #'mu4e-quit
-    (mu4e-reindex-maybe t t))
-
-  (message "Adding mu4e file watch")
-  (when (file-exists-p mu4e-reindex-request-file)
-    (mu4e-file-reindex-request '(0 created)))
-  (mu4e-reindex-request--add-watcher))
+                       #'mu4e-reindex-maybe))))))
 #+end_src
 
 ****** General Setup
