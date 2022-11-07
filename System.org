@@ -1898,9 +1898,7 @@ EXWM config is in another file launched specifically when Emacs is used as a win
 (define update-mail-job
   #~(job '(next-minute (range 0 60 5))
          (string-append #$isync "/bin/mbsync -a"
-                        " ; "   #$mu "/bin/mu index --lazy-fetch"
-                        " || "  "touch /tmp/mu_reindex_now"
-                        " ; "   "touch /tmp/mu_alert_now")))
+                        " ; touch /tmp/mu_reindex_now")))
 
 (define %emacs-services
   (list
@@ -2393,107 +2391,70 @@ js-beautify
 ****** IMAP notify
 Taken mostly from [[https://tecosaur.github.io/emacs-config/config.html#fetching][Tecosaur's config]].
 #+begin_src elisp
-(after! mu4e
-  (defvar mu4e-reindex-request-file "/tmp/mu_reindex_now"
-    "Location of the reindex request, signaled by existence")
-  (defvar mu4e-alert-request-file "/tmp/mu_alert_now"
-    "Location of the alert request, signaled by existence")
-  (defvar mu4e-reindex-request-min-separation 5.0
-    "Don't refresh again until this many seconds have elapsed.
+(require 'mu4e)
+
+(defvar mu4e-reindex-request-file "/tmp/mu_reindex_now"
+  "Location of the reindex request, signaled by existence")
+(defvar mu4e-reindex-request-min-separation 5.0
+  "Don't refresh again until this many seconds have elapsed.
 Prevents a series of redisplays from being called (when set to an appropriate value)")
-  (defvar mu4e-reindex-request-full-index-separation 1200
-    "Do a non-lazy mu index after this many seconds.
+(defvar mu4e-reindex-request-full-index-separation 1200
+  "Do a non-lazy mu index after this many seconds.
 Ensures mail does not drift heavily out of line with filesystem state.")
+(defvar mu4e-reindex-request--file-watcher nil)
+(defvar mu4e-reindex-request--file-just-deleted nil)
+(defvar mu4e-reindex-request--last-time 0)
+(defvar mu4e-reindex-request--last-full-sync 0)
 
-  (defvar mu4e-alert-request--file-watcher nil)
-  (defvar mu4e-alert-request--file-just-deleted nil)
+(defadvice! mu4e-alert-update-on-exit ()
+  :after #'mu4e-quit
+  (mu4e-alert-update-mail-count-modeline))
 
-  (defvar mu4e-reindex-request--file-watcher nil)
-  (defvar mu4e-reindex-request--file-just-deleted nil)
-  (defvar mu4e-reindex-request--last-time 0)
-  (defvar mu4e-reindex-request--last-full-sync 0)
+(defun mu4e-stop-watching-for-reindex-request ()
+  (if mu4e-reindex-request--file-watcher
+      (file-notify-rm-watch mu4e-reindex-request--file-watcher)))
 
-  (defun mu4e-alert-request--remove-watcher ()
-    (if mu4e-alert-request--file-watcher
-        (file-notify-rm-watch mu4e-alert-request--file-watcher)))
+(defun mu4e-reindex-request--add-watcher ()
+  (setq mu4e-reindex-request--file-just-deleted nil)
+  (setq mu4e-reindex-request--file-watcher
+        (file-notify-add-watch mu4e-reindex-request-file
+                               '(change)
+                               #'mu4e-file-reindex-request)))
 
-  (defun mu4e-alert-request--add-watcher ()
-    (setq mu4e-alert-request--file-just-deleted nil)
-    (setq mu4e-alert-request--file-watcher
-          (file-notify-add-watch mu4e-alert-request-file
-                                 '(change)
-                                 #'mu4e-file-alert-request)))
+(defun mu4e-file-reindex-request (event)
+  "Act based on the existence of `mu4e-reindex-request-file'"
+  (if mu4e-reindex-request--file-just-deleted
+      (mu4e-reindex-request--add-watcher)
+    (when (equal (nth 1 event) 'created)
+      (delete-file mu4e-reindex-request-file)
+      (setq mu4e-reindex-request--file-just-deleted t)
+      (mu4e-reindex-maybe t))))
 
-  (defun mu4e-file-alert-request (event)
-    "Act based on the existence of `mu4e-alert-request-file'"
-    (if mu4e-alert-request--file-just-deleted
-        (mu4e-alert-request--add-watcher)
-      (when (equal (nth 1 event) 'created)
-        (delete-file mu4e-alert-request-file)
-        (setq mu4e-alert-request--file-just-deleted t)
-        (message "Updating mail count")
-        (mu4e-alert-update-mail-count-modeline))))
-
-  ;; Always watch for alerts
-  (mu4e-alert-request--remove-watcher)
-  (when (file-exists-p mu4e-alert-request-file)
-    (delete-file mu4e-alert-request-file))
-  (mu4e-alert-request--add-watcher)
-
-  (defadvice! mu4e-stop-watching-for-reindex-request (&rest _)
-    :after #'mu4e-quit
-    (if mu4e-reindex-request--file-watcher
-        (file-notify-rm-watch mu4e-reindex-request--file-watcher)))
-
-  (defadvice! mu4e-watch-for-reindex-request (&rest _)
-    :after #'mu4e--start
-    (mu4e-stop-watching-for-reindex-request)
-    (when (file-exists-p mu4e-reindex-request-file)
-      (delete-file mu4e-reindex-request-file))
-    (mu4e-reindex-request--add-watcher))
-
-  (defadvice! mu4e-reindex-request--on-exit (&rest _)
-    "Reindex mail when exiting mu4e."
-    :before #'mu4e-quit
-    (mu4e-reindex-maybe t t))
-
-  (defun mu4e-reindex-request--add-watcher ()
-    (setq mu4e-reindex-request--file-just-deleted nil)
-    (setq mu4e-reindex-request--file-watcher
-          (file-notify-add-watch mu4e-reindex-request-file
-                                 '(change)
-                                 #'mu4e-file-reindex-request)))
-
-  (defun mu4e-file-reindex-request (event)
-    "Act based on the existence of `mu4e-reindex-request-file'"
-    (if mu4e-reindex-request--file-just-deleted
-        (mu4e-reindex-request--add-watcher)
-      (when (equal (nth 1 event) 'created)
-        (delete-file mu4e-reindex-request-file)
-        (setq mu4e-reindex-request--file-just-deleted t)
-        (mu4e-reindex-maybe t))))
-
-  (defun mu4e-reindex-maybe (&optional new-request force-full-sync)
-    "Run `mu4e--server-index' if it's been more than
+(defun mu4e-reindex-maybe (&optional new-request force-full-sync)
+  "Run `mu4e--server-index' if it's been more than
 `mu4e-reindex-request-min-seperation'seconds since the last request,"
-    (message "Mail was updated; indexing")
-    (let ((time-since-last-request (- (float-time)
-                                      mu4e-reindex-request--last-time))
-          (time-since-last-full-sync (- (float-time)
-                                        mu4e-reindex-request--last-full-sync)))
+  (let ((time-since-last-request (- (float-time)
+                                    mu4e-reindex-request--last-time))
+        (time-since-last-full-sync (- (float-time)
+                                      mu4e-reindex-request--last-full-sync)))
+    (when new-request
+      (setq mu4e-reindex-request--last-time (float-time)))
+    (if (> time-since-last-request mu4e-reindex-request-min-separation)
+        (if (or force-full-sync
+                (> time-since-last-full-sync mu4e-reindex-request-full-index-separation))
+            (progn
+              (message "Performing full sync")
+              (setq mu4e-reindex-request--last-full-sync (float-time))
+              (mu4e--server-index t nil))
+          (mu4e--server-index nil t))
       (when new-request
-        (setq mu4e-reindex-request--last-time (float-time)))
-      (if (> time-since-last-request mu4e-reindex-request-min-separation)
-          (if (or force-full-sync
-                  (> time-since-last-full-sync mu4e-reindex-request-full-index-separation))
-              (progn
-                (message "Performing full sync")
-                (setq mu4e-reindex-request--last-full-sync (float-time))
-                (mu4e--server-index t nil))
-            (mu4e--server-index nil t))
-        (when new-request
-          (run-at-time (* 1.1 mu4e-reindex-request-min-separation) nil
-                       #'mu4e-reindex-maybe))))))
+        (run-at-time (* 1.1 mu4e-reindex-request-min-separation) nil
+                     #'mu4e-reindex-maybe)))))
+
+(mu4e-stop-watching-for-reindex-request)
+(when (file-exists-p mu4e-reindex-request-file)
+  (delete-file mu4e-reindex-request-file))
+(mu4e-reindex-request--add-watcher)
 #+end_src
 
 ****** General Setup
