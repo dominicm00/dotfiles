@@ -2755,7 +2755,13 @@ org directory and org-roam files."
 (after! org-journal
   (setq org-journal-dir (concat org-directory "journal/")
         org-journal-file-type 'weekly
-        org-journal-encrypt-journal 't))
+        ;; The performance of the encrypted journal is unacceptable
+        org-journal-encrypt-journal nil
+        org-journal-file-header
+        "** TODO Flashcards
+,** TODO Improve 1 low-quality note
+,** TODO Write at least 1 paragraph for a blog post
+,** TODO 1h Chinese"))
 #+end_src
 
 ****** SRS
