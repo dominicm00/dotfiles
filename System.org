@@ -891,6 +891,7 @@ This can't be upstreamed until node-build-system is set up.
              (gnu packages disk)
              (gnu packages mail)
              (gnu packages display-managers)
+             (gnu packages dunst)
              (gnu packages xdisorg)
              (gnu packages docker)
              (gnu packages elf)
@@ -978,6 +979,8 @@ custom layout has thus-far been a huge pain.
    mu
    dmenu
    j4-dmenu-desktop
+   dunst
+   libnotify
 
    ;; File system utils
    btrfs-progs
