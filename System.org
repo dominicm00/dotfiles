@@ -34,37 +34,6 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
 #+end_src
 
 ** Personal
-*** Gnome Sans SSH
-Gnome includes an SSH agent in it's keyring module, but we want to use the GnuPG SSH agent so we can
-use our PGP key for everything. Unfortunately, Gnome makes it very difficult to disable said SSH
-agent and overrides any custom ~SSH_AGENT_SOCK~. The following custom Gnome package removes the SSH
-agent from the Gnome keyring entirely.
-#+begin_src scheme
-(use-modules (gnu packages gnome))
-
-(define-public dm/gnome-keyring
-  (package
-   (inherit gnome-keyring)
-   (name "gnome-keyring-sans-ssh-agent")
-   (arguments
-    (substitute-keyword-arguments
-     (package-arguments gnome-keyring)
-     ((#:configure-flags flags ''())
-      #~(cons "--disable-ssh-agent" #$flags))))))
-
-(define-public dm/gnome
-  (package
-   (inherit gnome)
-   (name "gnome-sans-ssh-agent")
-   (propagated-inputs
-    (map (match-lambda
-           ((name package)
-            (if (equal? name "gnome-keyring")
-                (list name dm/gnome-keyring)
-                (list name package))))
-         (package-propagated-inputs gnome)))))
-#+end_src
-
 *** Linux
 This helper function modifies a linux kernel package to use a local config file.
 #+begin_src scheme
@@ -901,7 +870,10 @@ This can't be upstreamed until node-build-system is set up.
              (gnu packages file-systems)
              (gnu packages freedesktop)
              (gnu packages gnome)
+             (gnu packages gnome-xyz)
+             (gnu packages pulseaudio)
              (gnu packages gnupg)
+             (gnu packages xfce)
              (gnu packages ibus)
              (gnu packages libusb)
              (gnu packages linux)
@@ -989,16 +961,16 @@ custom layout has thus-far been a huge pain.
    fuse-exfat
    dosfstools
 
-   ;; Gnome
-   gnome-tweaks
-   gnome-themes-extra
-   gnome-icon-theme
-   adwaita-icon-theme
-   hicolor-icon-theme
+   ;; Icons
+   moka-icon-theme
+   arc-icon-theme
 
-   ;; Bluetooth
+   ;; Sound
    bluez
    bluez-alsa
+   alsa-plugins
+   pavucontrol
+   pasystray
 
    ;; HTTPS access
    nss-certs
@@ -1078,12 +1050,12 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
 #+begin_src scheme
 (define-public (build-custom-services package-modifier)
   (list
-   ;; Activate Gnome desktop
-   (service gnome-desktop-service-type
-            (gnome-desktop-configuration
-             (gnome (package-modifier dm/gnome))))
+   ;; Activate XFCE desktop
+   (service xfce-desktop-service-type
+            (xfce-desktop-configuration
+             (xfce (package-modifier xfce))))
 
-   ;; GDM login manager
+   ;; SDDM login manager
    (service sddm-service-type
             (sddm-configuration
              (sddm (package-modifier sddm))
@@ -1262,7 +1234,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
                             (drivers '("nvidia" "modesetting"))
                             (server (replace-mesa xorg-server)))))))
 
-          ;; Custom services minus GDM
+          ;; Custom services minus GDM/SDDM
           (modify-services (build-custom-services replace-mesa)
                            (delete gdm-service-type)
                            (delete sddm-service-type))
@@ -2303,11 +2275,6 @@ js-beautify
 ;; Annoying when used with EXWM
 (map! "C-t" nil)
 
-;; Status
-(display-battery-mode 1)
-(setq display-time-day-and-date t)
-(display-time-mode 1)
-
 ;; From https://www.emacswiki.org/emacs/UnfillParagraph
 ;; Stefan Monnier <foo at acm.org>. It is the opposite of fill-paragraph
 (defun unfill-paragraph (&optional region)
@@ -2317,6 +2284,16 @@ js-beautify
         ;; This would override `fill-column' if it's an integer.
         (emacs-lisp-docstring-fill-column t))
     (fill-paragraph nil region)))
+#+end_src
+
+***** Desktop Management
+#+begin_src elisp
+;; Status
+(display-battery-mode 1)
+(setq display-time-day-and-date t)
+(display-time-mode 1)
+
+(use-package! bluetooth)
 #+end_src
 
 ***** Fonts
@@ -2968,6 +2945,7 @@ All SRS functions temporarily modify the drill scope.
   :recipe (:host nil :repo "https://git.sr.ht/~l3kn/org-fc" :files ("*")))
 (package! engrave-faces)
 (package! pinentry)
+(package! bluetooth)
 
 ;; Use guix emacs-vterm
 (package! vterm :disable t)
@@ -3311,10 +3289,8 @@ pdfmixtool
                 font-lato
                 font-google-noto
                 font-google-roboto
-                gnome-icon-theme
-                adwaita-icon-theme
-                hicolor-icon-theme
                 arc-icon-theme
+                moka-icon-theme
                 font-awesome)
                '()))
 #+end_src
@@ -4738,6 +4714,8 @@ guix system init machines/<system>/system.scm /mnt
 ** Post-installation
 GPG pinentry may be needed to fully tangle the configuration; in this case, you must tell GPG what
 pinentry to use.
+
+TODO: This is no longer the correct pinentry program; what to do at this step?
 #+begin_src shell
 echo "pinentry-program /run/current-system/profile/bin/pinentry-gnome3" >> .gnupg/gpg-agent.conf
 #+end_src
@@ -4756,29 +4734,6 @@ To set up the user:
 - Log out to apply environment variable changes, then run ~df-reconfigure-apps~
   to complete manual configuration.
 - Reboot and do any necessary manual setup.
-
-Change the following Gnome settings:
-- Tweaks
-  + General
-    + Animations = off (if you have slow graphics)
-  + Appearance
-    + Applications = Adwaita-dark
-  + Fonts
-    + Interface/Document Text = Noto Sans Regular
-    + Monospace Text = Fira Code
-    + Antialiasing = Subpixel
-  + Top Bar
-    + Battery Percentage = on
-    + Weekday = on
-  + Window Titlebars
-    + Maximize = on
-    + Minimize = on
-  + Windows
-    + Focus on hover
-- Settings
-  + Add any necessary input methods
-  + Switch Applications = Alt+Tab
-  + Switch windows of an app directly = Super+Tab
 
 ** Yubikey Setup
 Default pin: 123456
