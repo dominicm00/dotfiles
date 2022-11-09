@@ -1739,6 +1739,7 @@ compile_commands.json*
              (gnu packages code)
              (gnu packages rust-apps)
              (gnu packages terminals)
+             (gnu packages shells)
              (gnu packages compression)
              (gnu packages linux)
              (gnu packages haskell-xyz)
@@ -1756,6 +1757,8 @@ compile_commands.json*
                    unzip
                    solaar
                    strace
+                   fish
+                   nushell
                    ;; General tools
                    pandoc
                    plover)))
