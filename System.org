@@ -1821,6 +1821,9 @@ EXWM config is in another file launched specifically when Emacs is used as a win
   '(?\C-x ?\C-u ?\C-h ?\M-x ?\M-` ?\M-& ?\M-: ?\M- ))
 (map! "M-SPC" doom-leader-map)
 
+;; Fix java apps
+(setenv "_JAVA_AWT_WM_NONREPARENTING" "1")
+
 (exwm-systemtray-enable)
 ;; Enable EXWM
 (exwm-enable)
