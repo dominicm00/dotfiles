@@ -969,6 +969,7 @@ custom layout has thus-far been a huge pain.
    bluez
    bluez-alsa
    alsa-plugins
+   (list alsa-plugins "pulseaudio")
    pavucontrol
    pasystray
 
