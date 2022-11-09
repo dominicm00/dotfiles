@@ -1776,11 +1776,16 @@ EXWM config is in another file launched specifically when Emacs is used as a win
   (setq exwm-input-global-keys
         `(
           ;; 's-r': Reset (to line-mode).
-          ([?\s-r] . exwm-reset)
+          ([?\s-x] . exwm-reset)
           ;; Toggle line-mode
           ([?\s-t] . +exwm-input-toggle-mode)
-          ;; 's-w': Switch workspace.
+          ;; 's-w': Switch exwm workspace.
           ([?\s-w] . exwm-workspace-switch)
+          ;; Emacs workspace commands
+          ([?\s-s] . +workspace/switch-to)
+          ([?\s-n] . +workspace/new-named)
+          ([?\s-r] . +workspace/rename)
+          ([?\s-d] . +workspace/delete)
           ;; 's-l': Launch application with j4-dmenu-desktop
           ([?\s-l] . (lambda ()
                        (interactive)
