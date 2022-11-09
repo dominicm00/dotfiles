@@ -2394,7 +2394,7 @@ js-beautify
 #+end_src
 
 ***** Mail
-****** IMAP notify
+****** Background refresh
 Taken mostly from [[https://tecosaur.github.io/emacs-config/config.html#fetching][Tecosaur's config]].
 #+begin_src elisp
 (require 'mu4e)
@@ -2414,7 +2414,7 @@ Ensures mail does not drift heavily out of line with filesystem state.")
 
 (defadvice! mu4e-alert-update-on-exit ()
   :after #'mu4e-quit
-  (mu4e-alert-update-mail-count-modeline))
+  (mu4e-reindex-maybe t t))
 
 (defun mu4e-stop-watching-for-reindex-request ()
   (if mu4e-reindex-request--file-watcher
@@ -2476,6 +2476,10 @@ Ensures mail does not drift heavily out of line with filesystem state.")
   ;; better wrapping
   (setq mu4e-compose-format-flowed t)
   (setq mu4e-get-mail-command "df-sync-mail")
+
+  ;; why do we need this?
+  (setq +mu4e-lock-greedy t
+        +mu4e-lock-relaxed nil)
 
   ;; disable troublesome "pretty" characters
   (setq +mu4e-main-bullet "*"
