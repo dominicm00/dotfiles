@@ -96,6 +96,63 @@ Modules need to use our kernel, so this helper generates a new module with a rep
    (license license:lgpl2.1)))
 #+end_src
 
+*** EXWM
+X settings that apply to Emacs itself need to be applied before Emacs is run, and so we need a small wrapper script to apply critical settings.
+#+begin_src scheme
+(use-modules (gnu packages emacs-xyz)
+             (gnu packages emacs)
+             (guix build utils)
+             (ice-9 format))
+
+(define-public dm/emacs-exwm
+  (package
+   (inherit emacs-exwm)
+   (name "dm-emacs-exwm")
+   (synopsis "Modded exwm")
+   (description "")
+   (arguments
+     `(#:emacs ,emacs
+       #:phases
+       (modify-phases %standard-phases
+         (add-after 'build 'install-xsession
+           (lambda* (#:key inputs outputs #:allow-other-keys)
+             (let* ((out (assoc-ref outputs "out"))
+                    (xsessions (string-append out "/share/xsessions"))
+                    (bin (string-append out "/bin"))
+                    (exwm-executable (string-append bin "/exwm")))
+               ;; Add a .desktop file to xsessions
+               (mkdir-p xsessions)
+               (mkdir-p bin)
+               (make-desktop-entry-file
+                (string-append xsessions "/exwm.desktop")
+                #:name ,name
+                #:comment ,synopsis
+                #:exec exwm-executable
+                #:try-exec exwm-executable)
+               ;; Add a shell wrapper to bin
+               (with-output-to-file exwm-executable
+                 (lambda _
+                   (format #t "#!~a ~@
+                     ~a +SI:localuser:$USER ~@
+                     xrdb -merge ~~/.config/Xresources ~@
+                     exec ~a --exit-with-session ~a \"$@\" --eval '~s' ~%"
+                           (search-input-file inputs "/bin/sh")
+                           (search-input-file inputs "/bin/xhost")
+                           (search-input-file inputs "/bin/dbus-launch")
+                           (search-input-file inputs "/bin/emacs")
+                           '(cond
+                             ((file-exists-p "~/.exwm")
+                              (load-file "~/.exwm"))
+                             ((not (featurep 'exwm))
+                              (require 'exwm)
+                              (require 'exwm-config)
+                              (exwm-config-default)
+                              (message (concat "exwm configuration not found. "
+                                               "Falling back to default configuration...")))))))
+               (chmod exwm-executable #o555)
+               #t))))))))
+#+end_src
+
 ** To be Upstreamed
 *** Sof Firmware
 Newer sof-firmware
@@ -863,6 +920,7 @@ This can't be upstreamed until node-build-system is set up.
              (gnu packages display-managers)
              (gnu packages dunst)
              (gnu packages xdisorg)
+             (gnu packages xorg)
              (gnu packages docker)
              (gnu packages elf)
              (gnu packages emacs)
@@ -945,7 +1003,7 @@ custom layout has thus-far been a huge pain.
 
    ;; EXWM
    emacs
-   emacs-exwm
+   dm/emacs-exwm
    emacs-desktop-environment
    pinentry-emacs
    emacs-vterm
@@ -955,6 +1013,8 @@ custom layout has thus-far been a huge pain.
    dunst
    libnotify
    picom
+   setxkbmap
+   xrdb
 
    ;; File system utils
    btrfs-progs
@@ -1741,10 +1801,13 @@ compile_commands.json*
 
 *** Emacs
 **** EXWM
+:PROPERTIES:
+:header-args:elisp: :tangle base/exwm.el
+:END:
 EXWM config is in another file launched specifically when Emacs is used as a window manager, to avoid interfering with normal operation.
 
 ***** Helpers
-#+begin_src elisp :tangle base/exwm.el
+#+begin_src elisp
 (require 'exwm)
 (require 'exwm-config)
 (require 'exwm-systemtray)
@@ -1777,7 +1840,7 @@ EXWM config is in another file launched specifically when Emacs is used as a win
 #+end_src
 
 ***** Keybindings
-#+begin_src elisp :tangle base/exwm.el
+#+begin_src elisp
 ;; Global keybindings.
 (unless (get 'exwm-input-global-keys 'saved-value)
   (setq exwm-input-global-keys
@@ -1830,13 +1893,34 @@ EXWM config is in another file launched specifically when Emacs is used as a win
 #+end_src
 
 ***** Environment
-#+begin_src elisp :tangle base/exwm.el
+#+begin_src elisp
 ;; Fix java apps
 (setenv "_JAVA_AWT_WM_NONREPARENTING" "1")
 #+end_src
 
+***** Laptop
+#+begin_src elisp
+(if (string= "xps-9700" (getenv "DOTFILES_MACHINE"))
+    ;; Colemak layout
+    (start-process-shell-command "setxkbmap" nil
+                                 "setxkbmap -layout us -variant colemak_dh"))
+#+end_src
+
+****** X settings
+#+begin_src fundamental :tangle base/xresources
+Xft.dpi: 192
+
+! These might also be useful depending on your monitor and personal preference:
+Xft.autohint: 0
+Xft.lcdfilter:  lcddefault
+Xft.hintstyle:  hintfull
+Xft.hinting: 1
+Xft.antialias: 1
+Xft.rgba: rgb
+#+end_src
+
 ***** Activation
-#+begin_src elisp :tangle base/exwm.el
+#+begin_src elisp
 (exwm-systemtray-enable)
 ;; Enable EXWM
 (exwm-enable)
@@ -1915,26 +1999,21 @@ vsync = true;
    (simple-service 'mail-update-service
                    home-mcron-service-type
                    (list update-mail-job))
-   (simple-service 'picom-config-service
+   (simple-service 'emacs-config-service
                    home-xdg-configuration-files-service-type
-                   `(("picom/picom.conf" ,(local-file "./picom.conf"))))
+                   `(("Xresources" ,(local-file "./xresources"))
+                     ("picom/picom.conf" ,(local-file "./picom.conf"))
+                     ("clangd/config.yaml" ,(local-file "./clangd-config.yaml"))
+                     ("proselint/config.json" ,(local-file "./proselint-config.json"))))
    (simple-service 'emacs-default-editor-service
                    home-environment-variables-service-type
                    `(("ALTERNATE_EDITOR" . "")
                      ("VISUAL" . "emacs")
                      ("EDITOR" . "$VISUAL")))
-   (simple-service 'exwm-config-service
+   (simple-service 'emacs-home-config-service
                    home-files-service-type
-                   `((".exwm" ,(local-file "./exwm.el"))))
-   (simple-service 'isync-mail-config-service
-                   home-files-service-type
-                   `((".mbsyncrc" ,(local-file "./mbsyncrc"))))
-   (simple-service 'clangd-config-service
-                   home-xdg-configuration-files-service-type
-                   `(("clangd/config.yaml" ,(local-file "./clangd-config.yaml"))))
-   (simple-service 'proselint-config-service
-                   home-xdg-configuration-files-service-type
-                   `(("proselint/config.json" ,(local-file "./proselint-config.json"))))))
+                   `((".exwm" ,(local-file "./exwm.el"))
+                     (".mbsyncrc" ,(local-file "./mbsyncrc"))))))
 
 (define %emacs-packages
   (list
