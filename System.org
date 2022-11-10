@@ -858,6 +858,7 @@ This can't be upstreamed until node-build-system is set up.
              (gnu packages certs)
              (gnu packages cups)
              (gnu packages disk)
+             (gnu packages compton)
              (gnu packages mail)
              (gnu packages display-managers)
              (gnu packages dunst)
@@ -953,6 +954,7 @@ custom layout has thus-far been a huge pain.
    j4-dmenu-desktop
    dunst
    libnotify
+   picom
 
    ;; File system utils
    btrfs-progs
@@ -1740,6 +1742,8 @@ compile_commands.json*
 *** Emacs
 **** EXWM
 EXWM config is in another file launched specifically when Emacs is used as a window manager, to avoid interfering with normal operation.
+
+***** Helpers
 #+begin_src elisp :tangle base/exwm.el
 (require 'exwm)
 (require 'exwm-config)
@@ -1770,7 +1774,10 @@ EXWM config is in another file launched specifically when Emacs is used as a win
       (if (equal (cadr (cadr mode-line-process)) "line")
           (+exwm-input-char-mode)
         (+exwm-input-line-mode)))))
+#+end_src
 
+***** Keybindings
+#+begin_src elisp :tangle base/exwm.el
 ;; Global keybindings.
 (unless (get 'exwm-input-global-keys 'saved-value)
   (setq exwm-input-global-keys
@@ -1820,15 +1827,31 @@ EXWM config is in another file launched specifically when Emacs is used as a win
 (setq exwm-input-prefix-keys
   '(?\C-x ?\C-u ?\C-h ?\M-x ?\M-` ?\M-& ?\M-: ?\M- ))
 (map! "M-SPC" doom-leader-map)
+#+end_src
 
+***** Environment
+#+begin_src elisp :tangle base/exwm.el
 ;; Fix java apps
 (setenv "_JAVA_AWT_WM_NONREPARENTING" "1")
+#+end_src
 
+***** Activation
+#+begin_src elisp :tangle base/exwm.el
 (exwm-systemtray-enable)
 ;; Enable EXWM
 (exwm-enable)
 ;; Other configurations
 (exwm-config-misc)
+
+;; Start picom; experimental backend needed for better vsync
+(start-process "picom" "*picom*" "picom" "-b" "--experimental-backends")
+#+end_src
+
+***** Picom config
+#+begin_src conf :tangle base/picom.conf
+backend = "glx";
+xrender-sync-fence = true;
+vsync = true;
 #+end_src
 
 **** Home Packages
@@ -1892,6 +1915,9 @@ EXWM config is in another file launched specifically when Emacs is used as a win
    (simple-service 'mail-update-service
                    home-mcron-service-type
                    (list update-mail-job))
+   (simple-service 'picom-config-service
+                   home-xdg-configuration-files-service-type
+                   `(("picom/picom.conf" ,(local-file "./picom.conf"))))
    (simple-service 'emacs-default-editor-service
                    home-environment-variables-service-type
                    `(("ALTERNATE_EDITOR" . "")
