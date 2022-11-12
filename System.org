@@ -895,6 +895,8 @@ This can't be upstreamed until node-build-system is set up.
 
              (gnu system setuid)
 
+             (gnu services)
+
              (guix download)
              (guix git-download)
              (guix packages)
@@ -3542,6 +3544,9 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
 
 (use-modules (base home)
              (gnu home)
+             (gnu home services)
+             (guix gexp)
+             (gnu services)
              (nongnu packages mozilla))
 
 (define-public %dm/xps-9700-home-environment
@@ -3561,11 +3566,14 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
 
 *** Weather Manifest
 #+begin_src scheme :tangle machines/xps-9700/weather-manifest.scm
+(define-module (machines xps-9700 weather-manifest))
+
 (use-modules (base system)
              (base home)
              (gnu)
              (gnu system)
              (gnu home)
+             (guix profiles)
              (machines xps-9700 system)
              (machines xps-9700 home))
 
@@ -3834,11 +3842,14 @@ firewall:
 
 *** Weather Manifest
 #+begin_src scheme :tangle machines/phanteks-desktop/weather-manifest.scm
+(define-module (machines phanteks-desktop weather-manifest))
+
 (use-modules (base system)
              (base home)
              (gnu)
              (gnu system)
              (gnu home)
+             (guix profiles)
              (machines phanteks-desktop system)
              (machines phanteks-desktop home))
 
@@ -4427,6 +4438,8 @@ The following operating system definition is derived from our base system defini
 since our file system and bootloader configuration is necessarily different than the install
 media. For convenience, tools we are likely to use are also included.
 #+begin_src scheme :tangle base/install.scm
+(define-module (base install))
+
 (use-modules (gnu)
              (gnu system)
              (gnu system install)
