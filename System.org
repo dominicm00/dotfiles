@@ -3357,6 +3357,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
              (gnu packages inkscape)
              (gnu packages gimp)
              (gnu packages video)
+             (gnu packages web-browsers)
              (gnu packages audio)
              (gnu packages kde)
              (gnu packages qt)
@@ -3379,6 +3380,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
    xournalpp
    calibre
    okular
+   nyxt
    ;; QT apps require this module to use icons, and some apps
    ;; incorrectly don't have it as a dependency.
    qtsvg))
