@@ -1921,6 +1921,9 @@ Xft.rgba: rgb
 
 ***** Activation
 #+begin_src elisp
+;; Emacs daemon
+(server-start)
+
 (exwm-systemtray-enable)
 ;; Enable EXWM
 (exwm-enable)
@@ -2007,9 +2010,9 @@ vsync = true;
                      ("proselint/config.json" ,(local-file "./proselint-config.json"))))
    (simple-service 'emacs-default-editor-service
                    home-environment-variables-service-type
-                   `(("ALTERNATE_EDITOR" . "")
-                     ("VISUAL" . "emacs")
-                     ("EDITOR" . "$VISUAL")))
+                   `(("ALTERNATE_EDITOR" . "vim")
+                     ("VISUAL" . "em-client")
+                     ("EDITOR" . "em-client")))
    (simple-service 'emacs-home-config-service
                    home-files-service-type
                    `((".exwm" ,(local-file "./exwm.el"))
@@ -4701,9 +4704,10 @@ for arg in "$@"; do
     fi
 done
 
-# if called without arguments - open a new gui instance
+# if called without arguments - error, don't open gui
 if [ "$#" -eq "0" ]; then
-    args=(-c $args) 		# open emacsclient in a new window
+    echo "Must pass in an argument; cannot open in new window"
+    exit 1
 fi
 if [ "$#" -gt "0" ]; then
     # if 'em -' open standard input (e.g. pipe)
@@ -4740,6 +4744,7 @@ fi
 #+begin_src shell :noweb yes :tangle bin/em-client
 emacsclient "${args[@]}"
 #+end_src
+
 ** Build Cloud Image
 Builds a docker cloud image.
 #+begin_src shell :noweb yes :tangle bin/df-build-image
