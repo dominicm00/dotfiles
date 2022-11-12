@@ -2004,8 +2004,7 @@ vsync = true;
                    (list update-mail-job))
    (simple-service 'emacs-config-service
                    home-xdg-configuration-files-service-type
-                   `(("Xresources" ,(local-file "./xresources"))
-                     ("picom/picom.conf" ,(local-file "./picom.conf"))
+                   `(("picom/picom.conf" ,(local-file "./picom.conf"))
                      ("clangd/config.yaml" ,(local-file "./clangd-config.yaml"))
                      ("proselint/config.json" ,(local-file "./proselint-config.json"))))
    (simple-service 'emacs-default-editor-service
@@ -3551,6 +3550,9 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
               firefox/wayland
               %dm/home-packages))
    (services (cons*
+              (simple-service 'x-config-service
+                              home-xdg-configuration-files-service-type
+                              `(("Xresources" ,(local-file "./xresources"))))
               (machine-service "xps-9700")
               %dm/home-services))))
 
