@@ -1017,6 +1017,7 @@ custom layout has thus-far been a huge pain.
    picom
    setxkbmap
    xrdb
+   xsettingsd
 
    ;; File system utils
    btrfs-progs
@@ -1808,6 +1809,16 @@ compile_commands.json*
 :END:
 EXWM config is in another file launched specifically when Emacs is used as a window manager, to avoid interfering with normal operation.
 
+***** TODO X Settings
+Dark mode is still not working for some reason; need different theme name?
+#+begin_src conf :tangle base/xsettingsd
+Xft/Hinting 1
+Xft/HintStyle "hintslight"
+Xft/Antialias 1
+Xft/RGBA "rgb"
+Net/ThemeName "Adwaita-dark"
+#+end_src
+
 ***** Helpers
 #+begin_src elisp
 (require 'exwm)
@@ -1908,23 +1919,13 @@ EXWM config is in another file launched specifically when Emacs is used as a win
                                  "setxkbmap -layout us -variant colemak_dh"))
 #+end_src
 
-****** X settings
-#+begin_src fundamental :tangle base/xresources
-Xft.dpi: 192
-
-! These might also be useful depending on your monitor and personal preference:
-Xft.autohint: 0
-Xft.lcdfilter:  lcddefault
-Xft.hintstyle:  hintfull
-Xft.hinting: 1
-Xft.antialias: 1
-Xft.rgba: rgb
-#+end_src
-
 ***** Activation
 #+begin_src elisp
 ;; Emacs daemon
 (server-start)
+
+;; X settings
+(start-process "xsettingsd" nil "xsettingsd" "-c" "~/.config/xsettingsd")
 
 (exwm-systemtray-enable)
 ;; Enable EXWM
@@ -2007,6 +2008,7 @@ vsync = true;
    (simple-service 'emacs-config-service
                    home-xdg-configuration-files-service-type
                    `(("picom/picom.conf" ,(local-file "./picom.conf"))
+                     ("xsettingsd" ,(local-file "./xsettingsd"))
                      ("clangd/config.yaml" ,(local-file "./clangd-config.yaml"))
                      ("proselint/config.json" ,(local-file "./proselint-config.json"))))
    (simple-service 'emacs-default-editor-service
@@ -3800,6 +3802,11 @@ firewall:
     - port: any
       proto: any
       host: any
+#+end_src
+
+*** X settings
+#+begin_src fundamental :tangle machines/xps-9700/xresources
+Xft.dpi: 192
 #+end_src
 
 ** Phanteks Desktop
