@@ -953,6 +953,7 @@ This can't be upstreamed until node-build-system is set up.
              (gnu packages xdisorg)
              (gnu packages xorg)
              (gnu packages version-control)
+             (gnu packages skribilo)
 
              (gnu services)
              (gnu services authentication)
@@ -1018,6 +1019,7 @@ custom layout has thus-far been a huge pain.
    setxkbmap
    xrdb
    xsettingsd
+   skribilo
 
    ;; File system utils
    btrfs-progs
@@ -2992,6 +2994,11 @@ All SRS functions temporarily modify the drill scope.
 #+begin_src elisp
 (after! haskell-language-server
   (setq lsp-haskell-formatting-provider "ormolu"))
+#+end_src
+
+****** Skribilo
+#+begin_src elisp
+(use-package! skribe)
 #+end_src
 
 **** Emacs Packages
