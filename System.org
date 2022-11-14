@@ -4378,6 +4378,7 @@ machine_script_init $1
 
 guix home -L . reconfigure --allow-downgrades machines/${MACHINE}/home.scm
 home-manager switch --flake 'path:nix#dominic'
+doom sync
 
 script_cleanup
 #+end_src
