@@ -1871,10 +1871,9 @@ Net/ThemeName "Adwaita-dark"
           ;; 's-w': Switch exwm workspace.
           ([?\s-w] . exwm-workspace-switch)
           ;; Emacs workspace commands
-          ([?\s-s] . +workspace/switch-to)
-          ([?\s-n] . +workspace/new-named)
-          ([?\s-r] . +workspace/rename)
-          ([?\s-d] . +workspace/delete)
+          ([?\s-s] . exwm-workspace-switch)
+          ([?\s-n] . exwm-workspace-add)
+          ([?\s-d] . exwm-workspace-delete)
           ;; 's-l': Launch application with j4-dmenu-desktop
           ([?\s-l] . (lambda ()
                        (interactive)
@@ -2148,7 +2147,7 @@ js-beautify
        (vc-gutter +pretty)         ; vcs diff in the fringe
        vi-tilde-fringe   ; fringe tildes to mark beyond EOB
        ;;window-select     ; visually switch windows
-       workspaces        ; tab emulation, persistence & separate workspaces
+       ;;workspaces        ; tab emulation, persistence & separate workspaces
        zen               ; distraction-free coding or writing
 
        :editor
