@@ -1020,6 +1020,7 @@ custom layout has thus-far been a huge pain.
    xrdb
    xsettingsd
    skribilo
+   blueman
 
    ;; File system utils
    btrfs-progs
@@ -1141,6 +1142,9 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
 
    ;; Bluetooth
    (bluetooth-service #:auto-enable? #t)
+   (simple-service 'blueman
+                   dbus-root-service-type
+                   (list blueman))
 
    ;; Smartcard (Yubikey) support
    (service pcscd-service-type
