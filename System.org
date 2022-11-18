@@ -1861,6 +1861,8 @@ Net/ThemeName "Adwaita-dark"
 ***** Keybindings
 #+begin_src elisp
 ;; Global keybindings.
+(use-package! org)
+
 (unless (get 'exwm-input-global-keys 'saved-value)
   (setq exwm-input-global-keys
         `(
@@ -1874,6 +1876,8 @@ Net/ThemeName "Adwaita-dark"
           ([?\s-s] . exwm-workspace-switch)
           ([?\s-n] . exwm-workspace-add)
           ([?\s-d] . exwm-workspace-delete)
+          ;; Capture
+          ([?\s-x] . org-capture)
           ;; 's-l': Launch application with j4-dmenu-desktop
           ([?\s-l] . (lambda ()
                        (interactive)
