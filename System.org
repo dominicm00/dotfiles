@@ -2892,6 +2892,11 @@ All SRS functions temporarily modify the drill scope.
     :desc "Flashcard review" "c" #'org-fc-review
     :desc "Flashcard dashboard" "C" #'org-fc-dashboard))
 
+  (add-hook 'org-fc-before-review-hook
+            (lambda () (global-writeroom-mode 1)))
+  (add-hook 'org-fc-after-review-hook
+            (lambda () (global-writeroom-mode 0)))
+
   (setq org-fc-directories `(,org-roam-directory)))
 #+end_src
 
