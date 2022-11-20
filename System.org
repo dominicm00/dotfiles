@@ -2724,6 +2724,13 @@ Force mu4e to load immediately so mail can be fetched in the background.
                     "DRILL(r)"
                     "|")))
 
+  ;; Fix inline latex scaling
+  (let* ((dpi (/ (display-pixel-width) (/ (display-mm-width) 25.4)))
+         (screen-scale-factor (/ dpi 48))
+         (image-scale-factor (* screen-scale-factor 1.5)))
+    (setq org-format-latex-options
+          (plist-put org-format-latex-options
+                     :scale image-scale-factor)))
 
   ;; Capture templates
   (setq org-capture-templates
@@ -2892,10 +2899,23 @@ All SRS functions temporarily modify the drill scope.
     :desc "Flashcard review" "c" #'org-fc-review
     :desc "Flashcard dashboard" "C" #'org-fc-dashboard))
 
+  (defvar dm/org-fc-latex-scale-factor 1.5
+    "Scale latex by this amount during review.")
+  (defun dm/org-fc-scale-latex (scale-factor)
+    (let ((current-scale (plist-get org-format-latex-options :scale)))
+      (setq org-format-latex-options
+            (plist-put org-format-latex-options
+                       :scale (* current-scale scale-factor)))))
+
   (add-hook 'org-fc-before-review-hook
-            (lambda () (global-writeroom-mode 1)))
+            (lambda ()
+              (global-writeroom-mode 1)
+              (dm/org-fc-scale-latex dm/org-fc-latex-scale-factor)))
+
   (add-hook 'org-fc-after-review-hook
-            (lambda () (global-writeroom-mode 0)))
+            (lambda ()
+              (global-writeroom-mode 0)
+              (dm/org-fc-scale-latex (/ 1 dm/org-fc-latex-scale-factor))))
 
   (setq org-fc-directories `(,org-roam-directory)))
 #+end_src
