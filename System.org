@@ -910,6 +910,7 @@ This can't be upstreamed until node-build-system is set up.
 
              (guix build-system trivial)
 
+             (gnu packages android)
              (gnu packages admin)
              (gnu packages audio)
              (gnu packages base)
@@ -1177,6 +1178,11 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
                          "SUBSYSTEMS==\"usb\", ATTRS{idVendor}==\"0483\", ATTRS{idProduct}==\"df11\""
                          ", MODE:=\"0666\", SYMLINK+=\"stm32_dfu\"")))
 
+   ;; ADB support
+   (udev-rules-service 'adb-rules
+                       android-udev-rules
+                       #:groups '("adbusers"))
+
    ;; Allow binaries (like conda packages) to see glibc interpreter
    (extra-special-file "/lib64/ld-linux-x86-64.so.2"
                        (file-append glibc "/lib/ld-linux-x86-64.so.2"))
@@ -1386,6 +1392,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
                                          "dialout"
                                          "uucp"
                                          "kvm"
+                                         "adbusers"
                                          "docker"
                                          "libvirt"))
                  (shell (file-append zsh "/bin/zsh")))
