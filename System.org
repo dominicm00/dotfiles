@@ -3203,6 +3203,7 @@ Diagnostics:
              (gnu packages llvm)
              (gnu packages gdb)
              (gnu packages python)
+             (gnu packages android)
              (gnu packages docker)
              (gnu packages cmake)
              (gnu packages ninja)
@@ -3231,6 +3232,7 @@ Diagnostics:
          go
          perl
          sbcl
+         adb
          zeal)
 
    (list
