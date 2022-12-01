@@ -2722,6 +2722,8 @@ Force mu4e to load immediately so mail can be fetched in the background.
   (setq org-todo-keywords
         '((sequence "FILE(f)"
                     "TODO(t)"
+                    "PROJ(p)"
+                    "NEXT(n)"
                     "STRT(s)"
                     "HOLD(h)"
                     "|"
