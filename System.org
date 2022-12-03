@@ -1022,6 +1022,8 @@ custom layout has thus-far been a huge pain.
    xsettingsd
    skribilo
    blueman
+   ;; TODO: hooks for EXWM
+   xrandr
 
    ;; File system utils
    btrfs-progs
