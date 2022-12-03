@@ -2796,6 +2796,22 @@ Org screenshots:
       "S" #'org-attach-screenshot)
 #+end_src
 
+***** Calfw
+#+begin_src elisp
+(use-package! calfw
+  :commands cfw:open-calendar-buffer)
+(use-package! calfw-org
+  :commands cfw:open-org-calendar
+  :init
+  (map!
+   (:map doom-leader-open-map
+    :desc "Calendar" "c" #'cfw:open-org-calendar))
+
+  :config
+  (set-face-background 'cfw:face-toolbar nil)
+  (set-face-background 'cfw:face-today-title "WhiteSmoke"))
+#+end_src
+
 ***** Org Roam
 ****** Org Agenda/Drill Integration
 When org builds the agenda buffer, it opens every available ~.org~ file to find
@@ -2912,8 +2928,8 @@ All SRS functions temporarily modify the drill scope.
     :localleader
     :desc "Flashcard menu" "F" #'org-fc-hydra/body)
    (:map doom-leader-open-map
-    :desc "Flashcard review" "c" #'org-fc-review
-    :desc "Flashcard dashboard" "C" #'org-fc-dashboard))
+    :desc "Flashcard review" "f" #'org-fc-review
+    :desc "Flashcard dashboard" "F" #'org-fc-dashboard))
 
   (defvar dm/org-fc-latex-scale-factor 1.5
     "Scale latex by this amount during review.")
@@ -3107,7 +3123,8 @@ All SRS functions temporarily modify the drill scope.
 (package! engrave-faces)
 (package! pinentry)
 (package! bluetooth)
-
+(package! calfw
+  :recipe (:host github :repo "dominicm00/emacs-calfw" :files ("*")))
 ;; Use guix emacs-vterm
 (package! vterm :disable t)
 #+end_src
