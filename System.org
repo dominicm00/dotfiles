@@ -3440,6 +3440,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
    inkscape
    gimp
    vlc
+   mpv
    handbrake
    ffmpeg
    audacity
