@@ -2734,6 +2734,12 @@ Force mu4e to load immediately so mail can be fetched in the background.
                     "DRILL(r)"
                     "|")))
 
+  ;; GTD Files
+  (setq dm/org-agenda-files
+        (mapcar (lambda (file) (concat org-directory file))
+                '("Do.org" "journal/"))
+        org-agenda-files dm/org-agenda-files)
+
   ;; Fix inline latex scaling
   (let* ((dpi (/ (display-pixel-width) (/ (display-mm-width) 25.4)))
          (screen-scale-factor (/ dpi 48))
@@ -2863,7 +2869,7 @@ tasks."
 (defun dm-roam/update-todo-files (&rest _)
   "Update the value of `org-agenda-files' to include files in the
 org directory and org-roam files."
-  (setq org-agenda-files (cons org-directory (dm-roam/tagged-files "todo"))))
+  (setq org-agenda-files (append dm/org-agenda-files (dm-roam/tagged-files "todo"))))
 #+end_src
 
 ****** Journaling
