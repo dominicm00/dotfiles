@@ -2885,8 +2885,7 @@ Org screenshots:
 (after! org-super-agenda
   (setq org-super-agenda-groups
         '((:name "Today"
-           :and (:time-grid t
-                 :scheduled today)
+           :scheduled today
            :order 0)
           (:name "Deadlines"
            :deadline today
