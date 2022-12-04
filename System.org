@@ -2895,8 +2895,6 @@ Org screenshots:
           (:name "Previously scheduled"
            :scheduled past
            :order 5)
-          (:discard (:todo "PROJ"
-                     :scheduled past))
           (:name "Notes"
            :todo ("WRITE" "DRILL")
            :order 3)
