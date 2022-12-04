@@ -2739,7 +2739,7 @@ Force mu4e to load immediately so mail can be fetched in the background.
   ;; GTD Files
   (setq dm/org-agenda-files
         (mapcar (lambda (file) (concat org-directory file))
-                '("Do.org" "journal/"))
+                '("Do.org" "Inbox.org" "journal/"))
         org-agenda-files dm/org-agenda-files
         org-agenda-file-regexp (rx (and
                                     (not ".")
@@ -2818,6 +2818,99 @@ Org screenshots:
   (set-face-background 'cfw:face-today-title "WhiteSmoke"))
 #+end_src
 
+***** GTD
+#+begin_src elisp
+(after! org-journal
+  (setq org-journal-dir (concat org-directory "journal/")
+        org-journal-file-type 'weekly
+        org-journal-file-header "#+CATEGORY: Scheduled\n"
+        ;; The performance of the encrypted journal is unacceptable
+        org-journal-encrypt-journal nil))
+
+(defun org-current-is-todo ()
+  "Return non-nil if the current heading is a TODO entry"
+  (or (string= "TODO" (org-get-todo-state))
+      (string= "STRT" (org-get-todo-state))))
+
+(defun org-agenda-skip-all-but-first ()
+  "Skip all but the first non-done entry."
+  (let (should-skip-entry in-project)
+    (unless (org-current-is-todo)
+      (setq should-skip-entry t))
+    (save-excursion
+      (outline-up-heading 1)
+      (if (string= "PROJ" (org-get-todo-state))
+          (setq in-project t)))
+    (save-excursion
+      (while (and in-project (not should-skip-entry) (org-goto-sibling t))
+        (when (org-current-is-todo)
+          (setq should-skip-entry t))))
+    (when should-skip-entry
+      (or (outline-next-heading)
+          (goto-char (point-max))))))
+
+(defvar dm/gtd-contexts
+  '(("w" "@school" "School")
+    ("c" "@chore" "Chores")
+    ("p" "@personal" "Personal")))
+
+(defvar dm/gtd-energy-levels
+  '(("l" "_low" "Low energy")
+    ("m" "_mid" "Mid energy")
+    ("h" "_high" "High energy")
+    ("a" nil "All")))
+
+(defun org-agenda-create-gtd-context (key context-tag description)
+  "Create agenda commands for a context"
+  (cons
+   `(,key . ,description)
+   (mapcar
+    (lambda (energy)
+      `(,(concat key (car energy))
+        ,(caddr energy)
+        tags-todo
+        ,(concat context-tag (if (cadr energy)
+                                 (concat "&" (cadr energy))
+                               ""))
+        ((org-agenda-skip-function #'org-agenda-skip-all-but-first))))
+    dm/gtd-energy-levels)))
+
+(defun org-agenda-update-custom-commands (&rest _)
+  (setq org-agenda-custom-commands
+        (apply #'append
+               (mapcar
+                (lambda (context) (apply #'org-agenda-create-gtd-context context))
+                dm/gtd-contexts))))
+
+(after! org-super-agenda
+  (setq org-super-agenda-groups
+        '((:name "Today"
+           :and (:time-grid t
+                 :scheduled today)
+           :order 0)
+          (:name "Deadlines"
+           :deadline today
+           :deadline past
+           :order 1)
+          (:name "Previously scheduled"
+           :scheduled past
+           :order 5)
+          (:discard (:todo "PROJ"
+                     :scheduled past))
+          (:name "Notes"
+           :todo ("WRITE" "DRILL")
+           :order 3)
+          (:discard (:scheduled t
+                     :not (:todo ("TODO" "STRT"))))
+          (:auto-parent t
+           :order 2)))
+  (org-super-agenda-mode))
+
+(after! org
+  (setq org-agenda-skip-scheduled-if-done t)
+  (advice-add 'org-agenda :before #'org-agenda-update-custom-commands))
+#+end_src
+
 ***** Org Roam
 ****** Org Agenda/Drill Integration
 When org builds the agenda buffer, it opens every available ~.org~ file to find
@@ -2892,16 +2985,6 @@ tasks."
   "Update the value of `org-agenda-files' to include files in the
 org directory and org-roam files."
   (setq org-agenda-files (append dm/org-agenda-files (dm-roam/tagged-files "todo"))))
-#+end_src
-
-****** Journaling
-#+begin_src elisp
-(after! org-journal
-  (setq org-journal-dir (concat org-directory "journal/")
-        org-journal-file-type 'weekly
-        org-journal-file-header "#+CATEGORY: Scheduled\n"
-        ;; The performance of the encrypted journal is unacceptable
-        org-journal-encrypt-journal nil))
 #+end_src
 
 ****** SRS
@@ -3132,6 +3215,7 @@ All SRS functions temporarily modify the drill scope.
 (package! bluetooth)
 (package! calfw
   :recipe (:host github :repo "dominicm00/emacs-calfw" :files ("*")))
+(package! org-super-agenda)
 ;; Use guix emacs-vterm
 (package! vterm :disable t)
 #+end_src
