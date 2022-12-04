@@ -2740,7 +2740,11 @@ Force mu4e to load immediately so mail can be fetched in the background.
   (setq dm/org-agenda-files
         (mapcar (lambda (file) (concat org-directory file))
                 '("Do.org" "journal/"))
-        org-agenda-files dm/org-agenda-files)
+        org-agenda-files dm/org-agenda-files
+        org-agenda-file-regexp (rx (and
+                                    (not ".")
+                                    (or (and (*? anything) ".org")
+                                        (and (* "[:digit:]"))))))
 
   ;; Fix inline latex scaling
   (let* ((dpi (/ (display-pixel-width) (/ (display-mm-width) 25.4)))
@@ -2895,6 +2899,7 @@ org directory and org-roam files."
 (after! org-journal
   (setq org-journal-dir (concat org-directory "journal/")
         org-journal-file-type 'weekly
+        org-journal-file-header "#+CATEGORY: Scheduled\n"
         ;; The performance of the encrypted journal is unacceptable
         org-journal-encrypt-journal nil))
 #+end_src
