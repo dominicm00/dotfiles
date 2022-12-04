@@ -2823,7 +2823,6 @@ Org screenshots:
 (after! org-journal
   (setq org-journal-dir (concat org-directory "journal/")
         org-journal-file-type 'weekly
-        org-journal-file-header "#+CATEGORY: Scheduled\n"
         ;; The performance of the encrypted journal is unacceptable
         org-journal-encrypt-journal nil))
 
