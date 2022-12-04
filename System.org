@@ -2891,12 +2891,15 @@ Org screenshots:
            :deadline today
            :deadline past
            :order 1)
+          (:name "Scheduled"
+           :scheduled future
+           :order 3)
           (:name "Previously scheduled"
            :scheduled past
            :order 5)
           (:name "Notes"
            :todo ("WRITE" "DRILL")
-           :order 3)
+           :order 4)
           (:discard (:scheduled t
                      :not (:todo ("TODO" "STRT"))))
           (:auto-parent t
