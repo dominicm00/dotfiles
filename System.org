@@ -3056,7 +3056,7 @@ All SRS functions temporarily modify the drill scope.
 
 ***** Guix
 #+begin_src elisp
-(use-package! guix)
+(use-package! guix-emacs)
 
 (defvar dm/guix-repo-path "~/src/guix"
   "Path to locally available guix repository.")
