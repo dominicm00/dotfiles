@@ -1011,6 +1011,7 @@ custom layout has thus-far been a huge pain.
    emacs-desktop-environment
    pinentry-emacs
    emacs-vterm
+   emacs-guix
    mu
    dmenu
    j4-dmenu-desktop
@@ -3199,7 +3200,6 @@ All SRS functions temporarily modify the drill scope.
 ;; Proselint obseletes writegood-mode
 (package! writegood-mode :disable t)
 
-(package! guix)
 (package! debbugs)
 (package! srht
   :recipe
