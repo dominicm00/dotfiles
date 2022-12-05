@@ -3056,7 +3056,8 @@ All SRS functions temporarily modify the drill scope.
 (use-package! org-roam-protocol :after org-roam)
 (use-package! org-roam-db :after org-roam)
 (after! org-roam
-  (add-hook! (org-capture-before-finalize before-save) :append #'dm-roam/update-all-tags))
+  (add-hook! (org-capture-before-finalize before-save) :append #'dm-roam/update-all-tags)
+  (map! :leader :desc "Extract subtree" "n r e" #'org-roam-extract-subtree))
 (after! org
   ;; Update org agenda with TODOs
   (advice-add 'org-agenda :before #'dm-roam/update-todo-files))
