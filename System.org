@@ -2912,11 +2912,11 @@ Org screenshots:
           (:discard (:scheduled t
                      :not (:todo ("TODO" "STRT"))))
           (:auto-parent t
-           :order 2)))
-  (org-super-agenda-mode))
+           :order 2))))
 
 (after! org
   (setq org-agenda-skip-scheduled-if-done t)
+  (org-super-agenda-mode 1)
   (advice-add 'org-agenda :before #'org-agenda-update-custom-commands))
 #+end_src
 
