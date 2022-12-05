@@ -2727,8 +2727,8 @@ Force mu4e to load immediately so mail can be fetched in the background.
                     "TODO(t)"
                     "PROJ(p)"
                     "NEXT(n)"
-                    "STRT(s)"
-                    "HOLD(h)"
+                    "STRT(s@)"
+                    "HOLD(h@)"
                     "|"
                     "DONE(d)"
                     "KILL(k)")
