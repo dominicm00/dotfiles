@@ -2745,7 +2745,8 @@ Force mu4e to load immediately so mail can be fetched in the background.
         org-agenda-file-regexp (rx (and
                                     (not ".")
                                     (or (and (*? anything) ".org")
-                                        (and (* "[:digit:]"))))))
+                                        (and (* "[:digit:]")))))
+        org-archive-location (concat org-directory "Archive.org::datetree/"))
 
   ;; Fix inline latex scaling
   (let* ((dpi (/ (display-pixel-width) (/ (display-mm-width) 25.4)))
