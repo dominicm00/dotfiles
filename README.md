@@ -2,6 +2,8 @@
 
 ## Disclaimer
 
+**NOTE:** This configuration will overwrite certain files, even just by tangling! Please don't execute this configuration unless you have backups of all your configs.
+
 This is my _personal_ setup. A lot of work has gone into smoothing out the edges of [GNU Guix](https://guix.gnu.org/) and you are encouraged to take any snippets you find useful, but don't expect copying this project wholesale to work well. There are many additions specific to my workflow, manually set constants like GPG keys/email servers, and configurations specifically for my hardware.
 
 You can also expect absolutely none of the polish of a proper project. Documentation is abysmal, dead code litters the landscape, and nasty hacks linger around every corner.
