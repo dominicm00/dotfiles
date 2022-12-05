@@ -2893,7 +2893,10 @@ Org screenshots:
 
 (after! org-super-agenda
   (setq org-super-agenda-groups
-        '((:name "Today"
+        '((:name "Habits"
+           :habit t
+           :order 4)
+          (:name "Today"
            :scheduled today
            :order 0)
           (:name "Deadlines"
@@ -2905,10 +2908,10 @@ Org screenshots:
            :order 3)
           (:name "Previously scheduled"
            :scheduled past
-           :order 5)
+           :order 6)
           (:name "Notes"
            :todo ("WRITE" "DRILL")
-           :order 4)
+           :order 5)
           (:discard (:scheduled t
                      :not (:todo ("TODO" "STRT"))))
           (:auto-parent t
@@ -2918,6 +2921,8 @@ Org screenshots:
   (setq org-agenda-skip-scheduled-if-done t)
   (org-super-agenda-mode 1)
   (advice-add 'org-agenda :before #'org-agenda-update-custom-commands))
+
+(use-package! org-habit :after org)
 #+end_src
 
 ***** Org Roam
