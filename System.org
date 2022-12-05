@@ -2839,8 +2839,10 @@ Org screenshots:
     (unless (org-current-is-todo)
       (setq should-skip-entry t))
     (save-excursion
-      (outline-up-heading 1)
-      (if (string= "PROJ" (org-get-todo-state))
+      (if (and (not should-skip-entry)
+               (org-current-level)
+               (outline-up-heading 1 t)
+               (string= "PROJ" (org-get-todo-state)))
           (setq in-project t)))
     (save-excursion
       (while (and in-project (not should-skip-entry) (org-goto-sibling t))
