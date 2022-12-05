@@ -2855,7 +2855,8 @@ Org screenshots:
 (defvar dm/gtd-contexts
   '(("w" "@school" "School")
     ("c" "@chore" "Chores")
-    ("p" "@personal" "Personal")))
+    ("p" "@personal" "Personal")
+    ("z" nil "All contexts")))
 
 (defvar dm/gtd-energy-levels
   '(("l" "_low" "Low energy")
@@ -2869,14 +2870,19 @@ Org screenshots:
    `(,key . ,description)
    (mapcar
     (lambda (energy)
-      `(,(concat key (car energy))
-        ,(caddr energy)
-        tags-todo
-        ,(concat context-tag (if (cadr energy)
-                                 (concat "&" (cadr energy))
-                               ""))
-        ((org-agenda-skip-function #'org-agenda-skip-all-but-first))))
-    dm/gtd-energy-levels)))
+      (let* ((energy-key (car energy))
+             (energy-level (cadr energy))
+             (energy-description (caddr energy))
+             (search-tags (seq-filter #'identity
+                                  (list context-tag energy-level)))
+             (search-string (mapconcat #'identity search-tags "&")))
+        `(,(concat key energy-key)
+          ,energy-description
+          ,@(if search-tags
+               `(tags-todo ,search-string)
+             `(alltodo ""))
+          ((org-agenda-skip-function #'org-agenda-skip-all-but-first)))))
+      dm/gtd-energy-levels)))
 
 (defun org-agenda-update-custom-commands (&rest _)
   (setq org-agenda-custom-commands
