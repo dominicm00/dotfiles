@@ -913,6 +913,7 @@ This can't be upstreamed until node-build-system is set up.
              (gnu packages android)
              (gnu packages admin)
              (gnu packages audio)
+             (gnu packages music)
              (gnu packages base)
              (gnu packages bash)
              (gnu packages certs)
@@ -1012,6 +1013,7 @@ custom layout has thus-far been a huge pain.
    pinentry-emacs
    emacs-vterm
    emacs-guix
+   emacs-pulseaudio-control
    mu
    dmenu
    j4-dmenu-desktop
@@ -1023,6 +1025,11 @@ custom layout has thus-far been a huge pain.
    xsettingsd
    skribilo
    blueman
+   brightnessctl
+   tlp
+   playerctl
+   pamixer
+   pulseaudio
    ;; TODO: hooks for EXWM
    xrandr
 
@@ -1185,6 +1192,9 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
    (udev-rules-service 'adb-rules
                        android-udev-rules
                        #:groups '("adbusers"))
+   ;; Brightness control
+   (udev-rules-service 'brightnessctl-rules
+                       brightnessctl)
 
    ;; Allow binaries (like conda packages) to see glibc interpreter
    (extra-special-file "/lib64/ld-linux-x86-64.so.2"
@@ -1874,40 +1884,39 @@ Net/ThemeName "Adwaita-dark"
 ;; Global keybindings.
 (use-package! org)
 
-(unless (get 'exwm-input-global-keys 'saved-value)
-  (setq exwm-input-global-keys
-        `(
-          ;; 's-r': Reset (to line-mode).
-          ([?\s-x] . exwm-reset)
-          ;; Toggle line-mode
-          ([?\s-t] . +exwm-input-toggle-mode)
-          ;; 's-w': Switch exwm workspace.
-          ([?\s-w] . exwm-workspace-switch)
-          ;; Emacs workspace commands
-          ([?\s-s] . exwm-workspace-switch)
-          ([?\s-n] . exwm-workspace-add)
-          ([?\s-d] . exwm-workspace-delete)
-          ;; Capture
-          ([?\s-x] . org-capture)
-          ;; 's-l': Launch application with j4-dmenu-desktop
-          ([?\s-l] . (lambda ()
-                       (interactive)
-                       (start-process-shell-command "j4-dmenu-desktop" nil "j4-dmenu-desktop")))
-          ;; 's-&': Run async command.
-          ([?\s-&] . (lambda (command)
-                       (interactive (list (read-shell-command "$ ")))
-                       (start-process-shell-command command nil command)))
-          ;; 's-N': Switch to certain workspace.
-          ,@(mapcar (lambda (i)
-                      `(,(kbd (format "s-%d" i)) .
-                        (lambda ()
-                          (interactive)
-                          (exwm-workspace-switch-create ,i))))
-                    (number-sequence 0 9)))))
+(setq exwm-input-global-keys
+      `(
+        ;; 's-r': Reset (to line-mode).
+        ([?\s-x] . exwm-reset)
+        ;; Toggle line-mode
+        ([?\s-t] . +exwm-input-toggle-mode)
+        ;; 's-w': Switch exwm workspace.
+        ([?\s-w] . exwm-workspace-switch)
+        ;; Emacs workspace commands
+        ([?\s-s] . exwm-workspace-switch)
+        ([?\s-n] . exwm-workspace-add)
+        ([?\s-d] . exwm-workspace-delete)
+        ;; Capture
+        ([?\s-x] . org-capture)
+        ;; 's-l': Launch application with j4-dmenu-desktop
+        ([?\s-l] . (lambda ()
+                     (interactive)
+                     (start-process-shell-command "j4-dmenu-desktop" nil "j4-dmenu-desktop")))
+        ;; 's-&': Run async command.
+        ([?\s-&] . (lambda (command)
+                     (interactive (list (read-shell-command "$ ")))
+                     (start-process-shell-command command nil command)))
+        ;; 's-N': Switch to certain workspace.
+        ,@(mapcar (lambda (i)
+                    `(,(kbd (format "s-%d" i)) .
+                      (lambda ()
+                        (interactive)
+                        (exwm-workspace-switch-create ,i))))
+                  (number-sequence 0 9))))
 
 ;; Use M-SPC in exwm line mode
 (setq exwm-input-prefix-keys
-  '(?\C-x ?\C-u ?\C-h ?\M-x ?\M-` ?\M-& ?\M-: ?\M- ))
+      '(?\C-x ?\C-u ?\C-h ?\M-x ?\M-` ?\M-& ?\M-: ?\M- ))
 (map! "M-SPC" doom-leader-map)
 #+end_src
 
@@ -1915,6 +1924,25 @@ Net/ThemeName "Adwaita-dark"
 #+begin_src elisp
 ;; Fix java apps
 (setenv "_JAVA_AWT_WM_NONREPARENTING" "1")
+#+end_src
+
+***** Desktop environment
+#+begin_src elisp
+(require 'desktop-environment)
+(unbind-key (kbd "s-l") desktop-environment-mode-map)
+(desktop-environment-mode 1)
+(setq desktop-environment-screenshot-command "flameshot full"
+      desktop-environment-screenshot-partial-command "flameshot gui"
+      desktop-environment-volume-get-command "pamixer --get-volume"
+      desktop-environment-volume-get-regexp "\\([0-9]+\\)"
+      desktop-environment-volume-normal-increment "10"
+      desktop-environment-volume-small-increment "5"
+      desktop-environment-volume-normal-decrement "-10"
+      desktop-environment-volume-small-decrement "-5"
+      desktop-environment-volume-set-command "df-control-volume %s"
+      desktop-environment-volume-toggle-command "pamixer --toggle-mute")
+(require 'pulseaudio-control)
+(pulseaudio-control-display-mode 1)
 #+end_src
 
 ***** Laptop
@@ -2795,7 +2823,7 @@ Org screenshots:
 (use-package! org-attach-screenshot
   :after org
   :config
-  (setq org-attach-screenshot-command-line "df-screenshot %f"
+  (setq org-attach-screenshot-command-line "df-screenshot gui %f"
         org-attach-screenshot-dirfunction (lambda () org-attach-directory)))
 
 (map! :after org-attach-screenshot
@@ -4953,16 +4981,17 @@ script_cleanup
 ** Take Screenshot
 #+begin_src shell :tangle bin/df-screenshot
 if [[ $# -ne 1 ]]; then
-    echo "usage: df-screenshot <filename>"
+    echo "usage: df-screenshot <mode> <filename>"
     exit 1
 fi
 
-fname="$1"
+mode=$1
+fname=$2
 tmpf=$(mktemp -t flshot-XXXX)
 
-flameshot gui --raw > "$tmpf"
+flameshot $mode --raw > "$tmpf"
 
-mv "$tmpf" $1
+mv "$tmpf" $fname
 #+end_src
 
 ** Sync Mail
@@ -4970,6 +4999,20 @@ mv "$tmpf" $1
 mbsync -a
 #+end_src
 
+** Control volume
+The way desktop-environment handles volume incrementing/decrementing is dumb. They even parse out the actual number, but then they pass a string to the command with a relative increment/decrement.
+
+Since pamixer doesn't support that we wrap it.
+#+begin_src shell :tangle bin/df-control-volume
+flag="--increase"
+vol=$1
+if [[ $1 -lt 0 ]]; then
+    flag="--decrease"
+    vol=$(($1 * -1))
+fi
+
+pamixer $flag $vol
+#+end_src
 * Notes
 ** Kernel Configuration
 To enter the linux configuration menu (while in the appropriate source tree):
