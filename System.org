@@ -1666,7 +1666,8 @@ authentication.
                      (".gnupg/gpg.conf"
                       ,(plain-file
                         "gpg"
-                        "use-agent\n"))
+                        (string-append "use-agent\n"
+                                       "keyserver hkps://keys.openpgp.org\n")))
 
                      ;; Enable auth key
                      (".gnupg/sshcontrol"
