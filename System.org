@@ -2639,7 +2639,8 @@ Ensures mail does not drift heavily out of line with filesystem state.")
 #+begin_src elisp
 (after! mu4e
   ;; sign mail with PGP
-  (setq mml-secure-openpgp-signers '("44F2D37ED666838793A3CCD1A3DCD91F4C759B63"))
+  (setq mml-secure-openpgp-signers '("44F2D37ED666838793A3CCD1A3DCD91F4C759B63")
+        mm-verify-option 'known)
   (add-hook 'message-send-hook 'mml-secure-message-sign-pgpmime)
 
   ;; use plain text by default
