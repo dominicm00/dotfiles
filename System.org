@@ -3136,6 +3136,20 @@ All SRS functions temporarily modify the drill scope.
 
 (setq copyright-names-regexp
       (format "%s <%s>" user-full-name user-mail-address))
+
+;; This config based on: https://amodernist.com/texts/emacs-guix.html
+(use-package buffer-env
+  :config
+  (add-hook 'hack-local-variables-hook #'buffer-env-update)
+  (add-hook 'comint-mode-hook #'hack-dir-local-variables-non-file-buffer)
+  (add-hook 'eshell-mode-hook #'hack-dir-local-variables-non-file-buffer)
+  :custom
+  (buffer-env-script-name '("guix.scm" "manifest.scm")))
+
+(map!
+ :map doom-leader-project-map
+ (:desc "Open project eshell" "E" #'project-eshell)
+ (:desc "Open project shell" "S" #'project-shell))
 #+end_src
 
 ***** Debbugs
@@ -3286,6 +3300,7 @@ All SRS functions temporarily modify the drill scope.
 (package! org-super-agenda)
 ;; Use guix emacs-vterm
 (package! vterm :disable t)
+(package! buffer-env)
 #+end_src
 
 **** Mbsync Configuration
