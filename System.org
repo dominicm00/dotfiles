@@ -2350,7 +2350,7 @@ js-beautify
        ;;(wanderlust +gmail)
 
        :app
-       ;;calendar
+       calendar
        ;;emms
        ;;everywhere        ; *leave* Emacs!? You must be joking
        ;;irc               ; how neckbeards socialize
@@ -2864,15 +2864,11 @@ Org screenshots:
 
 ***** Calfw
 #+begin_src elisp
-(use-package! calfw
-  :commands cfw:open-calendar-buffer)
 (use-package! calfw-org
-  :commands cfw:open-org-calendar
   :init
   (map!
    (:map doom-leader-open-map
     :desc "Calendar" "c" #'cfw:open-org-calendar))
-
   :config
   (set-face-background 'cfw:face-toolbar nil)
   (set-face-background 'cfw:face-today-title "WhiteSmoke"))
