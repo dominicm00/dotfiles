@@ -2403,6 +2403,8 @@ js-beautify
 ;; available. You can either set `doom-theme' or manually load a theme with the
 ;; `load-theme' function. This is the default:
 (setq doom-theme 'modus-operandi)
+(set-face-background 'modus-themes-hl-line "gainsboro")
+(set-face-background 'vertico-current "gainsboro")
 
 ;; This determines the style of line numbers in effect. If set to `nil', line
 ;; numbers are disabled. For relative line numbers, set this to `relative'.
