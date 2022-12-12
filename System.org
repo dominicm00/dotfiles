@@ -2818,10 +2818,10 @@ Force mu4e to load immediately so mail can be fetched in the background.
   ;; Capture templates
   (setq org-capture-templates
         `(("i" "Inbox" entry (file ,+org-capture-inbox-file)
-           "* FILE %?
+           "* %?
 Captured on: %U")
           ("n" "Note" entry (file ,+org-capture-inbox-file)
-           "* FILE %^{Title}
+           "* %^{Title}
 \#+BEGIN_QUOTE
 %i
 \#+END_QUOTE
@@ -2829,9 +2829,16 @@ Captured on: %U")
           ("t" "Todo" entry (function dm/org-goto-todo-heading)
            "* TODO %i%?")
 
+          ("s" "Store link")
+          ("st" "Todo" entry (function dm/org-goto-todo-heading)
+           "* TODO %A%?")
+          ("si" "Inbox" entry (file ,+org-capture-inbox-file)
+           "* %A%?
+Captured on: %U")
+
           ("G" "Generated captures from external applications")
           ("GB" "Bookmarklet" entry (file ,+org-capture-inbox-file)
-           "* FILE \
+           "* \
 [[%:link][%(transform-square-brackets\"%:description\")]]
 Captured on: %U"
            :immediate-finish t))))
