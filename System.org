@@ -2656,7 +2656,11 @@ Ensures mail does not drift heavily out of line with filesystem state.")
 
   ;; disable troublesome "pretty" characters
   (setq +mu4e-main-bullet "*"
-        mu4e-use-fancy-chars nil))
+        mu4e-use-fancy-chars nil)
+
+  (map!
+   :map mu4e-headers-mode-map
+   :env "l" #'mu4e-org-store-and-capture))
 
 (use-package! mu4e-actions
   :after mu4e
@@ -2833,8 +2837,9 @@ Captured on: %U")
           ("st" "Todo" entry (function dm/org-goto-todo-heading)
            "* TODO %A%?")
           ("si" "Inbox" entry (file ,+org-capture-inbox-file)
-           "* %A%?
-Captured on: %U")
+           "* %a
+Captured on: %U"
+           :immediate-finish t)
 
           ("G" "Generated captures from external applications")
           ("GB" "Bookmarklet" entry (file ,+org-capture-inbox-file)
