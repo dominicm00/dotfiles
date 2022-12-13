@@ -3,7 +3,7 @@
         (url "https://git.savannah.gnu.org/git/guix.git")
         (branch "master")
         (commit
-          "5e03354ef535ab1e548f444ac0af0b645a4081de")
+          "93b0c1e35e2e882b8e38ac2420f526ae941f2c8b")
         (introduction
           (make-channel-introduction
             "9edb3f66fd807b096b48283debdcddccfea34bad"
@@ -14,7 +14,7 @@
         (url "https://gitlab.com/nonguix/nonguix")
         (branch "master")
         (commit
-          "0afe9f36d8b8b69d3e69fc8c06aeadc1bd95eecd")
+          "e95e2b573cbc4b96bdca2c11540e90d23e6428fc")
         (introduction
           (make-channel-introduction
             "897c1a470da759236cc11798f4e0a5f7d4d59fbc"
