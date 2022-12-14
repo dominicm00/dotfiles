@@ -2394,10 +2394,6 @@ js-beautify
 ;; available. You can either set `doom-theme' or manually load a theme with the
 ;; `load-theme' function. This is the default:
 (setq doom-theme 'modus-operandi)
-(after! mu4e
-  (set-face-background 'mu4e-header-highlight-face "gainsboro"))
-(after! vertico
-  (set-face-background 'vertico-current "gainsboro"))
 
 ;; This determines the style of line numbers in effect. If set to `nil', line
 ;; numbers are disabled. For relative line numbers, set this to `relative'.
@@ -2464,6 +2460,9 @@ js-beautify
 
 ;; Annoying when used with EXWM
 (map! "C-t" nil)
+
+(after! vertico
+  (set-face-background 'vertico-current "gainsboro"))
 
 ;; From https://www.emacswiki.org/emacs/UnfillParagraph
 ;; Stefan Monnier <foo at acm.org>. It is the opposite of fill-paragraph
@@ -2748,6 +2747,8 @@ Ensures mail does not drift heavily out of line with filesystem state.")
 Force mu4e to load immediately so mail can be fetched in the background.
 #+begin_src elisp
 (require 'mu4e)
+(add-hook 'mu4e-headers-mode-hook
+          (lambda () (set-face-background 'mu4e-header-highlight-face "gainsboro")))
 #+end_src
 
 ***** Org
