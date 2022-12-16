@@ -3232,9 +3232,8 @@ All SRS functions temporarily modify the drill scope.
         whisper-use-threads (if IS-MOBILE nil (/ (num-processors) 2))))
 
 (map!
- :after whisper
  :map doom-leader-insert-map
- :desc "Speech" "S" #'whisper-run)
+ (:desc "Speech" "S" #'whisper-run))
 #+end_src
 ***** Languages
 ****** MIPS
