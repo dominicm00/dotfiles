@@ -1,0 +1,89 @@
+#+title: Mobile
+
+* Profile
+#+begin_src shell :tangle ~/.profile
+PATH="$PATH:$HOME/.local/bin:$HOME/.emacs.d/bin:$HOME/.dotfiles/bin/mobile"
+export DOTFILES_MACHINE="mobile"
+export ALTERNATE_EDITOR="vim"
+export VISUAL="emacs"
+export EDITOR="emacs -nw"
+eval "$(ssh-agent)"
+#+end_src
+
+* Scripts
+:PROPERTIES:
+:header-args: :mkdirp yes
+:header-args:shell: :shebang "#!/usr/bin/env bash"
+:END:
+
+** Reconfigure
+#+begin_src shell :tangle bin/mobile/df-reconfigure.sh
+pushd ~/.dotfiles >/dev/null
+
+sudo apk add git emacs ripgrep mu mu4e nix bash fd zsh docs syslog-ng \
+    gcc clang15 clang15-analyzer clang15-extra-tools nodejs-current npm \
+    file mosh thefuck htop cloc curl fzf unzip pandoc aspell \
+    aspell-en texlive graphviz black editorconfig imagemagick \
+    flameshot sqlite cmake ninja make python3 rust go perl sbcl \
+    vlc syncthing ffmpeg font-fira-code mandoc mandoc-apropos man-pages openssh \
+
+mkdir -p ~/.config/clangd ~/.config/proselint
+cp base/dominic-gitconfig      ~/.gitconfig
+cp base/global-gitignore       ~/.global-gitignore
+cp base/clangd-config.yaml     ~/.config/clangd/config.yaml
+cp base/proselint-config.json  ~/.config/proselint/config.json
+
+popd
+#+end_src
+
+** Install UI
+#+begin_src shell :tangle bin/mobile/df-install-ui.sh
+sudo apk add \
+    postmarketos-ui-sxmo-de-dwm \
+    postmarketos-ui-sxmo-de-sway \
+    postmarketos-ui-plasma-mobile \
+	w3m \
+	sfeed \
+	adwaita-icon-theme \
+	clickclack \
+	feh \
+	firefox-esr \
+	font-noto \
+	font-noto-emoji \
+	megapixels-gtk3 \
+	mobile-config-firefox \
+	ttyescape \
+	xcalc \
+	imv \
+	megapixels \
+	postprocessd \
+	angelfish \
+	breeze-gtk \
+	discover \
+	font-droid-nonlatin \
+	font-noto \
+	font-noto-extra \
+	font-noto-emoji \
+	index \
+	kaccounts-providers \
+	kclock \
+	kde-gtk-config \
+	kirigami-gallery \
+	koko \
+	kpeoplesink \
+	kpeoplevcard \
+	megapixels \
+	plasma-dialer \
+	plasma-mobile-sounds \
+	plasma-phonebook \
+	postmarketos-artwork-wallpapers \
+	postmarketos-hidden-desktop-entries \
+	postprocessd \
+	qmlkonsole \
+	spacebar \
+	ttyescape \
+	xdg-user-dirs \
+    postmarketos-base-ui-tinydm
+
+sudo rc-update add tinydm
+#+end_src

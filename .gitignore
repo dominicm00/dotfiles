@@ -8,6 +8,7 @@
 !.lock.scm
 !.doom-lock
 !tangle.sh
+!portable-tangle.sh
 !.docker-ignore
 !nix/
 !nix/flake.lock

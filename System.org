@@ -1088,7 +1088,6 @@ custom layout has thus-far been a huge pain.
 
    ;; Dotfile tools
    gnupg
-   seahorse
 
    ;; Japanese input
    ibus
@@ -2172,6 +2171,11 @@ js-beautify
 ;;
 ;;      Alternatively, press 'gd' (or 'C-c c d') on a module to browse its
 ;;      directory (for easy access to its source code).
+(defvar IS-MOBILE (string= (getenv "DOTFILES_MACHINE") "mobile")
+  "Non-nil if running on a mobile device.")
+
+(if IS-MOBILE
+    (add-to-list 'load-path "/usr/share/emacs/site-lisp/mu4e"))
 
 (doom! :input
        ;;bidi              ; (tfel ot) thgir etirw uoy gnipleh
@@ -2236,7 +2240,7 @@ js-beautify
        eshell            ; the elisp shell that works everywhere
        ;;shell             ; simple shell REPL for Emacs
        ;;term              ; basic terminal emulator for Emacs
-       vterm             ; the best terminal emulation in Emacs
+       (:if (not IS-MOBILE) vterm)             ; the best terminal emulation in Emacs
 
        :checkers
        syntax              ; tasing you for every semicolon you forget
@@ -2248,7 +2252,7 @@ js-beautify
        ;;biblio            ; Writes a PhD for you (citation needed)
        (debugger +lsp)          ; FIXME stepping through code, to help you add bugs
        ;;direnv
-       docker
+       (:if (not IS-MOBILE) docker)
        editorconfig      ; let someone else argue about tabs vs spaces
        ;;ein               ; tame Jupyter notebooks with emacs
        (eval +overlay)     ; run code, run (also, repls)
@@ -2269,7 +2273,7 @@ js-beautify
 
        :os
        (:if IS-MAC macos)  ; improve compatibility with macOS
-       ;;tty               ; improve the terminal Emacs experience
+       (:if IS-MOBILE tty) ; improve the terminal Emacs experience
 
        :lang
        ;;agda              ; types of types of types of types...
@@ -2623,10 +2627,12 @@ Ensures mail does not drift heavily out of line with filesystem state.")
         (run-at-time (* 1.1 mu4e-reindex-request-min-separation) nil
                      #'mu4e-reindex-maybe)))))
 
-(mu4e-stop-watching-for-reindex-request)
-(when (file-exists-p mu4e-reindex-request-file)
-  (delete-file mu4e-reindex-request-file))
-(mu4e-reindex-request--add-watcher)
+(if (not IS-MOBILE)
+    (progn
+      (mu4e-stop-watching-for-reindex-request)
+      (when (file-exists-p mu4e-reindex-request-file)
+        (delete-file mu4e-reindex-request-file))
+      (mu4e-reindex-request--add-watcher)))
 #+end_src
 
 ****** General Setup
@@ -2808,12 +2814,13 @@ Force mu4e to load immediately so mail can be fetched in the background.
         org-archive-location (concat org-directory "Archive.org::datetree/"))
 
   ;; Fix inline latex scaling
-  (let* ((dpi (/ (display-pixel-width) (/ (display-mm-width) 25.4)))
-         (screen-scale-factor (/ dpi 48))
-         (image-scale-factor (* screen-scale-factor 1.5)))
-    (setq org-format-latex-options
-          (plist-put org-format-latex-options
-                     :scale image-scale-factor)))
+  (if (and (display-pixel-width) (display-mm-width))
+      (let* ((dpi (/ (display-pixel-width) (/ (display-mm-width) 25.4)))
+             (screen-scale-factor (/ dpi 48))
+             (image-scale-factor (* screen-scale-factor 1.5)))
+        (setq org-format-latex-options
+              (plist-put org-format-latex-options
+                         :scale image-scale-factor))))
 
   ;; Capture templates
   (setq org-capture-templates
