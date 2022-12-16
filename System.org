@@ -3223,6 +3223,19 @@ All SRS functions temporarily modify the drill scope.
   (setq rmh-elfeed-org-files (list (concat org-directory "elfeed.org"))))
 #+end_src
 
+***** Whisper
+#+begin_src elisp
+(use-package! whisper
+  :commands whisper-run
+  :config
+  (setq whisper-model (if IS-MOBILE "tiny" "small")
+        whisper-use-threads (if IS-MOBILE nil (/ (num-processors) 2))))
+
+(map!
+ :after whisper
+ :map doom-leader-insert-map
+ :desc "Speech" "S" #'whisper-run)
+#+end_src
 ***** Languages
 ****** MIPS
 #+begin_src elisp
@@ -3314,6 +3327,8 @@ All SRS functions temporarily modify the drill scope.
 (package! bluetooth)
 (package! calfw
   :recipe (:host github :repo "dominicm00/emacs-calfw" :files ("*")))
+(package! whisper
+  :recipe (:host github :repo "natrys/whisper.el"))
 (package! org-super-agenda)
 ;; Use guix emacs-vterm
 (package! vterm :disable t)
