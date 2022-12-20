@@ -2448,7 +2448,8 @@ js-beautify
 #+begin_src elisp
 (custom-theme-set-faces! 'modus-operandi
   '(mu4e-header-highlight-face :background "gainsboro")
-  '(vertico-current :background "gainsboro"))
+  '(vertico-current :background "gainsboro")
+  '(magit-section-highlight :background "gainsboro"))
 #+end_src
 ***** Global
 #+begin_src elisp
