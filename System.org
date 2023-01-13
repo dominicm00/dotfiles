@@ -2826,7 +2826,7 @@ Force mu4e to load immediately so mail can be fetched in the background.
                                     (not ".")
                                     (or (and (*? anything) ".org")
                                         (and (* "[:digit:]")))))
-        org-archive-location (concat org-directory "Archive.org::datetree/"))
+        org-archive-location "::* Archive")
 
   ;; Fix inline latex scaling
   (if (and (display-pixel-width) (display-mm-width))
