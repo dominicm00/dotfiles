@@ -36,17 +36,26 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
 
 ** Personal
 *** Linux
+This helper function modifies a linux kernel package to use a local config file.
+#+begin_src scheme
+(define-syntax use-kernel-config
+  (syntax-rules ()
+    ((use-kernel-config kernel config-file)
+     (package
+      (inherit kernel)
+      (native-inputs
+       `(("kconfig" ,(local-file config-file))
+         ,@(alist-delete "kconfig"
+                         (package-native-inputs kernel))))))))
+#+end_src
+
 The default kernel and firmware is defined here to make it easier to extend.
 #+begin_src scheme
 (use-modules (nongnu packages linux)
              (gnu packages linux))
 
-(define-public %dm/kernel (customize-linux
-                           #:linux linux
-                           #:defconfig (local-file "../linux-configs/general.config")))
-(define-public %dm/kernel-lts (customize-linux
-                           #:linux linux-5.15
-                           #:defconfig (local-file "../linux-configs/general-lts.config")))
+(define-public %dm/kernel (use-kernel-config linux "../linux-configs/general.config"))
+(define-public %dm/kernel-lts (use-kernel-config linux-5.15 "../linux-configs/general-lts.config"))
 (define-public %dm/kernel-nvidia linux-5.15)
 (define-public %dm/firmware (list linux-firmware))
 #+end_src
