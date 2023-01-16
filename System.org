@@ -1714,6 +1714,10 @@ authentication.
   (service-module %security-services))
 #+end_src
 
+#+begin_src nix :noweb-ref nix-packages
+mullvad
+#+end_src
+
 *** TODO Git
 Git should be configured to use the correct identity and integrate with PGP.
 #+begin_src scheme
