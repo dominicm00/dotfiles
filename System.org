@@ -3243,6 +3243,15 @@ All SRS functions temporarily modify the drill scope.
  :map doom-leader-insert-map
  (:desc "Speech" "S" #'whisper-run))
 #+end_src
+***** Nov.el
+#+begin_src elisp
+(use-package! nov
+  :commands nov-mode
+  :init
+  (add-to-list 'auto-mode-alist '("\\.epub\\'" . nov-mode))
+  (setq nov-text-width 100))
+#+end_src
+
 ***** Languages
 ****** MIPS
 #+begin_src elisp
@@ -3340,6 +3349,7 @@ All SRS functions temporarily modify the drill scope.
 ;; Use guix emacs-vterm
 (package! vterm :disable t)
 (package! buffer-env)
+(package! nov)
 #+end_src
 
 **** Mbsync Configuration
