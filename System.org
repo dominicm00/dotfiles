@@ -5072,8 +5072,12 @@ script_cleanup
 
 ** Take Screenshot
 #+begin_src shell :tangle bin/df-screenshot
-if [[ $# -ne 1 ]]; then
+if [[ $# -ne 2 ]]; then
     echo "usage: df-screenshot <mode> <filename>"
+    echo "mode:"
+    echo "  gui            Start a manual capture in GUI mode."
+    echo "  screen         Capture a single screen."
+    echo "  full           Capture the entire desktop."
     exit 1
 fi
 
