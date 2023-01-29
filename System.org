@@ -3083,36 +3083,44 @@ org directory and org-roam files."
 ****** SRS
 All SRS functions temporarily modify the drill scope.
 #+begin_src elisp
+(defvar org-fc-intercept-mode-map (make-sparse-keymap)
+  "High precedence keymap for org-fc.")
+
+(define-minor-mode org-fc-intercept-mode
+  "Global minor mode for higher precedence org-fc evil keybindings."
+  :global t)
+
+(dolist (state '(normal visual insert))
+  (evil-make-intercept-map org-fc-intercept-mode-map state t))
+
+(evil-define-key nil org-fc-intercept-mode-map
+  [intercept-state] 'normal)
+
 (use-package! org-fc-hydra :after org-fc)
 (use-package! org-fc-keymap-hint :after org-fc)
 (use-package! org-fc
   :after org-roam
   :config
-  (evil-define-minor-mode-key '(normal insert emacs) 'org-fc-review-flip-mode
-    (kbd "RET") 'org-fc-review-flip
-    (kbd "n") 'org-fc-review-flip
-    (kbd "s") 'org-fc-review-suspend-card
-    (kbd "q") 'org-fc-review-quit)
-
-  (evil-define-minor-mode-key '(normal insert emacs) 'org-fc-review-rate-mode
-    (kbd "a") 'org-fc-review-rate-again
-    (kbd "h") 'org-fc-review-rate-hard
-    (kbd "g") 'org-fc-review-rate-good
-    (kbd "e") 'org-fc-review-rate-easy
-    (kbd "s") 'org-fc-review-suspend-card
-    (kbd "q") 'org-fc-review-quit)
-
   (map!
-   (:mode org-fc-dashboard-mode
-    :nie
-    "r" #'org-fc-dashboard-review
-    "q" #'quit-window)
+   (:map org-fc-intercept-mode-map
+    :nie "RET" #'org-fc-review-flip
+    :nie "n" #'org-fc-review-flip
+    :nie "a" #'org-fc-review-rate-again
+    :nie "h" #'org-fc-review-rate-hard
+    :nie "g" #'org-fc-review-rate-good
+    :nie "e" #'org-fc-review-rate-easy
+    :nie "s" #'org-fc-review-suspend-card
+    :nie "q" #'org-fc-review-quit)
+   (:map org-fc-dashboard-mode-map
+    :nie "r" #'org-fc-dashboard-review
+    :nie "q" #'quit-window)
    (:map org-mode-map
     :localleader
     :desc "Flashcard menu" "F" #'org-fc-hydra/body)
    (:map doom-leader-open-map
     :desc "Flashcard review" "f" #'org-fc-review
     :desc "Flashcard dashboard" "F" #'org-fc-dashboard))
+
 
   (defvar dm/org-fc-latex-scale-factor 1.5
     "Scale latex by this amount during review.")
@@ -3125,11 +3133,13 @@ All SRS functions temporarily modify the drill scope.
   (add-hook 'org-fc-before-review-hook
             (lambda ()
               (global-writeroom-mode 1)
+              (org-fc-intercept-mode 1)
               (dm/org-fc-scale-latex dm/org-fc-latex-scale-factor)))
 
   (add-hook 'org-fc-after-review-hook
             (lambda ()
-              (global-writeroom-mode 0)
+              (global-writeroom-mode -1)
+              (org-fc-intercept-mode -1)
               (dm/org-fc-scale-latex (/ 1 dm/org-fc-latex-scale-factor))))
 
   (setq org-fc-directories `(,org-roam-directory)))
