@@ -2420,6 +2420,7 @@ js-beautify
 
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
+(setq %dm/files-directory "~/Files/")
 (setq org-directory "~/Files/Org/")
 ;; Use ~/Org/roam as org-roam directory
 (setq org-roam-directory "~/Files/Org/roam")
@@ -3145,6 +3146,17 @@ All SRS functions temporarily modify the drill scope.
   (setq org-fc-directories `(,org-roam-directory)))
 #+end_src
 
+****** Autosave
+Autosave buffers in files folder.
+#+begin_src elisp
+(use-package! real-auto-save)
+
+(defun save-synced-file-mode ()
+  (when (s-starts-with? (expand-file-name %dm/files-directory)
+                        (buffer-file-name))
+    (real-auto-save-mode 1)))
+#+end_src
+
 ****** Setup
 #+begin_src elisp
 (use-package! org-roam-protocol :after org-roam)
@@ -3152,7 +3164,8 @@ All SRS functions temporarily modify the drill scope.
 (after! org-roam
   (add-hook! (org-capture-before-finalize before-save) :append #'dm-roam/update-all-tags)
   (map! :leader :desc "Extract subtree" "n r e" #'org-roam-extract-subtree))
-(after! org
+(after! (org real-auto-save)
+  (add-hook! org-mode-hook #'save-synced-file-mode)
   ;; Update org agenda with TODOs
   (advice-add 'org-agenda :before #'dm-roam/update-todo-files))
 #+end_src
@@ -3360,6 +3373,7 @@ All SRS functions temporarily modify the drill scope.
 (package! vterm :disable t)
 (package! buffer-env)
 (package! nov)
+(package! real-auto-save)
 #+end_src
 
 **** Mbsync Configuration
