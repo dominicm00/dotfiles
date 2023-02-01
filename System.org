@@ -3380,6 +3380,7 @@ Autosave buffers in files folder.
 (package! buffer-env)
 (package! nov)
 (package! real-auto-save)
+(package! org-ql)
 #+end_src
 
 **** Mbsync Configuration
