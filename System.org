@@ -1678,6 +1678,7 @@ Command/alias adjustments
 alias ls='ls -p --color=auto'
 alias ll='ls -l'
 alias grep='grep --color=auto'
+eval "$(zoxide init zsh)"
 #+end_src
 
 Enable ~vterm~ features.
@@ -1876,6 +1877,7 @@ compile_commands.json*
                    fish
                    nushell
                    alacritty
+                   zoxide
                    ;; General tools
                    pandoc
                    plover)))
