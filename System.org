@@ -1718,13 +1718,7 @@ authentication.
                       ,(plain-file
                         "gpg"
                         (string-append "use-agent\n"
-                                       "keyserver hkps://keys.openpgp.org\n")))
-
-                     ;; Enable auth key
-                     (".gnupg/sshcontrol"
-                      ,(plain-file
-                        "sshcontrol"
-                        "8968F324DCDDA92D8F6EF7AF5B316757687B2A93\n"))))
+                                       "keyserver hkps://keys.openpgp.org\n")))))
 
    ;; Use GnuPG agent for SSH
    (simple-service 'gpg-ssh-agent-service
