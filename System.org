@@ -1498,8 +1498,8 @@ Certain services need to have modified packages to run with proprietary nvidia d
                  "127.0.0.1 localhost guix\n"
                  "::1       localhost guix\n"
                  ;; yggdrasil networked devices
-                 "200:2f98:1aef:ec08:8dce:5808:aede:cd08 phanteks.desktop desktop\n"
-                 "200:7d89:c1f1:7f7d:1235:6de0:2890:e572 xps.desktop laptop\n")))
+                 "200:2f98:1aef:ec08:8dce:5808:aede:cd08 desktop.pc desktop\n"
+                 "202:8f16:eb39:f4ea:fb47:a96f:c119:59a6 laptop.pc laptop\n")))
 
 
    (packages %dm/system-packages)
