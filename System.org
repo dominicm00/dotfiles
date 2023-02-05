@@ -3092,37 +3092,12 @@ org directory and org-roam files."
 ****** SRS
 All SRS functions temporarily modify the drill scope.
 #+begin_src elisp
-(defvar org-fc-intercept-mode-map (make-sparse-keymap)
-  "High precedence keymap for org-fc.")
-
-(define-minor-mode org-fc-intercept-mode
-  "Global minor mode for higher precedence org-fc evil keybindings."
-  :global t)
-
-(dolist (state '(normal visual insert))
-  (evil-make-intercept-map org-fc-intercept-mode-map state t))
-
-(evil-define-key nil org-fc-intercept-mode-map
-  [intercept-state] 'normal)
-
 (use-package! org-fc-hydra :after org-fc)
 (use-package! org-fc-keymap-hint :after org-fc)
 (use-package! org-fc
   :after org-roam
   :config
   (map!
-   (:map org-fc-intercept-mode-map
-    :nie "RET" #'org-fc-review-flip
-    :nie "n" #'org-fc-review-flip
-    :nie "a" #'org-fc-review-rate-again
-    :nie "h" #'org-fc-review-rate-hard
-    :nie "g" #'org-fc-review-rate-good
-    :nie "e" #'org-fc-review-rate-easy
-    :nie "s" #'org-fc-review-suspend-card
-    :nie "q" #'org-fc-review-quit)
-   (:map org-fc-dashboard-mode-map
-    :nie "r" #'org-fc-dashboard-review
-    :nie "q" #'quit-window)
    (:map org-mode-map
     :localleader
     :desc "Flashcard menu" "F" #'org-fc-hydra/body)
@@ -3141,16 +3116,22 @@ All SRS functions temporarily modify the drill scope.
           (plist-put org-format-latex-options
                      :scale (* dm/org-fc-latex-old-scale scale-factor))))
 
+  ;; I despise Emacs keybindings
+  (add-hook 'org-fc-after-setup-hook
+            (lambda ()
+              (evil-emacs-state)))
+  (add-hook 'org-fc-dashboard-mode-hook
+            (lambda ()
+              (evil-emacs-state)))
+
   (add-hook 'org-fc-before-review-hook
             (lambda ()
               (global-writeroom-mode 1)
-              (org-fc-intercept-mode 1)
               (dm/org-fc-scale-latex dm/org-fc-latex-scale-factor)))
 
   (add-hook 'org-fc-after-review-hook
             (lambda ()
               (global-writeroom-mode -1)
-              (org-fc-intercept-mode -1)
               (dm/org-fc-scale-latex 1)))
 
   (setq org-fc-directories `(,org-roam-directory)))
