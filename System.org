@@ -3133,11 +3133,13 @@ All SRS functions temporarily modify the drill scope.
 
   (defvar dm/org-fc-latex-scale-factor 1.5
     "Scale latex by this amount during review.")
+  (defvar dm/org-fc-latex-old-scale (plist-get org-format-latex-options :scale)
+    "Original org latex scaling factor")
+
   (defun dm/org-fc-scale-latex (scale-factor)
-    (let ((current-scale (plist-get org-format-latex-options :scale)))
-      (setq org-format-latex-options
-            (plist-put org-format-latex-options
-                       :scale (* current-scale scale-factor)))))
+    (setq org-format-latex-options
+          (plist-put org-format-latex-options
+                     :scale (* dm/org-fc-latex-old-scale scale-factor))))
 
   (add-hook 'org-fc-before-review-hook
             (lambda ()
@@ -3149,7 +3151,7 @@ All SRS functions temporarily modify the drill scope.
             (lambda ()
               (global-writeroom-mode -1)
               (org-fc-intercept-mode -1)
-              (dm/org-fc-scale-latex (/ 1 dm/org-fc-latex-scale-factor))))
+              (dm/org-fc-scale-latex 1)))
 
   (setq org-fc-directories `(,org-roam-directory)))
 #+end_src
