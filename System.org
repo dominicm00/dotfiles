@@ -2278,7 +2278,7 @@ js-beautify
 
        :tools
        ;;ansible
-       ;;biblio            ; Writes a PhD for you (citation needed)
+       biblio            ; Writes a PhD for you (citation needed)
        (debugger +lsp)          ; FIXME stepping through code, to help you add bugs
        ;;direnv
        (:if (not IS-MOBILE) docker)
@@ -3207,6 +3207,23 @@ Autosave buffers in files folder.
   (advice-add 'org-agenda :before #'dm-roam/update-todo-files))
 #+end_src
 
+***** Bibliography
+For this to work, Zotero has to be set up with the Better BibTex plugin to automatically export to the correct library.
+
+Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation][Tecosaur's config]].
+#+begin_src elisp
+(after! citar
+  (setq org-cite-global-bibliography '("~/Zotero/library.bib")
+        citar-bibliography org-cite-global-bibliography
+        citar-org-roam-subdir "literature"))
+
+(after! oc-csl
+  (setq org-cite-csl-styles-dir "~/Zotero/styles"))
+
+(after! oc
+  (setq org-cite-export-processors '((t csl))))
+#+end_src
+
 ***** Guix
 #+begin_src elisp
 (use-package! guix-emacs)
@@ -3747,6 +3764,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
 #+begin_src nix :noweb-ref nix-packages
 _1password-gui
 pdfmixtool
+zotero
 #+end_src
 
 *** Fonts
@@ -4678,6 +4696,10 @@ To set up the user:
 - Log out to apply environment variable changes, then run ~df-reconfigure-apps~
   to complete manual configuration.
 - Reboot and do any necessary manual setup.
+
+For bibliography:
+- Download and install the [[https://retorque.re/zotero-better-bibtex/][Better BibTeX]] plugin for Zotero
+- Right click "My library", and set up automatic Better BibTeX export to "~/Zotero/library.bib".
 
 ** Yubikey Setup
 Default pin: 123456
