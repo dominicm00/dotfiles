@@ -1900,6 +1900,12 @@ Xft/RGBA "rgb"
 Net/ThemeName "Adwaita-dark"
 #+end_src
 
+***** Mouse focus
+#+begin_src elisp
+(setq mouse-autoselect-window t
+      focus-follows-mouse t)
+#+end_src
+
 ***** Helpers
 #+begin_src elisp
 (require 'exwm)
