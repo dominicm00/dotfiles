@@ -2390,6 +2390,44 @@ js-beautify
 :PROPERTIES:
 :header-args:elisp: :tangle ~/.doom.d/config.el
 :END:
+***** Helpers
+#+begin_src elisp
+(defun org-roam-files-with-tag (tag)
+  (seq-uniq
+   (seq-map
+    #'car
+    (org-roam-db-query
+     [:select [nodes:file]
+      :from tags
+      :left-join nodes
+      :on (= tags:node-id nodes:id)
+      :where (like tag $r1)]
+     (concat "%\"" tag "\"%")))))
+
+(defun org-roam-remove-tag-from-all (tag)
+  "Delete a tag from all roam files."
+  (let ((files (org-roam-files-with-tag tag)))
+    (dolist (file files)
+      (with-current-buffer (find-file-noselect file)
+        (org-roam-tag-remove `(,tag))
+        (save-buffer)))
+    (message (format "Deleted tag %s from %d files" tag (length files)))))
+
+(defun org-roam-refile-tagged (tag &optional directory)
+  "Refile roam notes with a certain tag to a directory."
+  (let ((dir (file-name-as-directory (or directory tag)))
+        (full-dir (concat org-roam-directory dir))
+        (files (org-roam-files-with-tag tag)))
+    (mkdir full-dir t)
+    (dolist (file files)
+      (let* ((basename (f-filename file))
+             (newname (concat full-dir basename)))
+        (rename-file file newname)))
+    (org-roam-db-sync)
+    (org-roam-remove-tag-from-all tag)
+    (message (format "%d files moved to %s" (length files) dir))))
+#+end_src
+
 ***** Provided Config
 #+begin_src elisp
 ;;; $DOOMDIR/config.el -*- lexical-binding: t; -*-
