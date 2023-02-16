@@ -2860,6 +2860,7 @@ Force mu4e to load immediately so mail can be fetched in the background.
   (setq org-todo-keywords
         '((sequence "TODO(t)"
                     "PROJ(p)"
+                    "EVNT(e)"
                     "STRT(s@)"
                     "HOLD(h@)"
                     "|"
@@ -2869,6 +2870,7 @@ Force mu4e to load immediately so mail can be fetched in the background.
                     "LEARN(l)"
                     "DRILL(r)"
                     "|")))
+  (add-to-list 'org-todo-keyword-faces '("EVNT" . +org-todo-onhold))
 
   ;; GTD Files
   (setq dm/org-agenda-files
