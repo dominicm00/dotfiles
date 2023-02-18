@@ -3194,6 +3194,14 @@ Autosave buffers in files folder.
     (real-auto-save-mode 1)))
 #+end_src
 
+****** Workflow
+Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-guide/][Jethro kuan's roam guide]].
+#+begin_src elisp
+(defun dm/tag-new-node-as-draft ()
+  (org-roam-tag-add '("draft")))
+(add-hook 'org-roam-capture-new-node-hook #'dm/tag-new-node-as-draft)
+#+end_src
+
 ****** Setup
 #+begin_src elisp
 (use-package! org-roam-protocol :after org-roam)
@@ -3207,7 +3215,7 @@ Autosave buffers in files folder.
   (advice-add 'org-agenda :before #'dm-roam/update-todo-files))
 #+end_src
 
-***** Bibliography
+****** Bibliography
 For this to work, Zotero has to be set up with the Better BibTex plugin to automatically export to the correct library.
 
 Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation][Tecosaur's config]].
