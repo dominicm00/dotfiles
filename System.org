@@ -2851,6 +2851,12 @@ Force mu4e to load immediately so mail can be fetched in the background.
   ;; Add "text" keyword for plaintext files
   (add-to-list 'org-src-lang-modes '("text" . fundamental))
 
+  (setq
+   ;; No :ATTACH: tag
+   org-attach-auto-tag nil
+   ;; Store link to attached location, not original location
+   org-attach-store-link-p 'attached)
+
   ;; Text property folds don't work with search so revert for now.
   (setq org-fold-core-style 'overlays)
 
@@ -2936,11 +2942,17 @@ Captured on: %U"
 
 Org screenshots:
 #+begin_src elisp
+(defun dm/org-attach-screenshot-insert (linkfilename)
+  "Insert an image link, possibly as an org attachment"
+  (if (string-match org-attach-id-dir linkfilename)
+      (insert (concat "[[attachment:" linkfilename "]]"))
+    (org-attach-screenshot-defaultinsert linkfilename)))
+
 (use-package! org-attach-screenshot
   :after org
   :config
   (setq org-attach-screenshot-command-line "df-screenshot gui %f"
-        org-attach-screenshot-dirfunction (lambda () org-attach-directory)))
+        org-attach-screenshot-insertfunction #'dm/org-attach-screenshot-insert))
 
 (map! :after org-attach-screenshot
       :map org-mode-map
