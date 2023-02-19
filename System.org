@@ -3233,7 +3233,7 @@ Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-
   `(,key ,folder plain
     "\nSee:\n- %?"
     :target (file+head ,(concat (file-name-as-directory folder) "%<%Y%m%d%H%M%S>-${slug}.org")
-                       "#+title: ${title}\nDrafted on: %T\n")
+                       "#+title: ${title}\nDrafted on: %U\n")
     :unnarrowed t))
 
 (setq org-roam-capture-templates
