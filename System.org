@@ -2900,10 +2900,10 @@ Force mu4e to load immediately so mail can be fetched in the background.
 
   ;; Capture templates
   (setq org-capture-templates
-        `(("i" "Inbox" entry (file ,+org-capture-inbox-file)
+        `(("i" "Inbox" entry (file ,(concat org-directory +org-capture-inbox-file))
            "* %?
 Captured on: %U")
-          ("n" "Note" entry (file ,+org-capture-inbox-file)
+          ("n" "Note" entry (file ,(concat org-directory +org-capture-inbox-file))
            "* %^{Title}
 \#+BEGIN_QUOTE
 %i
@@ -2921,7 +2921,7 @@ Captured on: %U"
            :immediate-finish t)
 
           ("G" "Generated captures from external applications")
-          ("GB" "Bookmarklet" entry (file ,+org-capture-inbox-file)
+          ("GB" "Bookmarklet" entry (file ,(concat org-directory +org-capture-inbox-file))
            "* \
 [[%:link][%(transform-square-brackets\"%:description\")]]
 Captured on: %U"
