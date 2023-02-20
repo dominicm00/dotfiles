@@ -954,6 +954,7 @@ This can't be upstreamed until node-build-system is set up.
              (gnu packages admin)
              (gnu packages audio)
              (gnu packages music)
+             (gnu packages ipfs)
              (gnu packages base)
              (gnu packages bash)
              (gnu packages certs)
@@ -1121,6 +1122,9 @@ custom layout has thus-far been a huge pain.
    ;; Yggdrasil network
    yggdrasil
 
+   ;; IPFS
+   go-ipfs
+
    ;; Utilities
    virt-manager
 
@@ -1187,6 +1191,11 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
 
    ;; Nix daemon
    (service nix-service-type)
+
+   ;; IPFS
+   (service ipfs-service-type
+            (ipfs-configuration
+             (package (package-modifier go-ipfs))))
 
    ;; CUPS printing
    (service cups-service-type
