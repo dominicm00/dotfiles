@@ -3290,7 +3290,7 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   (add-hook 'comint-mode-hook #'hack-dir-local-variables-non-file-buffer)
   (add-hook 'eshell-mode-hook #'hack-dir-local-variables-non-file-buffer)
   :custom
-  (buffer-env-script-name '("guix.scm" "manifest.scm")))
+  (buffer-env-script-name '("manifest.scm")))
 
 (map!
  :map doom-leader-project-map
