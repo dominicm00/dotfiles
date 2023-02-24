@@ -3250,7 +3250,8 @@ Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-
 (setq org-roam-capture-templates
       `(,(dm/make-roam-template "w" "wiki")
         ,(dm/make-roam-template "l" "literature")
-        ,(dm/make-roam-template "i" "index")))
+        ,(dm/make-roam-template "i" "index")
+        ,(dm/make-roam-template "o" ".")))
 #+end_src
 
 ****** Bibliography
