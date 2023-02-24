@@ -2058,6 +2058,7 @@ vsync = true;
              (gnu packages imagemagick)
              (gnu packages java)
              (gnu packages mail)
+             (gnu packages maths)
              (gnu packages parallel)
              (gnu packages python-xyz)
              (gnu packages rust)
@@ -2159,6 +2160,7 @@ vsync = true;
    wordnet              ; offline dictionary
    sqlite               ; org roam
    flameshot            ; org screenshots
+   gnuplot
    ))
 
 (define-public %emacs-module
