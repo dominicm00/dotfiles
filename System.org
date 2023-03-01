@@ -3390,7 +3390,13 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   (setq nov-text-width 100))
 #+end_src
 
-***** Languages
+***** Programming
+****** Git
+#+begin_src elisp
+(after! magit
+  :init (magit-wip-mode))
+#+end_src
+
 ****** MIPS
 #+begin_src elisp
 (use-package! mips-mode
