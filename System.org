@@ -2356,7 +2356,7 @@ js-beautify
        ;;nim               ; python + lisp at the speed of c
        nix               ; I hereby declare "nix geht mehr!"
        ;;ocaml             ; an objective camel
-       (org +noter +pandoc +pomodoro +present +roam2 +dragndrop) ; organize your plain life in plain text
+       (org +contacts +noter +pandoc +pomodoro +present +roam2 +dragndrop) ; organize your plain life in plain text
        ;;php               ; perl's insecure younger brother
        ;;plantuml          ; diagrams for confusing people more
        ;;purescript        ; javascript, but functional
@@ -2892,7 +2892,8 @@ Force mu4e to load immediately so mail can be fetched in the background.
   ;; GTD Files
   (setq dm/org-agenda-files
         (mapcar (lambda (file) (concat org-directory file))
-                '("Do.org" "Inbox.org"))
+                '("Do.org" "Inbox.org" "Calendar.org"))
+        org-contacts-files `(,(concat org-directory "Contacts.org"))
         org-agenda-files dm/org-agenda-files
         org-agenda-file-regexp (rx (and
                                     (not ".")
