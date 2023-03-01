@@ -3186,13 +3186,26 @@ All SRS functions temporarily modify the drill scope.
           (plist-put org-format-latex-options
                      :scale (* dm/org-fc-latex-old-scale scale-factor))))
 
-  ;; I despise Emacs keybindings
-  (add-hook 'org-fc-after-setup-hook
-            (lambda ()
-              (evil-emacs-state)))
-  (add-hook 'org-fc-dashboard-mode-hook
-            (lambda ()
-              (evil-emacs-state)))
+  ;; Aight, I'm heading off Doom/Evil when I can now.
+  (evil-define-minor-mode-key '(normal insert emacs) 'org-fc-review-flip-mode
+    (kbd "SPC RET") #'org-fc-review-flip
+    (kbd "SPC n") #'org-fc-review-flip
+    (kbd "SPC s") #'org-fc-review-suspend-card
+    (kbd "SPC q") #'org-fc-review-quit)
+
+  (evil-define-minor-mode-key '(normal insert emacs) 'org-fc-review-rate-mode
+    (kbd "SPC a") #'org-fc-review-rate-again
+    (kbd "SPC h") #'org-fc-review-rate-hard
+    (kbd "SPC g") #'org-fc-review-rate-good
+    (kbd "SPC e") #'org-fc-review-rate-easy
+    (kbd "SPC s") #'org-fc-review-suspend-card
+    (kbd "SPC q") #'org-fc-review-quit)
+
+  (map!
+   :leader
+   (:map org-fc-dashboard-mode-map
+         "q" #'quit-window
+         "r" #'org-fc-dashboard-review))
 
   (add-hook 'org-fc-before-review-hook
             (lambda ()
