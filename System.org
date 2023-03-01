@@ -3490,6 +3490,7 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
 (package! nov)
 (package! real-auto-save)
 (package! org-ql)
+(package! gnuplot)
 #+end_src
 
 **** Mbsync Configuration
