@@ -2893,7 +2893,6 @@ Force mu4e to load immediately so mail can be fetched in the background.
   (setq dm/org-agenda-files
         (mapcar (lambda (file) (concat org-directory file))
                 '("Do.org" "Inbox.org" "Calendar.org"))
-        org-contacts-files `(,(concat org-directory "Contacts.org"))
         org-agenda-files dm/org-agenda-files
         org-agenda-file-regexp (rx (and
                                     (not ".")
@@ -2944,6 +2943,12 @@ Captured on: %U"
   :after org
   :config
   (setq org-latex-src-block-backend 'engraved))
+
+(use-package! org-contacts
+  :after org
+  :config
+  (setq org-contacts-files
+        `(,(concat org-directory "Contacts.org"))))
 
 (map! :after org
       :map org-mode-map
