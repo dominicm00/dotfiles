@@ -54,7 +54,11 @@ The default kernel and firmware is defined here to make it easier to extend.
 (use-modules (nongnu packages linux)
              (gnu packages linux))
 
-(define-public %dm/kernel (use-kernel-config linux "../linux-configs/general.config"))
+(define-public %dm/kernel (customize-linux
+                           #:linux linux
+                           #:configs
+                           '("CONFIG_SND_SOC_INTEL_USER_FRIENDLY_LONG_NAMES=y"
+                             "CONFIG_SND_SOC_INTEL_SOUNDWIRE_SOF_MACH=m")))
 (define-public %dm/kernel-lts (use-kernel-config linux-5.15 "../linux-configs/general-lts.config"))
 (define-public %dm/kernel-nvidia linux-5.15)
 (define-public %dm/firmware (list linux-firmware))
@@ -1203,7 +1207,10 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
              (cups (package-modifier cups))))
 
    ;; Bluetooth
-   (bluetooth-service #:auto-enable? #t)
+   (service bluetooth-service-type
+            (bluetooth-configuration
+             (bluez (package-modifier bluez))
+             (auto-enable? #t)))
    (simple-service 'blueman
                    dbus-root-service-type
                    (list blueman))
@@ -1255,6 +1262,12 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
    (extra-special-file "/bin/bash"
                        (file-append bash "/bin/bash"))
 
+   ;; Localhost
+   (simple-service 'localhost-hosts
+                   hosts-service-type
+                   (list (host "127.0.0.1" "localhost" '("guix"))
+                         (host "::1" "localhost" '("guix"))))
+
    ;; Virtualization
    ;; These services are not modified
    (service qemu-binfmt-service-type
@@ -1275,6 +1288,14 @@ Mesa is replaced with the proprietary nvidia library for all packages except vir
                            "tcp://longseason.1200bps.xyz:13121"
                            "tls://167.160.89.98:7040"
                            "tcp://zabugor.itrus.su:7991"))))))
+   (simple-service 'yggdrasil-hosts
+                   hosts-service-type
+                   (list (host
+                          "200:2f98:1aef:ec08:8dce:5808:aede:cd08"
+                          "desktop.pc" '("desktop"))
+                         (host
+                          "202:8f16:eb39:f4ea:fb47:a96f:c119:59a6"
+                          "laptop.pc" '("laptop"))))
 
    ;; Syncthing
    (service syncthing-service-type
@@ -1500,19 +1521,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
 
    (name-service-switch %mdns-host-lookup-nss)
 
-   (hosts-file
-    (plain-file "hosts"
-                (string-append
-                 ;; localhost setup
-                 "127.0.0.1 localhost guix\n"
-                 "::1       localhost guix\n"
-                 ;; yggdrasil networked devices
-                 "200:2f98:1aef:ec08:8dce:5808:aede:cd08 desktop.pc desktop\n"
-                 "202:8f16:eb39:f4ea:fb47:a96f:c119:59a6 laptop.pc laptop\n")))
-
-
    (packages %dm/system-packages)
-
    (services %dm/system-services)))
 
 (define-public %dm/nvidia-operating-system
@@ -3502,6 +3511,7 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
 (package! real-auto-save)
 (package! org-ql)
 (package! gnuplot)
+(package! mu4e :disable t)
 #+end_src
 
 **** Mbsync Configuration
