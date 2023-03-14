@@ -31,7 +31,35 @@ gpg --decrypt --quiet secrets/${NAME}.gpg
              (guix build-system emacs)
              ((guix licenses) #:prefix license:)
              (ice-9 match)
+             (ice-9 curried-definitions)
              (srfi srfi-1))
+#+end_src
+
+Modify all the fields of an OS configuration with the changed keyboard layout.
+#+begin_src scheme
+(use-modules (gnu system)
+             (gnu services xorg)
+             (gnu services sddm))
+
+;; XXX: Doesn't work if SDDM is not used.
+(define-public (operating-system-with-layout layout services os)
+  (operating-system
+   (inherit os)
+   (keyboard-layout layout)
+   (bootloader
+    (bootloader-configuration
+     (inherit (operating-system-bootloader os))
+     (keyboard-layout layout)))
+   (services
+    (modify-services services
+                     (sddm-service-type
+                      config =>
+                      (sddm-configuration
+                       (inherit config)
+                       (xorg-configuration
+                        (xorg-configuration
+                         (inherit ((@ (gnu services sddm) sddm-configuration-xorg) config))
+                         (keyboard-layout layout)))))))))
 #+end_src
 
 ** Personal
@@ -101,6 +129,41 @@ Modules need to use our kernel, so this helper generates a new module with a rep
    (license license:lgpl2.1)))
 #+end_src
 
+*** Emacs
+#+begin_src scheme
+(use-modules (gnu packages emacs))
+
+(define-public dm/emacs emacs-next-tree-sitter)
+
+;; From rde home/services/emacs.scm
+(define ((update-emacs-argument-for-package target-emacs) p)
+  "Set @code{#:emacs} to EMACS-PACKAGE for package P.  To build elisp
+packages with proper GNU Emacs version."
+  (if (equal?
+       (package-build-system p)
+       emacs-build-system)
+      (package
+       (inherit p)
+       (arguments
+        (substitute-keyword-arguments (package-arguments p)
+                                      ((#:emacs e #f) target-emacs))))
+      p))
+
+(define (emacs-argument-updater target-emacs)
+  "Recursively updates @code{#:emacs} argument for package and all the
+inputs."
+  ;; Alternative solution compilation with other emacs version
+  ;; https://yhetil.org/20221021192458.4956-1-paren@disroot.org
+  (package-mapping (update-emacs-argument-for-package target-emacs)
+                   (lambda (p) #f)))
+
+(define-public (with-emacs spec)
+  (let ((update (emacs-argument-updater dm/emacs)))
+    (if (list? spec)
+        (cons (update (car spec)) (cdr spec))
+        (update spec))))
+#+end_src
+
 *** EXWM
 X settings that apply to Emacs itself need to be applied before Emacs is run, and so we need a small wrapper script to apply critical settings.
 #+begin_src scheme
@@ -116,7 +179,7 @@ X settings that apply to Emacs itself need to be applied before Emacs is run, an
    (synopsis "Modded exwm")
    (description "")
    (arguments
-     `(#:emacs ,emacs
+     `(#:emacs ,dm/emacs
        #:phases
        (modify-phases %standard-phases
          (add-after 'build 'install-xsession
@@ -1027,7 +1090,7 @@ This can't be upstreamed until node-build-system is set up.
 Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as having a completely
 custom layout has thus-far been a huge pain.
 #+begin_src scheme
-(define-public %colemak-layout (keyboard-layout "us" "colemak_dh"))
+(define-public %colemak-layout (keyboard-layout "us" "colemak_dh" #:options '("caps:escape")))
 #+end_src
 
 *** Base Packages
@@ -1052,10 +1115,10 @@ custom layout has thus-far been a huge pain.
    zsh
 
    ;; EXWM
-   emacs
-   dm/emacs-exwm
+   dm/emacs
+   (with-emacs dm/emacs-exwm)
    emacs-desktop-environment
-   pinentry-emacs
+   (with-emacs pinentry-emacs)
    emacs-vterm
    emacs-guix
    dm/emacs-pulseaudio-control
@@ -1416,7 +1479,7 @@ Certain services need to have modified packages to run with proprietary nvidia d
           ;; Default services with fixed network manager
           modified-default-services))
 #+end_src
-
+3
 **** Laptop Services
 #+begin_src scheme
 (define-public %dm/custom-laptop-services
@@ -1694,9 +1757,13 @@ fi
 Command/alias adjustments
 #+begin_src shell
 alias ls='ls -p --color=auto'
-alias ll='ls -l'
+alias ll='ls -lh'
+alias la='ls -lah'
+alias df='df -h'
 alias grep='grep --color=auto'
 eval "$(zoxide init zsh)"
+alias rm='echo "You really should use tp instead, but if you have to use \rm."; false'
+alias tp='trash-put'
 #+end_src
 
 Enable ~vterm~ features.
@@ -1768,28 +1835,28 @@ Git should be configured to use the correct identity and integrate with PGP.
 
 #+begin_src gitconfig :tangle base/dominic-gitconfig
 [user]
-	email = dom@dominicm.dev
-	name = Dominic Martinez
-	signingKey = 44F2D37ED666838793A3CCD1A3DCD91F4C759B63
+        email = dom@dominicm.dev
+        name = Dominic Martinez
+        signingKey = 44F2D37ED666838793A3CCD1A3DCD91F4C759B63
 
 [tag]
-	forceSignAnnotated = true
+        forceSignAnnotated = true
 
 [commit]
-	gpgSign = true
+        gpgSign = true
 
 [core]
-	excludesFile = ~/.global-gitignore
+        excludesFile = ~/.global-gitignore
 
 [init]
-	defaultBranch = main
+        defaultBranch = main
 
 [sendemail]
-	from = Dominic Martinez <dom@dominicm.dev>
-	smtpserver = smtp.migadu.com
-	smtpuser = dom@dominicm.dev
-	smtpencryption = ssl
-	smtpserverport = 465
+        from = Dominic Martinez <dom@dominicm.dev>
+        smtpserver = smtp.migadu.com
+        smtpuser = dom@dominicm.dev
+        smtpencryption = ssl
+        smtpserverport = 465
 
 #+end_src
 
@@ -1797,18 +1864,18 @@ TODO: This really needs to be scoped to only trigger on sendmail but I can't fig
 it to.
 #+begin_src gitconfig :tangle base/dominic-gitconfig
 [credential]
-	username = dom@dominicm.dev
-	helper = "!f() { test \"$1\" = get && echo \"password=$(df-get-secret personal-email-password)\"; }; f"
+        username = dom@dominicm.dev
+        helper = "!f() { test \"$1\" = get && echo \"password=$(df-get-secret personal-email-password)\"; }; f"
 
 #+end_src
 
 Default forge info
 #+begin_src gitconfig :tangle base/dominic-gitconfig
 [github]
-	user = dominicm00
+        user = dominicm00
 
 [gitlab]
-	user = dominicm00
+        user = dominicm00
 #+end_src
 We add a global gitignore for the temp/dev tooling files.
 #+begin_src gitignore :tangle base/global-gitignore
@@ -1875,6 +1942,7 @@ compile_commands.json*
              (gnu packages shells)
              (gnu packages compression)
              (gnu packages linux)
+             (gnu packages kde)
              (gnu packages haskell-xyz)
              (gnu packages stenography)
              (gnu packages compression)
@@ -1897,6 +1965,7 @@ compile_commands.json*
                    alacritty
                    zoxide
                    ;; General tools
+                   kdeconnect
                    pandoc
                    plover)))
 #+end_src
@@ -1908,14 +1977,12 @@ compile_commands.json*
 :END:
 EXWM config is in another file launched specifically when Emacs is used as a window manager, to avoid interfering with normal operation.
 
-***** TODO X Settings
-Dark mode is still not working for some reason; need different theme name?
+***** X Settings
 #+begin_src conf :tangle base/xsettingsd
 Xft/Hinting 1
 Xft/HintStyle "hintslight"
 Xft/Antialias 1
 Xft/RGBA "rgb"
-Net/ThemeName "Adwaita-dark"
 #+end_src
 
 ***** Mouse focus
@@ -1937,37 +2004,37 @@ Net/ThemeName "Adwaita-dark"
           (lambda ()
             (exwm-workspace-rename-buffer exwm-class-name)))
 
-(defun +exwm-input-line-mode ()
+(defun dm/exwm-input-line-mode ()
   "Set exwm window to line-mode and show mode line"
   (call-interactively #'exwm-input-grab-keyboard)
   (exwm-layout-show-mode-line))
 
-(defun +exwm-input-char-mode ()
+(defun dm/exwm-input-char-mode ()
   "Set exwm window to char-mode and hide mode line"
   (call-interactively #'exwm-input-release-keyboard)
   (exwm-layout-hide-mode-line))
 
-(defun +exwm-input-toggle-mode ()
+(defun dm/exwm-input-toggle-mode ()
   "Toggle between line- and char-mode"
   (interactive)
   (with-current-buffer (window-buffer)
     (when (eq major-mode 'exwm-mode)
       (if (equal (cadr (cadr mode-line-process)) "line")
-          (+exwm-input-char-mode)
-        (+exwm-input-line-mode)))))
+          (dm/exwm-input-char-mode)
+        (dm/exwm-input-line-mode)))))
 #+end_src
 
 ***** Keybindings
 #+begin_src elisp
 ;; Global keybindings.
-(use-package! org)
+(require 'org)
 
 (setq exwm-input-global-keys
       `(
         ;; 's-r': Reset (to line-mode).
         ([?\s-x] . exwm-reset)
         ;; Toggle line-mode
-        ([?\s-t] . +exwm-input-toggle-mode)
+        ([?\s-t] . dm/exwm-input-toggle-mode)
         ;; 's-w': Switch exwm workspace.
         ([?\s-w] . exwm-workspace-switch)
         ;; Emacs workspace commands
@@ -1991,11 +2058,6 @@ Net/ThemeName "Adwaita-dark"
                         (interactive)
                         (exwm-workspace-switch-create ,i))))
                   (number-sequence 0 9))))
-
-;; Use M-SPC in exwm line mode
-(setq exwm-input-prefix-keys
-      '(?\C-x ?\C-u ?\C-h ?\M-x ?\M-` ?\M-& ?\M-: ?\M- ))
-(map! "M-SPC" doom-leader-map)
 #+end_src
 
 ***** Environment
@@ -2021,14 +2083,6 @@ Net/ThemeName "Adwaita-dark"
       desktop-environment-volume-toggle-command "pamixer --toggle-mute")
 (require 'pulseaudio-control)
 (pulseaudio-control-display-mode 1)
-#+end_src
-
-***** Laptop
-#+begin_src elisp
-(if (string= "xps-9700" (getenv "DOTFILES_MACHINE"))
-    ;; Colemak layout
-    (start-process-shell-command "setxkbmap" nil
-                                 "setxkbmap -layout us -variant colemak_dh"))
 #+end_src
 
 ***** Activation
@@ -2203,362 +2257,158 @@ stylelint
 js-beautify
 #+end_src
 
-**** Init
-#+begin_src elisp :tangle ~/.doom.d/init.el
-;;; init.el -*- lexical-binding: t; -*-
-
-;; This file controls what Doom modules are enabled and what order they load
-;; in. Remember to run 'doom sync' after modifying it!
-
-;; NOTE Press 'SPC h d h' (or 'C-h d h' for non-vim users) to access Doom's
-;;      documentation. There you'll find a link to Doom's Module Index where all
-;;      of our modules are listed, including what flags they support.
-
-;; NOTE Move your cursor over a module's name (or its flags) and press 'K' (or
-;;      'C-c c k' for non-vim users) to view its documentation. This works on
-;;      flags as well (those symbols that start with a plus).
-;;
-;;      Alternatively, press 'gd' (or 'C-c c d') on a module to browse its
-;;      directory (for easy access to its source code).
-(defvar IS-MOBILE (string= (getenv "DOTFILES_MACHINE") "mobile")
-  "Non-nil if running on a mobile device.")
-
-(if IS-MOBILE
-    (add-to-list 'load-path "/usr/share/emacs/site-lisp/mu4e"))
-
-(doom! :input
-       ;;bidi              ; (tfel ot) thgir etirw uoy gnipleh
-       ;;chinese
-       ;;japanese
-       ;;layout            ; auie,ctsrnm is the superior home row
-
-       :completion
-       company           ; the ultimate code completion backend
-       ;;helm              ; the *other* search engine for love and life
-       ;;ido               ; the other *other* search engine...
-       ;;ivy               ; a search engine for love and life
-       vertico           ; the search engine of the future
-
-       :ui
-       ;;deft              ; notational velocity for Emacs
-       doom              ; what makes DOOM look the way it does
-       doom-dashboard    ; a nifty splash screen for Emacs
-       ;;doom-quit         ; DOOM quit-message prompts when you quit Emacs
-       ;;(emoji +unicode)  ; 🙂
-       hl-todo           ; highlight TODO/FIXME/NOTE/DEPRECATED/HACK/REVIEW
-       ;;hydra
-       ;;indent-guides     ; highlighted indent columns
-       ;;ligatures         ; ligatures and symbols to make your code pretty again
-       ;;minimap           ; show a map of the code on the side
-       modeline          ; snazzy, Atom-inspired modeline, plus API
-       nav-flash         ; blink cursor line after big motions
-       ;;neotree           ; a project drawer, like NERDTree for vim
-       ophints           ; highlight the region an operation acts on
-       (popup +defaults)   ; tame sudden yet inevitable temporary windows
-       ;;tabs              ; a tab bar for Emacs
-       treemacs          ; a project drawer, like neotree but cooler
-       ;;unicode           ; extended unicode support for various languages
-       (vc-gutter +pretty)         ; vcs diff in the fringe
-       vi-tilde-fringe   ; fringe tildes to mark beyond EOB
-       ;;window-select     ; visually switch windows
-       ;;workspaces        ; tab emulation, persistence & separate workspaces
-       zen               ; distraction-free coding or writing
-
-       :editor
-       (evil +everywhere); come to the dark side, we have cookies
-       file-templates    ; auto-snippets for empty files
-       fold              ; (nigh) universal code folding
-       (format +onsave)  ; automated prettiness
-       ;;god               ; run Emacs commands without modifier keys
-       lispy             ; vim for lisp, for people who don't like vim
-       ;;multiple-cursors  ; editing in many places at once
-       ;;objed             ; text object editing for the innocent
-       ;;parinfer          ; turn lisp into python, sort of
-       ;;rotate-text       ; cycle region at point between text candidates
-       snippets          ; my elves. They type so I don't have to
-       word-wrap         ; soft wrapping with language-aware indent
-
-       :emacs
-       dired             ; making dired pretty [functional]
-       electric          ; smarter, keyword-based electric-indent
-       ;;ibuffer         ; interactive buffer management
-       (undo +tree)              ; persistent, smarter undo for your inevitable mistakes
-       vc                ; version-control and Emacs, sitting in a tree
-
-       :term
-       eshell            ; the elisp shell that works everywhere
-       ;;shell             ; simple shell REPL for Emacs
-       ;;term              ; basic terminal emulator for Emacs
-       (:if (not IS-MOBILE) vterm)             ; the best terminal emulation in Emacs
-
-       :checkers
-       syntax              ; tasing you for every semicolon you forget
-       (spell +aspell) ; tasing you for misspelling mispelling
-       grammar           ; tasing grammar mistake every you make
-
-       :tools
-       ;;ansible
-       biblio            ; Writes a PhD for you (citation needed)
-       (debugger +lsp)          ; FIXME stepping through code, to help you add bugs
-       ;;direnv
-       (:if (not IS-MOBILE) docker)
-       editorconfig      ; let someone else argue about tabs vs spaces
-       ;;ein               ; tame Jupyter notebooks with emacs
-       (eval +overlay)     ; run code, run (also, repls)
-       ;;gist              ; interacting with github gists
-       (lookup +dictionary +offline)              ; navigate your code and its documentation
-       lsp               ; M-x vscode
-       (magit +forge)             ; a git porcelain for Emacs
-       make              ; run make tasks from Emacs
-       ;;pass              ; password manager for nerds
-       pdf               ; pdf enhancements
-       ;;prodigy           ; FIXME managing external services & code builders
-       ;;rgb               ; creating color strings
-       ;;taskrunner        ; taskrunner for all your projects
-       ;;terraform         ; infrastructure as code
-       ;;tmux              ; an API for interacting with tmux
-       tree-sitter       ; syntax and parsing, sitting in a tree...
-       ;;upload            ; map local to remote projects via ssh/ftp
-
-       :os
-       (:if IS-MAC macos)  ; improve compatibility with macOS
-       (:if IS-MOBILE tty) ; improve the terminal Emacs experience
-
-       :lang
-       ;;agda              ; types of types of types of types...
-       ;;beancount         ; mind the GAAP
-       (cc +lsp +tree-sitter)         ; C > C++ == 1
-       ;;clojure           ; java with a lisp
-       common-lisp       ; if you've seen one lisp, you've seen them all
-       ;;coq               ; proofs-as-programs
-       ;;crystal           ; ruby at the speed of c
-       ;;csharp            ; unity, .NET, and mono shenanigans
-       ;;data              ; config/data formats
-       ;;(dart +flutter)   ; paint ui and not much else
-       ;;dhall
-       ;;elixir            ; erlang done right
-       ;;elm               ; care for a cup of TEA?
-       emacs-lisp        ; drown in parentheses
-       ;;erlang            ; an elegant language for a more civilized age
-       ;;ess               ; emacs speaks statistics
-       ;;factor
-       ;;faust             ; dsp, but you get to keep your soul
-       ;;fortran           ; in FORTRAN, GOD is REAL (unless declared INTEGER)
-       ;;fsharp            ; ML stands for Microsoft's Language
-       ;;fstar             ; (dependent) types and (monadic) effects and Z3
-       ;;gdscript          ; the language you waited for
-       ;;(go +lsp)         ; the hipster dialect
-       ;;(graphql +lsp)    ; Give queries a REST
-       (haskell +lsp)    ; a language that's lazier than I am
-       ;;hy                ; readability of scheme w/ speed of python
-       ;;idris             ; a language you can depend on
-       (json +tree-sitter)              ; At least it ain't XML
-       (java +lsp +tree-sitter)       ; the poster child for carpal tunnel syndrome
-       (javascript +lsp +tree-sitter)        ; all(hope(abandon(ye(who(enter(here))))))
-       ;;julia             ; a better, faster MATLAB
-       ;;kotlin            ; a better, slicker Java(Script)
-       latex             ; writing papers in Emacs has never been so fun
-       ;;lean              ; for folks with too much to prove
-       ;;ledger            ; be audit you can be
-       ;;lua               ; one-based indices? one-based indices
-       markdown          ; writing docs for people to ignore
-       ;;nim               ; python + lisp at the speed of c
-       nix               ; I hereby declare "nix geht mehr!"
-       ;;ocaml             ; an objective camel
-       (org +contacts +noter +pandoc +pomodoro +present +roam2 +dragndrop) ; organize your plain life in plain text
-       ;;php               ; perl's insecure younger brother
-       ;;plantuml          ; diagrams for confusing people more
-       ;;purescript        ; javascript, but functional
-       (python +lsp +pyright +tree-sitter)            ; beautiful is better than ugly
-       ;;qt                ; the 'cutest' gui framework ever
-       ;;racket            ; a DSL for DSLs
-       ;;raku              ; the artist formerly known as perl6
-       ;;rest              ; Emacs as a REST client
-       ;;rst               ; ReST in peace
-       ;;(ruby +rails)     ; 1.step {|i| p "Ruby is #{i.even? ? 'love' : 'life'}"}
-       (rust +lsp)              ; Fe2O3.unwrap().unwrap().unwrap().unwrap()
-       ;;scala             ; java, but good
-       (scheme +guile)   ; a fully conniving family of lisps
-       (sh +lsp)                ; she sells {ba,z,fi}sh shells on the C xor
-       sml
-       ;;solidity          ; do you need a blockchain? No.
-       ;;swift             ; who asked for emoji variables?
-       ;;terra             ; Earth and Moon in alignment for performance.
-       (web +tree-sitter)               ; the tubes
-       (yaml +lsp)              ; JSON, but readable
-       ;;zig               ; C, but simpler
-
-       :email
-       (mu4e +org +gmail)
-       ;;notmuch
-       ;;(wanderlust +gmail)
-
-       :app
-       calendar
-       ;;emms
-       ;;everywhere        ; *leave* Emacs!? You must be joking
-       ;;irc               ; how neckbeards socialize
-       (rss +org)        ; emacs as an RSS reader
-       ;;twitter           ; twitter client https://twitter.com/vnought
-
-       :config
-       ;;literate
-       (default +bindings +smartparens))
-#+end_src
-
 **** Config
 :PROPERTIES:
-:header-args:elisp: :tangle ~/.doom.d/config.el
+:header-args:elisp: :tangle ~/.emacs.d/init.el
 :END:
-***** Helpers
+
 #+begin_src elisp
-(defun org-roam-files-with-tag (tag)
-  (seq-uniq
-   (seq-map
-    #'car
-    (org-roam-db-query
-     [:select [nodes:file]
-      :from tags
-      :left-join nodes
-      :on (= tags:node-id nodes:id)
-      :where (like tag $r1)]
-     (concat "%\"" tag "\"%")))))
+;;; init.el -*- lexical-binding: t; -*-
 
-(defun org-roam-remove-tag-from-all (tag)
-  "Delete a tag from all roam files."
-  (let ((files (org-roam-files-with-tag tag)))
-    (dolist (file files)
-      (with-current-buffer (find-file-noselect file)
-        (org-roam-tag-remove `(,tag))
-        (save-buffer)))
-    (message (format "Deleted tag %s from %d files" tag (length files)))))
-
-(defun org-roam-refile-tagged (tag &optional directory)
-  "Refile roam notes with a certain tag to a directory."
-  (let ((dir (file-name-as-directory (or directory tag)))
-        (full-dir (concat org-roam-directory dir))
-        (files (org-roam-files-with-tag tag)))
-    (mkdir full-dir t)
-    (dolist (file files)
-      (let* ((basename (f-filename file))
-             (newname (concat full-dir basename)))
-        (rename-file file newname)))
-    (org-roam-db-sync)
-    (org-roam-remove-tag-from-all tag)
-    (message (format "%d files moved to %s" (length files) dir))))
 #+end_src
 
-***** Provided Config
+***** Elpaca
+Cannot run at the same time as the built in package manager, so we need to disable it.
+#+begin_src elisp :tangle ~/.emacs.d/early-init.el
+(setq package-enable-at-startup nil)
+#+end_src
+
+Installs and activates [[https://github.com/progfolio/elpaca][elpaca]].
 #+begin_src elisp
-;;; $DOOMDIR/config.el -*- lexical-binding: t; -*-
+  (defvar elpaca-installer-version 0.3)
+  (defvar elpaca-directory (expand-file-name "elpaca/" user-emacs-directory))
+  (defvar elpaca-builds-directory (expand-file-name "builds/" elpaca-directory))
+  (defvar elpaca-repos-directory (expand-file-name "repos/" elpaca-directory))
+  (defvar elpaca-order '(elpaca :repo "https://github.com/progfolio/elpaca.git"
+                                :ref nil
+                                :files (:defaults (:exclude "extensions"))
+                                :build (:not elpaca--activate-package)))
+  (when-let ((repo  (expand-file-name "elpaca/" elpaca-repos-directory))
+             (build (expand-file-name "elpaca/" elpaca-builds-directory))
+             (order (cdr elpaca-order))
+             ((add-to-list 'load-path (if (file-exists-p build) build repo)))
+             ((not (file-exists-p repo))))
+    (condition-case-unless-debug err
+        (if-let ((buffer (pop-to-buffer-same-window "*elpaca-installer*"))
+                 ((zerop (call-process "git" nil buffer t "clone"
+                                       (plist-get order :repo) repo)))
+                 (default-directory repo)
+                 ((zerop (call-process "git" nil buffer t "checkout"
+                                       (or (plist-get order :ref) "--"))))
+                 (emacs (concat invocation-directory invocation-name))
+                 ((zerop (call-process emacs nil buffer nil "-Q" "-L" "." "--batch"
+                                       "--eval" "(byte-recompile-directory \".\" 0 'force)"))))
+            (progn (require 'elpaca)
+                   (elpaca-generate-autoloads "elpaca" repo)
+                   (kill-buffer buffer))
+          (error "%s" (with-current-buffer buffer (buffer-string))))
+      ((error) (warn "%s" err) (delete-directory repo 'recursive))))
+  (require 'elpaca-autoloads)
+  (add-hook 'after-init-hook #'elpaca-process-queues)
+  (elpaca `(,@elpaca-order))
 
-;; Place your private configuration here! Remember, you do not need to run 'doom
-;; sync' after modifying this file!
+  ;; Install use-package support
+  (elpaca elpaca-use-package
+    ;; Enable :elpaca use-package keyword.
+    (elpaca-use-package-mode)
+    ;; Assume :elpaca t unless otherwise specified.
+    (setq elpaca-use-package-by-default t))
 
+  ;; Block until current queue processed.
+  (elpaca-wait)
+#+end_src
 
-;; Some functionality uses this to identify you, e.g. GPG configuration, email
-;; clients, file templates and snippets. It is optional.
+***** Libraries
+Helper libraries are loaded and installed before anything else.
+#+begin_src elisp
+(use-package s :demand t)
+(use-package f :demand t)
+(use-package dash :demand t)
+(use-package hydra :demand t)
+
+;; Block until libraries available
+(elpaca-wait)
+#+end_src
+
+***** Variables
+#+begin_src elisp
+(defvar dm/profile "~/.guix-home/profile"
+  "Path to guix profile with installed applications.")
+(defvar dm/files-directory "~/Files"
+  "Path to synced files directory.")
+(defvar dm/org-directory "~/Files/Org"
+  "Path to org mode files.")
+(defvar dm/org-roam-directory "~/Files/Org/roam"
+  "Path to org-roam files.")
+(defvar dm/org-attach-directory "~/Files/Org/.attach"
+  "Path to org attachments.")
+
+(defvar dm/org-inbox-file "Inbox.org"
+  "Org file for generic inbox items.")
+(defvar dm/org-calendar-file "Calendar.org"
+  "Org file for calendar events.")
+(defvar dm/org-todo-file "Do.org"
+  "Org file for generic TODOs.")
+(defvar dm/org-agenda-files
+  `(,dm/org-inbox-file ,dm/org-calendar-file ,dm/org-todo-file)
+  "Top-level org files to include in agenda.
+Org-roam files can still be included automatically.")
+
+(defvar dm/elfeed-file "elfeed.org"
+  "Org file for RSS feed links.")
+
+(defvar dm/zotero-bibliography "~/Zotero/library.bib"
+  "Path to synced Zotero bibliography.")
+(defvar dm/zotero-styles "~/Zotero/styles"
+  "Path to Zotero styles directory.")
+
+(defvar dm/sourcehut-username "dominicm"
+  "Username for sr.ht.")
+#+end_src
+
+***** Global
+#+begin_src elisp
 (setq user-full-name "Dominic Martinez"
       user-mail-address "dom@dominicm.dev")
 
-;; Doom exposes five (optional) variables for controlling fonts in Doom:
-;;
-;; - `doom-font' -- the primary font to use
-;; - `doom-variable-pitch-font' -- a non-monospace font (where applicable)
-;; - `doom-big-font' -- used for `doom-big-font-mode'; use this for
-;;   presentations or streaming.
-;; - `doom-unicode-font' -- for unicode glyphs
-;; - `doom-serif-font' -- for the `fixed-pitch-serif' face
-;;
-;; See 'C-h v doom-font' for documentation and more examples of what they
-;; accept. For example:
-;;
-;;(setq doom-font (font-spec :family "Fira Code" :size 12 :weight 'semi-light)
-;;      doom-variable-pitch-font (font-spec :family "Fira Sans" :size 13))
-;;
-;; If you or Emacs can't find your font, use 'M-x describe-font' to look them
-;; up, `M-x eval-region' to execute elisp code, and 'M-x doom/reload-font' to
-;; refresh your font settings. If Emacs still can't find your font, it likely
-;; wasn't installed correctly. Font issues are rarely Doom issues!
-
-;; There are two ways to load a theme. Both assume the theme is installed and
-;; available. You can either set `doom-theme' or manually load a theme with the
-;; `load-theme' function. This is the default:
-(setq doom-theme 'modus-operandi)
-
-;; This determines the style of line numbers in effect. If set to `nil', line
-;; numbers are disabled. For relative line numbers, set this to `relative'.
-(setq display-line-numbers-type 'relative)
-
-;; If you use `org' and don't want your org files in the default location below,
-;; change `org-directory'. It must be set before org loads!
-(setq %dm/files-directory "~/Files/")
-(setq org-directory "~/Files/Org/")
-;; Use ~/Org/roam as org-roam directory
-(setq org-roam-directory "~/Files/Org/roam")
-
-
-;; Whenever you reconfigure a package, make sure to wrap your config in an
-;; `after!' block, otherwise Doom's defaults may override your settings. E.g.
-;;
-;;   (after! PACKAGE
-;;     (setq x y))
-;;
-;; The exceptions to this rule:
-;;
-;;   - Setting file/directory variables (like `org-directory')
-;;   - Setting variables which explicitly tell you to set them before their
-;;     package is loaded (see 'C-h v VARIABLE' to look up their documentation).
-;;   - Setting doom variables (which start with 'doom-' or '+').
-;;
-;; Here are some additional functions/macros that will help you configure Doom.
-;;
-;; - `load!' for loading external *.el files relative to this one
-;; - `use-package!' for configuring packages
-;; - `after!' for running code after a package has loaded
-;; - `add-load-path!' for adding directories to the `load-path', relative to
-;;   this file. Emacs searches the `load-path' when you load packages with
-;;   `require' or `use-package'.
-;; - `map!' for binding new keys
-;;
-;; To get information about any of these functions/macros, move the cursor over
-;; the highlighted symbol at press 'K' (non-evil users must press 'C-c c k').
-;; This will open documentation for it, including demos of how they are used.
-;; Alternatively, use `C-h o' to look up a symbol (functions, variables, faces,
-;; etc).
-;;
-;; You can also try 'gd' (or 'C-c c d') to jump to their definition and see how
-;; they are implemented.
-
-#+end_src
-
-***** Theming
-#+begin_src elisp
-(custom-theme-set-faces! 'modus-operandi
-  '(mu4e-header-highlight-face :background "gainsboro")
-  '(vertico-current :background "gainsboro")
-  '(magit-section-highlight :background "gainsboro"))
-#+end_src
-***** Global
-#+begin_src elisp
-;; Get encrypted secrets
-(add-to-list 'auth-sources "~/.dotfiles/secrets/authinfo.gpg")
-
 ;; This shouldn't even be a config
+(setq global-auto-revert-non-file-buffers t)
 (global-auto-revert-mode 1)
 
-;; Variables
-(defvar dm/profile "~/.guix-home/profile"
-  "Path to guix profile with installed applications.")
-
-;; Increase undo granularity
-(setq evil-want-fine-undo t)
+;; Bruh, 8?
+(setq tab-width 4)
 
 ;; Save my bacon
 (setq delete-by-moving-to-trash t)
+(auto-save-visited-mode)
+(setq backup-by-copying t
+      backup-directory-alist '(("." . "~/.emacs.d/backups/"))
+      auto-save-file-name-transforms '(("\\([^/]*/\\)*\\([^/]*\\)" "~/.emacs.d/saves/\\2" t))
+      ;; versioned backups
+      version-control t
+      delete-old-versions t)
 
-;; Annoying when used with EXWM
-(map! "C-t" nil)
+;; Remove annoying/useless warnings
+(setq byte-compile-warnings nil
+      native-comp-async-report-warnings-errors nil)
+
+;; I know emacs, I know
+(setq inhibit-startup-screen t)
+(setq vc-follow-symlinks t)
+
+;; Praise spaces
+(setq indent-tabs-mode nil)
+
+;; Emacs 28: Hide commands in M-x which do not apply to the current mode.
+;; Corfu commands are hidden, since they are not supposed to be used via M-x.
+(setq read-extended-command-predicate
+      #'command-completion-default-include-p)
+
+;; Reduce startup time for machines from the last decade
+(setq gc-cons-threshold 64000000)
+(add-hook 'after-init-hook #'(lambda ()
+                               ;; restore after startup
+                               (setq gc-cons-threshold 800000)))
 
 ;; From https://www.emacswiki.org/emacs/UnfillParagraph
 ;; Stefan Monnier <foo at acm.org>. It is the opposite of fill-paragraph
@@ -2571,62 +2421,19 @@ js-beautify
     (fill-paragraph nil region)))
 #+end_src
 
-***** Desktop Management
+***** Generic keybindings
 #+begin_src elisp
-;; Status
-(display-battery-mode 1)
-(setq display-time-day-and-date t)
-(display-time-mode 1)
+(bind-keys
+ ;; swap `set-fill-column' and `find-file'
+ ("C-x C-f" . set-fill-column)
+ ("C-x f" . find-file)
+ ;; swap `save-some-buffers' and `save-buffer'
+ ("C-x C-s" . save-some-buffers)
+ ("C-x s" . save-buffer))
 
-(use-package! bluetooth)
-#+end_src
-
-***** Fonts
-#+begin_src elisp
-(setq doom-font (font-spec :family "Fira Code" :size 12.0)
-      doom-unicode-font (font-spec :family "Noto Color Emoji")
-      doom-variable-pitch-font (font-spec :family "Noto Sans")
-      doom-serif-font (font-spec :family "Noto Serif"))
-
-;; Disable ligatures in programming-like modes
-;;(appendq! +ligatures-in-modes '(org-mode diff-mode))
-;; Don't use extra ligatures
-;;(setq +ligatures-extras-in-modes nil)
-#+end_src
-
-***** Colemak-DHm Keybindings
-#+begin_src elisp
-;; Use until https://github.com/doomemacs/doomemacs/pull/5835/files is merged
-(map! :mnv  "h"  #'evil-next-line
-      :mnv  "gh" #'evil-next-visual-line
-      :mnv  "k"  #'evil-previous-line
-      :mnv  "gk" #'evil-previous-visual-line
-      :mnvo "l"  #'evil-forward-char
-      :mnvo "j"  #'evil-backward-char
-      :mnv  "zl" #'evil-scroll-column-right
-      :mnv  "zL" #'evil-scroll-right
-      :n    "zj" #'evil-scroll-column-left
-      :n    "zJ" #'evil-scroll-left
-      (:map evil-window-map
-       "h"       #'evil-window-down
-       "H"       #'+evil/window-move-down
-       "C-h"     #'evil-window-down
-       "C-S-H"   #'evil-window-move-very-bottom
-       "k"       #'evil-window-up
-       "K"       #'+evil/window-move-up
-       "C-k"     #'evil-window-up
-       "C-S-k"   #'evil-window-move-very-top
-       "l"       #'evil-window-right
-       "L"       #'+evil/window-move-right
-       "C-l"     #'evil-window-right
-       "C-S-l"   #'evil-window-move-far-right
-       "j"       #'evil-window-left
-       "J"       #'+evil/window-move-left
-       "C-j"     #'evil-window-left
-       "C-S-j"   #'evil-window-move-far-left)
-      (:map magit-mode-map
-       :nv "h"    #'evil-next-visual-line
-       :nv "k"    #'evil-previous-visual-line))
+(bind-keys
+ :prefix "C-c o"
+ :prefix-map dm/open-map)
 #+end_src
 
 ***** GPG
@@ -2636,215 +2443,31 @@ js-beautify
 (setq auth-source-debug t)
 
 ;; Emacs pinentry/file encryption
-(use-package! epg
+(use-package epg
+  :elpaca nil
   :config
   (setq auth-source-debug t
         epg-gpg-program "gpg2"
         epg-pinentry-mode 'loopback))
-
-(use-package! pinentry
-  :config
+(use-package pinentry
+  :init
   (pinentry-start)
   (shell-command "gpg-connect-agent /bye >/dev/null"))
 
+;; Authinfo
+(use-package auth-source
+  :elpaca nil
+  :config
+  ;; Get synced encrypted secrets
+  (add-to-list 'auth-sources "~/.dotfiles/secrets/authinfo.gpg"))
+
 ;; Encrypt anything with the :crypt: tag
-(use-package! org-crypt
+(use-package org-crypt
+  :elpaca nil ;; Built-in
   :config
   (org-crypt-use-before-save-magic)
   (setq org-crypt-key
         "44F2D37ED666838793A3CCD1A3DCD91F4C759B63"))
-#+end_src
-
-***** Mail
-****** Background refresh
-Taken mostly from [[https://tecosaur.github.io/emacs-config/config.html#fetching][Tecosaur's config]].
-#+begin_src elisp
-(require 'mu4e)
-
-(defvar mu4e-reindex-request-file "/tmp/mu_reindex_now"
-  "Location of the reindex request, signaled by existence")
-(defvar mu4e-reindex-request-min-separation 5.0
-  "Don't refresh again until this many seconds have elapsed.
-Prevents a series of redisplays from being called (when set to an appropriate value)")
-(defvar mu4e-reindex-request-full-index-separation 1200
-  "Do a non-lazy mu index after this many seconds.
-Ensures mail does not drift heavily out of line with filesystem state.")
-(defvar mu4e-reindex-request--file-watcher nil)
-(defvar mu4e-reindex-request--file-just-deleted nil)
-(defvar mu4e-reindex-request--last-time 0)
-(defvar mu4e-reindex-request--last-full-sync 0)
-
-(defadvice! mu4e-alert-update-on-exit ()
-  :after #'mu4e-quit
-  (mu4e-reindex-maybe t t))
-
-(defun mu4e-stop-watching-for-reindex-request ()
-  (if mu4e-reindex-request--file-watcher
-      (file-notify-rm-watch mu4e-reindex-request--file-watcher)))
-
-(defun mu4e-reindex-request--add-watcher ()
-  (setq mu4e-reindex-request--file-just-deleted nil)
-  (setq mu4e-reindex-request--file-watcher
-        (file-notify-add-watch mu4e-reindex-request-file
-                               '(change)
-                               #'mu4e-file-reindex-request)))
-
-(defun mu4e-file-reindex-request (event)
-  "Act based on the existence of `mu4e-reindex-request-file'"
-  (if mu4e-reindex-request--file-just-deleted
-      (mu4e-reindex-request--add-watcher)
-    (when (equal (nth 1 event) 'created)
-      (delete-file mu4e-reindex-request-file)
-      (setq mu4e-reindex-request--file-just-deleted t)
-      (mu4e-reindex-maybe t))))
-
-(defun mu4e-reindex-maybe (&optional new-request force-full-sync)
-  "Run `mu4e--server-index' if it's been more than
-`mu4e-reindex-request-min-seperation'seconds since the last request,"
-  (let ((time-since-last-request (- (float-time)
-                                    mu4e-reindex-request--last-time))
-        (time-since-last-full-sync (- (float-time)
-                                      mu4e-reindex-request--last-full-sync)))
-    (when new-request
-      (setq mu4e-reindex-request--last-time (float-time)))
-    (if (> time-since-last-request mu4e-reindex-request-min-separation)
-        (if (or force-full-sync
-                (> time-since-last-full-sync mu4e-reindex-request-full-index-separation))
-            (progn
-              (message "Performing full sync")
-              (setq mu4e-reindex-request--last-full-sync (float-time))
-              (mu4e--server-index t nil))
-          (mu4e--server-index nil t))
-      (when new-request
-        (run-at-time (* 1.1 mu4e-reindex-request-min-separation) nil
-                     #'mu4e-reindex-maybe)))))
-
-(if (not IS-MOBILE)
-    (progn
-      (mu4e-stop-watching-for-reindex-request)
-      (when (file-exists-p mu4e-reindex-request-file)
-        (delete-file mu4e-reindex-request-file))
-      (mu4e-reindex-request--add-watcher)))
-#+end_src
-
-****** General Setup
-#+begin_src elisp
-(after! mu4e
-  ;; sign mail with PGP
-  (setq mml-secure-openpgp-signers '("44F2D37ED666838793A3CCD1A3DCD91F4C759B63")
-        mm-verify-option 'known)
-  (add-hook 'message-send-hook 'mml-secure-message-sign-pgpmime)
-
-  ;; use plain text by default
-  (setq +mu4e-compose-org-msg-toggle-next nil)
-
-  ;; better wrapping
-  (setq mu4e-compose-format-flowed t)
-  (setq mu4e-get-mail-command "df-sync-mail")
-
-  ;; why do we need this?
-  (setq +mu4e-lock-greedy t
-        +mu4e-lock-relaxed nil)
-
-  ;; disable troublesome "pretty" characters
-  (setq +mu4e-main-bullet "*"
-        mu4e-use-fancy-chars nil)
-
-  (map!
-   :map mu4e-headers-mode-map
-   :env "l" #'mu4e-org-store-and-capture))
-
-(use-package! mu4e-actions
-  :after mu4e
-  :config
-  ;; add git apply actions
-  (add-to-list 'mu4e-view-actions
-               '("GitApply" . mu4e-action-git-apply-patch) t)
-  (add-to-list 'mu4e-view-actions
-               '("MboxGitApply" . mu4e-action-git-apply-mbox) t))
-
-(use-package! mu4e-speedbar :after mu4e)
-(use-package! mu4e-icalendar
-  :after mu4e
-  :config (mu4e-icalendar-setup))
-(use-package! mu4e-contrib :after mu4e)
-
-(defvar dm/mu4e-bookmarks
-  `((:name "Unread messages"
-     :query "flag:unread AND NOT flag:trashed"
-     :key ?u)
-    (:name "Today's messages"
-     :query "date:today..now AND NOT flag:list"
-     :key ?t)
-    (:name "Flagged"
-     :query "flag:flagged"
-     :key ?f)
-    (:name "Sane Inbox"
-     :query ,(concat
-              "NOT maildir:/signup/"
-              " AND NOT from:/.*@edstem.org/"
-              " AND NOT flag:list"
-              " AND NOT flag:trashed")
-     :key ?i)
-    (:name "High-volume lists"
-     :query "list:/.*guix.*\.gnu\.org/"
-     :key ?h)
-    (:name "Low-volume lists"
-     :query ,(concat "flag:list"
-                     " AND NOT list:/.*guix.*\.gnu\.org/"
-                     " AND maildir:/personal/")
-     :key ?l)))
-
-(set-email-account!
- "Personal"
- `((user-mail-address . "dom@dominicm.dev")
-   (user-full-name    . "Dominic Martinez")
-   (smtpmail-smtp-server . "smtp.migadu.com")
-   (smtpmail-smtp-user . "dom@dominicm.dev")
-   (smtpmail-smtp-service . 465)
-   (smtpmail-stream-type . ssl)
-   (mu4e-drafts-folder . "/personal/Drafts")
-   (mu4e-sent-folder  . "/personal/Sent")
-   (mu4e-trash-folder  . "/personal/Trash")
-   (mu4e-maildir-shortcuts . (("/personal/Inbox" . ?i)))
-   (mu4e-bookmarks . ,dm/mu4e-bookmarks)))
-
-(set-email-account!
- "Signup"
- `((user-mail-address . "su@dominicm.dev")
-   (user-full-name    . "Dominic Martinez")
-   (smtpmail-smtp-server . "smtp.migadu.com")
-   (smtpmail-smtp-user "su@dominicm.dev")
-   (smtpmail-smtp-service . 465)
-   (smtpmail-stream-type . ssl)
-   (mu4e-drafts-folder . "/signup/Drafts")
-   (mu4e-sent-folder  . "/signup/Sent")
-   (mu4e-trash-folder  . "/signup/Trash")
-   (mu4e-maildir-shortcuts . (("/signup/Inbox" . ?i)
-                              ("/signup/professional" . ?p)))
-   (mu4e-bookmarks . ,dm/mu4e-bookmarks)))
-
-(set-email-account!
- "Duke"
- `((user-mail-address . "dcm67@cs.duke.edu")
-   (user-full-name    . "Dominic Martinez")
-   (smtpmail-smtp-server . "mail.cs.duke.edu")
-   (smtpmail-smtp-user "dcm67")
-   (smtpmail-smtp-service . 465)
-   (smtpmail-stream-type . ssl)
-   (mu4e-drafts-folder . "/duke/Drafts")
-   (mu4e-sent-folder  . "/duke/Sent")
-   (mu4e-trash-folder  . "/duke/Trash")
-   (mu4e-maildir-shortcuts . (("/duke/Inbox" . ?i)))
-   (mu4e-bookmarks . ,(append dm/mu4e-bookmarks
-                              `((:name "Ed"
-                                 :query "from:notification@edstem.org"
-                                 :key ?e))))))
-#+end_src
-
-Force mu4e to load immediately so mail can be fetched in the background.
-#+begin_src elisp
-(require 'mu4e)
 #+end_src
 
 ***** Org
@@ -2854,60 +2477,98 @@ Force mu4e to load immediately so mail can be fetched in the background.
   (subst-char-in-string
    ?\[ ?\( (subst-char-in-string ?\] ?\) string)))
 
-(setq +org-capture-inbox-file "Inbox.org"
-      +org-capture-todo-file "Do.org")
-
-(defun dm/org-goto-todo-heading ()
-  "Go to a heading in Do.org"
+(defun dm/find-note ()
+  "Open a top-level note in `org-directory'."
   (interactive)
-  (find-file (concat org-directory +org-capture-todo-file))
-  (let* ((headings
-          (org-map-entries #'org-get-heading "+TODO=\"\""))
-         (headline
-          (completing-read "Heading: " headings nil 'confirm)))
-    (goto-char (org-find-exact-headline-in-buffer headline nil t))))
+  (let* ((all-notes (directory-files org-directory nil "^.*\\.org$"))
+        (note (completing-read "Note: " all-notes))
+        (note-file (f-join org-directory note)))
+    (find-file note-file)))
 
-(after! org
-  ;; Add "text" keyword for plaintext files
-  (add-to-list 'org-src-lang-modes '("text" . fundamental))
+(use-package org
+  :elpaca nil
+  :demand t
+  :config
+  (bind-keys
+   :map dm/open-map
+   ("a" . org-agenda))
+  (bind-keys
+   :prefix "C-c n"
+   :prefix-map dm/notes-map
+   ("f" . dm/find-note))
 
   (setq
+   org-directory dm/org-directory
+   org-attach-id-dir dm/org-attach-directory
+
    ;; No :ATTACH: tag
    org-attach-auto-tag nil
    ;; Store link to attached location, not original location
-   org-attach-store-link-p 'attached)
+   org-attach-store-link-p 'attached
+   ;; TODO: Not sure if we should turn it on?
+   ;; Should all headings have their own ID or not?
+   org-attach-use-inheritance t
+   ;; Better indentation
+   org-startup-indented t
+   org-src-preserve-indentation nil
+   org-edit-src-content-indentation 0
+   org-return-follows-link t
 
-  ;; Text property folds don't work with search so revert for now.
-  (setq org-fold-core-style 'overlays)
+   org-log-done 'time
 
-  (setq org-log-done 'time)
-
-  ;; Headline todo keywords
-  (setq org-todo-keywords
-        '((sequence "TODO(t)"
-                    "PROJ(p)"
-                    "EVNT(e)"
-                    "STRT(s@)"
-                    "HOLD(h@)"
-                    "|"
-                    "DONE(d)"
-                    "KILL(k)")
-          (sequence "WRITE(w)"
-                    "LEARN(l)"
-                    "DRILL(r)"
-                    "|")))
-  (add-to-list 'org-todo-keyword-faces '("EVNT" . +org-todo-onhold))
+   org-todo-keywords
+   '((sequence "TODO(t)"
+               "PROJ(p)"
+               "EVNT(e)"
+               "STRT(s@)"
+               "HOLD(h@)"
+               "|"
+               "DONE(d)"
+               "KILL(k)")
+     (sequence "WRITE(w)"
+               "LEARN(l)"
+               "DRILL(r)"
+               "|")))
 
   ;; GTD Files
-  (setq dm/org-agenda-files
-        (mapcar (lambda (file) (concat org-directory file))
-                '("Do.org" "Inbox.org" "Calendar.org"))
-        org-agenda-files dm/org-agenda-files
+  (setq org-agenda-files dm/org-agenda-files
         org-agenda-file-regexp (rx (and
                                     (not ".")
                                     (or (and (*? anything) ".org")
                                         (and (* "[:digit:]")))))
         org-archive-location "::* Archive")
+
+  (setq org-confirm-babel-evaluate nil)
+
+  (org-babel-do-load-languages
+   'org-babel-load-languages
+   '((C . t)
+     (shell . t)
+     (python . t)
+     (gnuplot . t)
+     (latex . t)))
+
+  (setq org-capture-templates
+        `(("i" "Inbox" entry (file ,(f-join org-directory dm/org-inbox-file))
+           "* %?
+Captured on: %U")
+          ("n" "Note" entry (file ,(f-join org-directory dm/org-inbox-file))
+           "* %^{Title}
+\#+BEGIN_QUOTE
+%i
+\#+END_QUOTE
+%?\n")
+          ("s" "Store link" entry (file ,(f-join org-directory dm/org-inbox-file))
+           "* %a
+Captured on: %U"
+           :immediate-finish t)
+
+          ("G" "Generated captures from external applications")
+          ("GB" "Bookmarklet" entry (file ,(f-join org-directory dm/org-inbox-file))
+           "* \
+[[%:link][%(transform-square-brackets\"%:description\")]]
+Captured on: %U"
+           :immediate-finish t)))
 
   ;; Fix inline latex scaling
   (if (and (display-pixel-width) (display-mm-width))
@@ -2917,88 +2578,10 @@ Force mu4e to load immediately so mail can be fetched in the background.
         (setq org-format-latex-options
               (plist-put org-format-latex-options
                          :scale image-scale-factor))))
-
-  ;; Capture templates
-  (setq org-capture-templates
-        `(("i" "Inbox" entry (file ,(concat org-directory +org-capture-inbox-file))
-           "* %?
-Captured on: %U")
-          ("n" "Note" entry (file ,(concat org-directory +org-capture-inbox-file))
-           "* %^{Title}
-\#+BEGIN_QUOTE
-%i
-\#+END_QUOTE
-%?\n")
-          ("t" "Todo" entry (function dm/org-goto-todo-heading)
-           "* TODO %i%?")
-
-          ("s" "Store link")
-          ("st" "Todo" entry (function dm/org-goto-todo-heading)
-           "* TODO %A%?")
-          ("si" "Inbox" entry (file ,+org-capture-inbox-file)
-           "* %a
-Captured on: %U"
-           :immediate-finish t)
-
-          ("G" "Generated captures from external applications")
-          ("GB" "Bookmarklet" entry (file ,(concat org-directory +org-capture-inbox-file))
-           "* \
-[[%:link][%(transform-square-brackets\"%:description\")]]
-Captured on: %U"
-           :immediate-finish t))))
-
-;; Better code in latex
-(use-package! engrave-faces
-  :after org
-  :config
-  (setq org-latex-src-block-backend 'engraved))
-
-(use-package! org-contacts
-  :after org
-  :config
-  (setq org-contacts-files
-        `(,(concat org-directory "Contacts.org"))))
-
-(map! :after org
-      :map org-mode-map
-      :localleader
-      "N" #'org-add-note
-      "w" #'org-babel-tangle)
+  )
 #+end_src
 
-Org screenshots:
-#+begin_src elisp
-(defun dm/org-attach-screenshot-insert (linkfilename)
-  "Insert an image link, possibly as an org attachment"
-  (if (string-match org-attach-id-dir linkfilename)
-      (insert (concat "[[attachment:" linkfilename "]]"))
-    (org-attach-screenshot-defaultinsert linkfilename)))
-
-(use-package! org-attach-screenshot
-  :after org
-  :config
-  (setq org-attach-screenshot-command-line "df-screenshot gui %f"
-        org-attach-screenshot-insertfunction #'dm/org-attach-screenshot-insert))
-
-(map! :after org-attach-screenshot
-      :map org-mode-map
-      :localleader
-      "S" #'org-attach-screenshot)
-#+end_src
-
-***** Calfw
-#+begin_src elisp
-(use-package! calfw-org
-  :init
-  (map!
-   (:map doom-leader-open-map
-    :desc "Calendar" "c" #'cfw:open-org-calendar))
-  :config
-  (set-face-background 'cfw:face-toolbar nil)
-  (set-face-background 'cfw:face-today-title "WhiteSmoke"))
-#+end_src
-
-***** GTD
+****** Agenda
 #+begin_src elisp
 (defun org-current-is-todo ()
   "Return non-nil if the current heading is a TODO entry"
@@ -3063,7 +2646,12 @@ Org screenshots:
                 (lambda (context) (apply #'org-agenda-create-gtd-context context))
                 dm/gtd-contexts))))
 
-(after! org-super-agenda
+(use-package org-super-agenda
+  :after org
+  :init (org-super-agenda-mode 1)
+  :config
+  (setq org-agenda-skip-scheduled-if-done t)
+  (advice-add 'org-agenda :before #'org-agenda-update-custom-commands)
   (setq org-super-agenda-groups
         '((:name "Habits"
            :habit t
@@ -3089,22 +2677,126 @@ Org screenshots:
           (:auto-parent t
            :order 2))))
 
-(after! org
-  (setq org-agenda-skip-scheduled-if-done t)
-  (org-super-agenda-mode 1)
-  (advice-add 'org-agenda :before #'org-agenda-update-custom-commands))
-
-(use-package! org-habit :after org)
+(use-package org-habit
+  :elpaca nil
+  :after org)
 #+end_src
 
-***** Org Roam
-****** Org Agenda/Drill Integration
+****** Bibliography
+For this to work, Zotero has to be set up with the [[https://retorque.re/zotero-better-bibtex/][Better BibTex]]
+plugin to automatically export to the correct library.
+
+Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation][Tecosaur's config]].
+#+begin_src elisp
+(use-package citar
+  :config
+  (setq org-cite-global-bibliography `(,dm/zotero-bibliography)
+        citar-bibliography org-cite-global-bibliography
+        citar-org-roam-subdir "literature"))
+
+(use-package oc-csl
+  :elpaca nil
+  :config
+  (setq org-cite-csl-styles-dir dm/zotero-styles))
+
+(use-package oc
+  :elpaca nil
+  :config
+  (setq org-cite-export-processors '((t csl))))
+#+end_src
+
+****** Calfw
+#+begin_src elisp
+(use-package calfw-org
+  :elpaca (calfw-org
+           :repo "dominicm00/emacs-calfw"
+           :fetcher github
+           :files (:defaults "calfw-org.el"))
+  :bind
+  (:map dm/open-map
+        ("c" . cfw:open-org-calendar))
+  :config
+  (advice-add 'cfw:open-org-calendar :before #'dm-roam/update-todo-files))
+
+(use-package calfw
+  :elpaca (calfw
+           :repo "dominicm00/emacs-calfw"
+           :fetcher github
+           :files (:defaults "calfw.el"))
+  :defer t)
+#+end_src
+
+****** Contacts
+#+begin_src elisp
+(use-package org-contacts
+  :config
+  (setq org-contacts-files
+        `(,(f-join org-directory "Contacts.org"))))
+#+end_src
+
+****** Exporting
+#+begin_src elisp
+;; Better code in latex
+(use-package engrave-faces
+  :config
+  (setq org-latex-src-block-backend 'engraved))
+#+end_src
+
+****** Roam
+#+begin_src elisp
+(defun dm/make-roam-template (key folder)
+  `(,key ,folder plain
+    "\nSee:\n- %?"
+    :target (file+head ,(concat (file-name-as-directory folder) "%<%Y%m%d%H%M%S>-${slug}.org")
+                       "#+title: ${title}\nDrafted on: %U\n")
+    :unnarrowed t))
+
+(use-package org-roam-protocol
+  :elpaca nil
+  :after org-roam)
+(use-package org-roam-db
+  :elpaca nil
+  :after org-roam)
+(use-package org-roam
+  :after org
+  :demand t
+  :config
+  (bind-keys
+   :map dm/notes-map
+   ("d t" . org-roam-dailies-goto-today)
+   ("d y" . org-roam-dailies-goto-yesterday)
+   ("d n" . org-roam-dailies-goto-tomorrow)
+   ("d d" . org-roam-dailies-goto-date))
+  (bind-keys
+   :map dm/notes-map
+   :prefix "r"
+   :prefix-map dm/roam-map
+   ("f" . org-roam-node-find)
+   ("s" . org-roam-db-sync)
+   ("r" . org-roam-node-random)
+   ("e" . org-roam-extract-subtree)
+   ("i" . org-roam-node-insert))
+
+  (setq org-roam-directory dm/org-roam-directory)
+
+  (add-hook 'org-capture-before-finalize #'dm-roam/update-all-tags)
+  (add-hook 'before-save #'dm-roam/update-all-tags)
+  (advice-add 'org-agenda :before #'dm-roam/update-todo-files)
+  (setq org-roam-capture-templates
+      `(,(dm/make-roam-template "w" "wiki")
+        ,(dm/make-roam-template "l" "literature")
+        ,(dm/make-roam-template "i" "index")
+        ,(dm/make-roam-template "o" "."))))
+#+end_src
+
+******* Org Agenda Integration
 When org builds the agenda buffer, it opens every available ~.org~ file to find
-relevant TODOs. While this means we can just add ~~/Org/roam~ to our org
+relevant TODOs. While this means we could just add ~~/Org/roam~ to our agenda
 directories and call it a day, it would also be /tremendously/ slow on a large
 number of notes (i.e. how you should be using org-roam; it comes with a database
 for a reason). To fix this, we can add a tag to any org roam file that has an
 active todo and tell Org to only look there. See [[https://magnus.therning.org/2021-03-14-keeping-todo-items-in-org-roam.html][this post]] for more info.
+
 #+begin_src elisp
 (defun dm-roam/todo-p ()
   "Return non-nil if current node has any TODO entry.
@@ -3117,7 +2809,7 @@ tasks."
       (goto-char (org-roam-node-point node))))
   (org-element-map
       (org-element-parse-buffer 'headline)
-      'headline
+\      'headline
     (lambda (h)
       (eq (org-element-property :todo-type h)
           'todo))
@@ -3173,59 +2865,59 @@ org directory and org-roam files."
   (setq org-agenda-files (append dm/org-agenda-files (dm-roam/tagged-files "todo"))))
 #+end_src
 
+******* Workflow
+Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-guide/][Jethro kuan's roam guide]].
+#+begin_src elisp
+(defun dm/tag-new-node-as-draft ()
+  (org-roam-tag-add '("draft")))
+(add-hook 'org-roam-capture-new-node-hook #'dm/tag-new-node-as-draft)
+#+end_src
+
+****** Screenshots
+#+begin_src elisp
+(defun dm/org-attach-screenshot-insert (linkfilename)
+  "Insert an image link, possibly as an org attachment"
+  (if (string-match org-attach-id-dir linkfilename)
+      (insert (concat "[[attachment:" linkfilename "]]"))
+    (org-attach-screenshot-defaultinsert linkfilename)))
+
+(use-package org-attach-screenshot
+  :config
+  (setq org-attach-screenshot-command-line "df-screenshot gui %f"
+        org-attach-screenshot-insertfunction #'dm/org-attach-screenshot-insert))
+#+end_src
+
 ****** SRS
 All SRS functions temporarily modify the drill scope.
+
 #+begin_src elisp
-(use-package! org-fc-hydra :after org-fc)
-(use-package! org-fc-keymap-hint :after org-fc)
-(use-package! org-fc
-  :after org-roam
+(defvar dm/org-fc-latex-scale-factor 1.5
+  "Scale latex by this amount during review.")
+(defun dm/org-fc-scale-latex (scale-factor)
+  (setq org-format-latex-options
+        (plist-put org-format-latex-options
+                   :scale (* dm/org-fc-latex-old-scale scale-factor))))
+
+(use-package org-fc-hydra
+  :elpaca nil
+  :after org-fc)
+(use-package org-fc-keymap-hint
+  :elpaca nil
+  :after org-fc)
+(use-package org-fc
+  :after (org-roam writeroom-mode)
+  :elpaca (org-fc :repo "https://git.sr.ht/~l3kn/org-fc"
+                  :files ("*" (:exclude "README*" "tests*")))
+  :bind
+  (:map dm/open-map
+        ("f" . org-fc-review))
   :config
-  (map!
-   (:map org-mode-map
-    :localleader
-    :desc "Flashcard menu" "F" #'org-fc-hydra/body)
-   (:map doom-leader-open-map
-    :desc "Flashcard review" "f" #'org-fc-review
-    :desc "Flashcard dashboard" "F" #'org-fc-dashboard))
-
-
-  (defvar dm/org-fc-latex-scale-factor 1.5
-    "Scale latex by this amount during review.")
-  (defvar dm/org-fc-latex-old-scale (plist-get org-format-latex-options :scale)
-    "Original org latex scaling factor")
-
-  (defun dm/org-fc-scale-latex (scale-factor)
-    (setq org-format-latex-options
-          (plist-put org-format-latex-options
-                     :scale (* dm/org-fc-latex-old-scale scale-factor))))
-
-  ;; Aight, I'm heading off Doom/Evil when I can now.
-  (evil-define-minor-mode-key '(normal insert emacs) 'org-fc-review-flip-mode
-    (kbd "SPC RET") #'org-fc-review-flip
-    (kbd "SPC n") #'org-fc-review-flip
-    (kbd "SPC s") #'org-fc-review-suspend-card
-    (kbd "SPC q") #'org-fc-review-quit)
-
-  (evil-define-minor-mode-key '(normal insert emacs) 'org-fc-review-rate-mode
-    (kbd "SPC a") #'org-fc-review-rate-again
-    (kbd "SPC h") #'org-fc-review-rate-hard
-    (kbd "SPC g") #'org-fc-review-rate-good
-    (kbd "SPC e") #'org-fc-review-rate-easy
-    (kbd "SPC s") #'org-fc-review-suspend-card
-    (kbd "SPC q") #'org-fc-review-quit)
-
-  (map!
-   :leader
-   (:map org-fc-dashboard-mode-map
-         "q" #'quit-window
-         "r" #'org-fc-dashboard-review))
-
   (add-hook 'org-fc-before-review-hook
             (lambda ()
               (global-writeroom-mode 1)
+              (setq dm/org-fc-latex-old-scale
+                    (plist-get org-format-latex-options :scale))
               (dm/org-fc-scale-latex dm/org-fc-latex-scale-factor)))
-
   (add-hook 'org-fc-after-review-hook
             (lambda ()
               (global-writeroom-mode -1)
@@ -3234,130 +2926,578 @@ All SRS functions temporarily modify the drill scope.
   (setq org-fc-directories `(,org-roam-directory)))
 #+end_src
 
-****** Autosave
-Autosave buffers in files folder.
+****** PDFs
 #+begin_src elisp
-(use-package! real-auto-save)
+(use-package pdf-tools
+  :mode ("\\.pdf\\'" . pdf-view-mode)
+  :magic ("%PDF" . pdf-view-mode)
 
-(defun save-synced-file-mode ()
-  (when (s-starts-with? (expand-file-name %dm/files-directory)
-                        (buffer-file-name))
-    (real-auto-save-mode 1)))
-#+end_src
-
-****** Workflow
-Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-guide/][Jethro kuan's roam guide]].
-#+begin_src elisp
-(defun dm/tag-new-node-as-draft ()
-  (org-roam-tag-add '("draft")))
-(add-hook 'org-roam-capture-new-node-hook #'dm/tag-new-node-as-draft)
-#+end_src
-
-****** Setup
-#+begin_src elisp
-(use-package! org-roam-protocol :after org-roam)
-(use-package! org-roam-db :after org-roam)
-(after! org-roam
-  (add-hook! (org-capture-before-finalize before-save) :append #'dm-roam/update-all-tags)
-  (map! :leader :desc "Extract subtree" "n r e" #'org-roam-extract-subtree))
-(after! (org real-auto-save)
-  (add-hook! org-mode-hook #'save-synced-file-mode)
-  ;; Update org agenda with TODOs
-  (advice-add 'org-agenda :before #'dm-roam/update-todo-files))
-#+end_src
-
-****** Capture templates
-#+begin_src elisp
-(defun dm/make-roam-template (key folder)
-  `(,key ,folder plain
-    "\nSee:\n- %?"
-    :target (file+head ,(concat (file-name-as-directory folder) "%<%Y%m%d%H%M%S>-${slug}.org")
-                       "#+title: ${title}\nDrafted on: %U\n")
-    :unnarrowed t))
-
-(setq org-roam-capture-templates
-      `(,(dm/make-roam-template "w" "wiki")
-        ,(dm/make-roam-template "l" "literature")
-        ,(dm/make-roam-template "i" "index")
-        ,(dm/make-roam-template "o" ".")))
-#+end_src
-
-****** Bibliography
-For this to work, Zotero has to be set up with the Better BibTex plugin to automatically export to the correct library.
-
-Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation][Tecosaur's config]].
-#+begin_src elisp
-(after! citar
-  (setq org-cite-global-bibliography '("~/Zotero/library.bib")
-        citar-bibliography org-cite-global-bibliography
-        citar-org-roam-subdir "literature"))
-
-(after! oc-csl
-  (setq org-cite-csl-styles-dir "~/Zotero/styles"))
-
-(after! oc
-  (setq org-cite-export-processors '((t csl))))
-#+end_src
-
-***** Guix
-#+begin_src elisp
-(use-package! guix-emacs)
-
-(defvar dm/guix-repo-path "~/src/guix"
-  "Path to locally available guix repository.")
-
-(after! yasnippet
-  (add-to-list 'yas-snippet-dirs (concat dm/guix-repo-path "/etc/snippets")))
-
-(load! "copyright.el" (concat dm/guix-repo-path "/etc") t)
-
-(setq copyright-names-regexp
-      (format "%s <%s>" user-full-name user-mail-address))
-
-;; This config based on: https://amodernist.com/texts/emacs-guix.html
-(use-package buffer-env
+  ;; From Doom Emacs
   :config
-  (add-hook 'hack-local-variables-hook #'buffer-env-update)
-  (add-hook 'comint-mode-hook #'hack-dir-local-variables-non-file-buffer)
-  (add-hook 'eshell-mode-hook #'hack-dir-local-variables-non-file-buffer)
-  :custom
-  (buffer-env-script-name '("manifest.scm")))
+  (advice-add #'pdf-view-mode :around
+	      (lambda (fn &rest args)
+		(if (and (require 'pdf-info nil t)
+			 (or (pdf-info-running-p)
+			     (ignore-errors (pdf-info-check-epdfinfo) t)))
+		    (apply fn args)
+		  ;; If we remain in pdf-view-mode, it'll spit out cryptic errors. This
+		  ;; graceful failure is better UX.
+		  (fundamental-mode)
+		  (message "Viewing PDFs in Emacs requires epdfinfo. Use `M-x pdf-tools-install' to build it"))))
 
-(map!
- :map doom-leader-project-map
- (:desc "Open project eshell" "E" #'project-eshell)
- (:desc "Open project shell" "S" #'project-shell))
+  ;; Despite its namesake, this does not call `pdf-tools-install', it only sets
+  ;; up hooks, auto-mode-alist/magic-mode-alist entries, global modes, and
+  ;; refreshes pdf-view-mode buffers, if any.
+  ;;
+  ;; I avoid calling `pdf-tools-install' directly because `pdf-tools' is easy to
+  ;; prematurely load in the background (e.g. when exporting an org file or by
+  ;; packages like org-pdftools). And I don't want pdf-tools to suddenly block
+  ;; Emacs and spew out compiler output for a few minutes in those cases. It's
+  ;; abysmal UX. The `pdf-view-mode' advice above works around this with a less
+  ;; cryptic failure message, at least.
+  (pdf-tools-install-noverify)
+
+  ;; Enable hiDPI support, but at the cost of memory! See politza/pdf-tools#51
+  (setq pdf-view-use-scaling t
+	pdf-view-use-imagemagick nil))
+
+(use-package org-noter)
+(use-package org-noter-pdftools)
 #+end_src
 
-***** Debbugs
+***** Editing
+****** Apheleia
 #+begin_src elisp
-(use-package! debbugs
-  :commands debbugs-gnu debbugs-gnu-search
+(use-package apheleia
+  :init (apheleia-global-mode 1))
+#+end_src
+
+****** Avy
+#+begin_src elisp
+(use-package avy)
+#+end_src
+
+****** Boon
+#+begin_src elisp
+(use-package multiple-cursors)
+
+(use-package boon-colemak
+  :elpaca boon
+  :after (consult affe)
+  :init (boon-mode)
   :config
-  (setq debbugs-gnu-default-packages '("guix-patches" "guix")))
+  ;; For some reason, using :bind completely breaks boon...
+  (bind-keys
+   :map boon-command-map
+   ("p" . consult-line)
+   ("D" . consult-keep-lines)
+   ;; Registers are sort of more complex repeat commands
+   ("Z" . boon-register-map)
+   :map boon-goto-map
+   ("e" . consult-compile-error)
+   ("l" . consult-goto-line)
+   ("g" . consult-goto-line)
+   ("f" . consult-flymake)
+   ("o" . consult-outline)
+   ("m" . consult-mark)
+   ("k" . consult-global-mark)
+   ("i" . consult-imenu)
+   ("I" . consult-imenu-multi)
+   :map boon-forward-search-map
+   ("D" . consult-locate)
+   ("l" . consult-line)
+   ("L" . consult-line-multi)
+   ("o" . consult-focus-lines)
+   ("f" . affe-find)
+   ("g" . affe-grep)
+   ("h" . consult-isearch-history))
 
-(map! (:map doom-leader-open-map
-       :desc "GNU Debbugs" "G" #'debbugs-gnu)
-
-      (:map doom-leader-search-map
-      :desc "Search GNU Debbugs" "G" #'debbugs-gnu-search))
+  (bind-keys
+   :map boon-command-map
+         :prefix "Z"
+         :prefix-map boon-register-map
+         :prefix-docstring "Boon keymap for register commands."
+         ("s" . consult-register-load)
+         ("t" . consult-register-store)
+         ("f" . consult-register)))
 #+end_src
 
-***** Grammar Checking
+****** Diff-hl
 #+begin_src elisp
-(setq langtool-language-tool-jar
-      (concat dm/profile "/share/languagetool/languagetool-commandline.jar"))
+(use-package diff-hl
+  :init
+  (global-diff-hl-mode)
+  (diff-hl-dired-mode))
 #+end_src
 
-***** Sourcehut
+****** HL-todo
 #+begin_src elisp
-(use-package! srht
+(use-package hl-todo
+  :hook prog-mode)
+#+end_src
+
+****** Syntax/spell checking
+#+begin_src elisp
+(use-package flyspell
+  :elpaca nil ;; Built-in
+  :hook
+  ((text-mode . flyspell-mode)
+   (prog-mode . flyspell-prog-mode)))
+
+(use-package flymake
+  :elpaca nil ;; Built-in
+  :hook prog-mode)
+#+end_src
+
+****** TODO Undo
+Set boon keybinding for easy spammable single undo.
+#+begin_src elisp
+(use-package undo-tree
+  :init (global-undo-tree-mode)
   :config
-  (setq srht-username "dominicm"))
+  (setq undo-tree-history-directory-alist '(("." . "~/.emacs.d/undo/"))))
 #+end_src
 
-***** Markdown TOC
+****** Treesit
+Automatically install treesit grammars, and use enhanced ~*-ts-*~ modes.
 #+begin_src elisp
+(use-package treesit-auto
+  :init (global-treesit-auto-mode)
+  :config
+  (setq treesit-auto-install 'prompt))
+#+end_src
+
+****** Writeroom mode
+#+begin_src elisp
+(use-package writeroom-mode
+  :bind (("C-c z" . writeroom-mode)))
+#+end_src
+
+****** General configuration
+#+begin_src elisp
+(setq
+ ;; Sync clipboard and kill ring
+ yank-pop-change-selection t)
+#+end_src
+
+***** Completion
+****** Cape
+Completion at point functions.
+#+begin_src elisp
+(use-package cape
+  ;; Bind dedicated completion commands
+  ;; Alternative prefix keys: C-c p, M-p, M-+, ...
+  :bind (("C-c p p" . completion-at-point) ;; capf
+         ("C-c p t" . complete-tag)        ;; etags
+         ("C-c p d" . cape-dabbrev)        ;; or dabbrev-completion
+         ("C-c p h" . cape-history)
+         ("C-c p f" . cape-file)
+         ("C-c p k" . cape-keyword)
+         ("C-c p s" . cape-symbol)
+         ("C-c p a" . cape-abbrev)
+         ("C-c p i" . cape-ispell)
+         ("C-c p l" . cape-line)
+         ("C-c p w" . cape-dict)
+         ("C-c p \\" . cape-tex)
+         ("C-c p _" . cape-tex)
+         ("C-c p ^" . cape-tex)
+         ("C-c p &" . cape-sgml)
+         ("C-c p r" . cape-rfc1345))
+  :init
+  ;; Add `completion-at-point-functions', used by `completion-at-point'.
+  ;; (add-to-list 'completion-at-point-functions #'cape-dabbrev)
+  (add-to-list 'completion-at-point-functions #'cape&-file)
+  (add-to-list 'completion-at-point-functions #'cape-history)
+  (add-to-list 'completion-at-point-functions #'cape-keyword)
+  (add-to-list 'completion-at-point-functions #'cape-tex)
+  ;;(add-to-list 'completion-at-point-functions #'cape-sgml)
+  ;;(add-to-list 'completion-at-point-functions #'cape-rfc1345)
+  ;;(add-to-list 'completion-at-point-functions #'cape-abbrev)
+  ;;(add-to-list 'completion-at-point-functions #'cape-ispell)
+  ;;(add-to-list 'completion-at-point-functions #'cape-dict)
+  ;;(add-to-list 'completion-at-point-functions #'cape-symbol)
+  ;;(add-to-list 'completion-at-point-functions #'cape-line)
+  )
+#+end_src
+****** Corfu
+Popup completions.
+#+begin_src elisp
+;; Documentation on selected completion
+(use-package corfu-info
+  :elpaca nil
+  :after corfu)
+(use-package corfu-popupinfo
+  :elpaca nil
+  :after corfu
+  :init (corfu-popupinfo-mode 1))
+;; Quick selection
+(use-package corfu-quick
+  :elpaca nil
+  :after corfu
+  :bind
+  (:map corfu-map
+        ("M-q" . corfu-quick-complete)
+        ("C-q" . corfu-quick-insert)))
+;; Sort by history position
+(use-package corfu-history
+  :elpaca nil
+  :after (corfu savehist)
+  :init (corfu-history-mode 1)
+  :config (add-to-list 'savehist-additional-variables 'corfu-history))
+(use-package corfu
+  :elpaca (corfu :files (:defaults "extensions/*"))
+  :init
+  (global-corfu-mode)
+  :config
+  (setq
+   ;; Aggressive autocomplete
+   corfu-auto t
+   corfu-auto-delay 0
+   corfu-auto-prefix 1
+   ;; TAB cycling
+   corfu-cycle t
+   corfu-preselect 'first)
+
+  ;; Use TAB for cycling, default is `corfu-complete'.
+  :bind
+  (:map corfu-map
+        ("TAB" . corfu-next)
+        ([tab] . corfu-next)
+        ("S-TAB" . corfu-previous)
+        ([backtab] . corfu-previous)))
+#+end_src
+
+****** Marginalia
+Enable rich annotations in completions.
+#+begin_src elisp
+(use-package marginalia
+  :init
+  (marginalia-mode))
+#+end_src
+
+****** Orderless
+#+begin_src elisp
+(use-package orderless
+  :init
+  ;; Fast prefix matching for single completions <4 characters.
+  ;; (defun orderless-fast-dispatch (word index total)
+  ;;   (and (= index 0) (= total 1) (length< word 4)
+  ;;     `(orderless-regexp . ,(concat "^" (regexp-quote word)))))
+
+  ;; (orderless-define-completion-style orderless-fast
+  ;;   (orderless-style-dispatchers '(orderless-fast-dispatch orderless-affix-dispatch))
+  ;;   (orderless-matching-styles '(orderless-literal orderless-regexp)))
+
+  (setq completion-styles '(orderless basic)
+        completion-category-defaults nil
+        completion-category-overrides '((file (styles partial-completion)))))
+#+end_src
+
+****** Savehist
+#+begin_src elisp
+(use-package savehist
+  :elpaca nil ;; Built-in
+  :init
+  (savehist-mode))
+#+end_src
+
+****** Tempel
+Snippets.
+#+begin_src elisp
+(use-package tempel
+  :commands (tempel-expand tempel-complete tempel-insert)
+  :init
+  (add-to-list 'completion-at-point-functions #'tempel-complete))
+
+;; Optional: Add tempel-collection.
+;; The package is young and doesn't have comprehensive coverage.
+(use-package tempel-collection)
+#+end_src
+
+****** Vertico
+#+begin_src elisp
+(use-package vertico
+  :init
+  (vertico-mode)
+  :config
+  (setq vertico-count 18)
+  (set-face-attribute 'vertico-current nil
+		      :background "gainsboro"))
+#+end_src
+
+****** Which-key
+#+begin_src elisp
+;; Display keybindings
+(use-package which-key
+  :init
+  (which-key-mode)
+  :config
+  (setq which-key-frame-max-height 50))
+#+end_src
+
+***** Consult
+#+begin_src elisp
+(use-package consult
+  :bind (;; C-c bindings (mode-specific-map)
+         ("C-c M-x" . consult-mode-command)
+         ("C-c h" . consult-history)
+         ("C-c k" . consult-kmacro)
+         ("C-c m" . consult-man)
+         ("C-c i" . consult-info)
+         ([remap Info-search] . consult-info)
+         ;; C-x bindings (ctl-x-map)
+         ("C-x M-:" . consult-complex-command)     ;; orig. repeat-complex-command
+         ("C-x b" . consult-buffer)                ;; orig. switch-to-buffer
+         ("C-x 4 b" . consult-buffer-other-window) ;; orig. switch-to-buffer-other-window
+         ("C-x 5 b" . consult-buffer-other-frame)  ;; orig. switch-to-buffer-other-frame
+         ("C-x r b" . consult-bookmark)            ;; orig. bookmark-jump
+         ("C-x p b" . consult-project-buffer)      ;; orig. project-switch-to-buffer
+         :map isearch-mode-map
+         ("M-e" . consult-isearch-history)         ;; orig. isearch-edit-string
+         ("M-s e" . consult-isearch-history)       ;; orig. isearch-edit-string
+         ("M-s l" . consult-line)                  ;; needed by consult-line to detect isearch
+         ("M-s L" . consult-line-multi)            ;; needed by consult-line to detect isearch
+         ;; Minibuffer history
+         :map minibuffer-local-map
+         ("M-s" . consult-history)                 ;; orig. next-matching-history-element
+         ("M-r" . consult-history))                ;; orig. previous-matching-history-element
+
+  :init
+  ;; Optionally configure the register formatting. This improves the register
+  ;; preview for `consult-register', `consult-register-load',
+  ;; `consult-register-store' and the Emacs built-ins.
+  (setq register-preview-delay 0.5
+        register-preview-function #'consult-register-format)
+
+  ;; Optionally tweak the register preview window.
+  ;; This adds thin lines, sorting and hides the mode line of the window.
+  (advice-add #'register-preview :override #'consult-register-window)
+
+  ;; Use Consult to select xref locations with preview
+  (setq xref-show-xrefs-function #'consult-xref
+        xref-show-definitions-function #'consult-xref)
+
+  :config
+
+  ;; Optionally configure preview. The default value
+  ;; is 'any, such that any key triggers the preview.
+  ;; (setq consult-preview-key 'any)
+  ;; (setq consult-preview-key "M-.")
+  ;; (setq consult-preview-key '("S-<down>" "S-<up>"))
+  ;; For some commands and buffer sources it is useful to configure the
+  ;; :preview-key on a per-command basis using the `consult-customize' macro.
+  (consult-customize
+   consult-theme :preview-key '(:debounce 0.2 any)
+   consult-ripgrep consult-git-grep consult-grep
+   consult-bookmark consult-recent-file consult-xref
+   consult--source-bookmark consult--source-file-register
+   consult--source-recent-file consult--source-project-recent-file
+   ;; :preview-key "M-."
+   :preview-key '(:debounce 0.4 any))
+
+  ;; Optionally configure the narrowing key.
+  ;; Both < and C-+ work reasonably well.
+  (setq consult-narrow-key "<") ;; "C-+"
+  )
+
+;; Consult users will also want the embark-consult package.
+(use-package embark-consult  :ensure t
+  :hook
+  (embark-collect-mode . consult-preview-at-point-mode))
+
+;; Asynchronous fuzzy-finder for find/grep.
+(use-package affe
+  :config
+  (defun affe-orderless-regexp-compiler (input _type _ignorecase)
+    (setq input (orderless-pattern-compiler input))
+    (cons input (lambda (str) (orderless--highlight input str))))
+  (setq affe-regexp-compiler #'affe-orderless-regexp-compiler))
+#+end_src
+***** Embark
+#+begin_src elisp
+(use-package embark
+  :bind
+  (("C-." . embark-act)         ;; pick some comfortable binding
+   ("C-;" . embark-dwim)        ;; good alternative: M-.
+   ("C-h B" . embark-bindings)) ;; alternative for `describe-bindings'
+
+  :init
+
+  ;; Optionally replace the key help with a completing-read interface
+  (setq prefix-help-command #'embark-prefix-help-command)
+
+  ;; Show the Embark target at point via Eldoc.  You may adjust the Eldoc
+  ;; strategy, if you want to see the documentation from multiple providers.
+  (add-hook 'eldoc-documentation-functions #'embark-eldoc-first-target)
+  ;; (setq eldoc-documentation-strategy #'eldoc-documentation-compose-eagerly)
+
+  :config
+
+  ;; Hide the mode line of the Embark live/completions buffers
+  (add-to-list 'display-buffer-alist
+               '("\\`\\*Embark Collect \\(Live\\|Completions\\)\\*"
+                 nil
+                 (window-parameters (mode-line-format . none)))))
+#+end_src
+***** Mail
+#+begin_src elisp
+(defvar dm/mu4e-bookmarks
+  `((:name "Unread messages"
+           :query "flag:unread AND NOT flag:trashed"
+           :key ?u)
+    (:name "Today's messages"
+           :query "date:today..now AND NOT flag:list"
+           :key ?t)
+    (:name "Flagged"
+           :query "flag:flagged"
+           :key ?f)
+    (:name "Sane Inbox"
+           :query ,(concat
+                    "NOT maildir:/signup/"
+                    " AND NOT from:/.*@edstem.org/"
+                    " AND NOT flag:list"
+                    " AND NOT flag:trashed")
+           :key ?i)
+    (:name "High-volume lists"
+           :query "list:/.*guix.*\.gnu\.org/"
+           :key ?h)
+    (:name "Low-volume lists"
+           :query ,(concat "flag:list"
+                           " AND NOT list:/.*guix.*\.gnu\.org/"
+                           " AND maildir:/personal/")
+           :key ?l)))
+
+(defun make-mu4e-match-func (maildir)
+  (lambda (msg)
+    (when msg
+      (string-match-p (concat "^" maildir)
+                      (mu4e-message-field msg :maildir)))))
+
+(use-package mu4e-actions
+  :elpaca nil
+  :after mu4e
+  :config
+  ;; add git apply actions
+  (add-to-list 'mu4e-view-actions
+               '("GitApply" . mu4e-action-git-apply-patch) t)
+  (add-to-list 'mu4e-view-actions
+               '("MboxGitApply" . mu4e-action-git-apply-mbox) t))
+(use-package mu4e-speedbar
+  :elpaca nil
+  :after mu4e)
+(use-package mu4e-icalendar
+  :elpaca nil
+  :after mu4e
+  :config (mu4e-icalendar-setup))
+(use-package mu4e-contrib
+  :elpaca nil
+  :after mu4e)
+
+(use-package mu4e
+  :elpaca nil ;; Use system mu4e
+  ;; Force mu4e to load immediately so mail can be fetched in the background
+  :demand t
+  :config
+  (bind-keys
+   :map dm/open-map
+   ("m" . mu4e)
+   :map mu4e-headers-mode-map
+   ("l" . mu4e-org-store-and-capture))
+
+  (set-face-attribute 'mu4e-header-highlight-face nil
+		      :background "gainsboro")
+
+  ;; sign mail with PGP
+  (setq mml-secure-openpgp-signers '("44F2D37ED666838793A3CCD1A3DCD91F4C759B63")
+        mm-verify-option 'known)
+  (add-hook 'message-send-hook 'mml-secure-message-sign-pgpmime)
+
+  (setq mu4e-get-mail-command "mbsync -a")
+
+  (setq mu4e-contexts
+        (list
+         (make-mu4e-context
+          :name "Personal"
+          :match-func (make-mu4e-match-func "/personal")
+          :vars `((user-mail-address . "dom@dominicm.dev")
+                  (user-full-name    . "Dominic Martinez")
+                  (smtpmail-smtp-server . "smtp.migadu.com")
+                  (smtpmail-smtp-user . "dom@dominicm.dev")
+                  (smtpmail-smtp-service . 465)
+                  (smtpmail-stream-type . ssl)
+                  (mu4e-drafts-folder . "/personal/Drafts")
+                  (mu4e-sent-folder  . "/personal/Sent")
+                  (mu4e-trash-folder  . "/personal/Trash")
+                  (mu4e-maildir-shortcuts . (("/personal/Inbox" . ?i)))
+                  (mu4e-bookmarks . ,dm/mu4e-bookmarks)))
+
+         (make-mu4e-context
+          :name "Signup"
+          :match-func (make-mu4e-match-func "/signup")
+          :vars `((user-mail-address . "su@dominicm.dev")
+                  (user-full-name    . "Dominic Martinez")
+                  (smtpmail-smtp-server . "smtp.migadu.com")
+                  (smtpmail-smtp-user "su@dominicm.dev")
+                  (smtpmail-smtp-service . 465)
+                  (smtpmail-stream-type . ssl)
+                  (mu4e-drafts-folder . "/signup/Drafts")
+                  (mu4e-sent-folder  . "/signup/Sent")
+                  (mu4e-trash-folder  . "/signup/Trash")
+                  (mu4e-maildir-shortcuts . (("/signup/Inbox" . ?i)
+                                             ("/signup/professional" . ?p)))
+                  (mu4e-bookmarks . ,dm/mu4e-bookmarks)))
+
+         (make-mu4e-context
+          :name "Duke"
+          :match-func (make-mu4e-match-func "/duke")
+          :vars `((user-mail-address . "dcm67@cs.duke.edu")
+                  (user-full-name    . "Dominic Martinez")
+                  (smtpmail-smtp-server . "mail.cs.duke.edu")
+                  (smtpmail-smtp-user "dcm67")
+                  (smtpmail-smtp-service . 465)
+                  (smtpmail-stream-type . ssl)
+                  (mu4e-drafts-folder . "/duke/Drafts")
+                  (mu4e-sent-folder  . "/duke/Sent")
+                  (mu4e-trash-folder  . "/duke/Trash")
+                  (mu4e-maildir-shortcuts . (("/duke/Inbox" . ?i)))
+                  (mu4e-bookmarks . ,(append dm/mu4e-bookmarks
+                                             `((:name "Ed"
+                                                      :query "from:notification@edstem.org"
+                                                      :key ?e)))))))))
+#+end_src
+***** Desktop Management
+#+begin_src elisp
+;; Status
+(display-battery-mode 1)
+(setq display-time-day-and-date t)
+(display-time-mode 1)
+
+(use-package bluetooth)
+#+end_src
+***** Programming
+****** Git
+#+begin_src elisp
+(use-package magit
+  :init (magit-wip-mode)
+  :config
+  (set-face-attribute 'magit-section-highlight nil
+		      :background "gainsboro"))
+#+end_src
+
+****** Gnuplot
+#+begin_src elisp
+(use-package gnuplot)
+#+end_src
+
+****** Markdown
+#+begin_src elisp
+(use-package markdown-mode
+  :config
+  (add-hook 'markdown-mode-hook
+            (lambda () (setq imenu-create-index-function
+                             #'markdown-imenu-create-nested-index))))
+
+;; Fixes the TOC behavior when there is no top-level heading
 (defun dm/fix-markdown-toc (toc-orig)
   (let* ((toc (cdr toc-orig))
          (levels (-map #'car toc))
@@ -3366,160 +3506,98 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
             `(,(- level min-level) . ,header))
           toc)))
 
-(after! markdown-mode
-  (setq markdown-toc-user-toc-structure-manipulation-fn #'dm/fix-markdown-toc
-        markdown-toc-indentation-space 2)
-
-  (add-hook 'markdown-mode-hook
-            (lambda () (setq imenu-create-index-function
-                             #'markdown-imenu-create-nested-index))))
-#+end_src
-
-***** RSS
-#+begin_src elisp
-(after! elfeed
-  (add-hook 'elfeed-search-mode-hook #'elfeed-update))
-(after! elfeed-org
-  (setq rmh-elfeed-org-files (list (concat org-directory "elfeed.org"))))
-#+end_src
-
-***** Whisper
-#+begin_src elisp
-(use-package! whisper
-  :commands whisper-run
+(use-package markdown-toc
+  :after markdown-mode
+  :commands (markdown-toc-generate-toc markdown-toc-generate-or-refresh-toc)
   :config
-  (setq whisper-model (if IS-MOBILE "tiny" "small")
-        whisper-use-threads (if IS-MOBILE nil (/ (num-processors) 2))))
-
-(map!
- :map doom-leader-insert-map
- (:desc "Speech" "S" #'whisper-run))
-#+end_src
-***** Nov.el
-#+begin_src elisp
-(use-package! nov
-  :commands nov-mode
-  :init
-  (add-to-list 'auto-mode-alist '("\\.epub\\'" . nov-mode))
-  (setq nov-text-width 100))
-#+end_src
-
-***** Programming
-****** Git
-#+begin_src elisp
-(after! magit
-  :init (magit-wip-mode))
-#+end_src
-
-****** MIPS
-#+begin_src elisp
-(use-package! mips-mode
-  :commands mips-mode)
-#+end_src
-
-****** Haskell
-#+begin_src elisp
-(after! haskell-language-server
-  (setq lsp-haskell-formatting-provider "ormolu"))
+  (setq markdown-toc-user-toc-structure-manipulation-fn #'dm/fix-markdown-toc
+        markdown-toc-indentation-space 2))
 #+end_src
 
 ****** Skribilo
 #+begin_src elisp
-(use-package! skribe)
+(use-package skribe
+  :elpaca nil)
 #+end_src
 
-**** Emacs Packages
-#+begin_src elisp :tangle ~/.doom.d/packages.el
-;; -*- no-byte-compile: t; -*-
-;;; $DOOMDIR/packages.el
+****** SML
+#+begin_src elisp
+(use-package sml-mode)
+(use-package sml-basis
+  :commands (
+             sml-basis-lookup-type
+             sml-basis-lookup-value
+             sml-basis-lookup-functor
+             sml-basis-lookup-exception
+             sml-basis-lookup-signature
+             sml-basis-lookup-structure))
+#+end_src
+***** Utilities
+****** Devdocs
+#+begin_src elisp
+(use-package devdocs
+  :bind
+  (("C-h D" . devdocs-lookup)))
+#+end_src
 
-;; To install a package with Doom you must declare them here and run 'doom sync'
-;; on the command line, then restart Emacs for the changes to take effect -- or
-;; use 'M-x doom/reload'.
+****** Sourcehut
+#+begin_src elisp
+(use-package srht
+  :config
+  (setq srht-username dm/sourcehut-username))
+#+end_src
 
+****** RSS
+#+begin_src elisp
+(use-package elfeed
+  :config
+  (add-hook 'elfeed-search-mode-hook #'elfeed-update))
+(use-package elfeed-org
+  :after elfeed
+  :config
+  (setq rmh-elfeed-org-files (list (f-join org-directory dm/elfeed-file))))
+#+end_src
+****** Vterm
+#+begin_src elisp
+(use-package vterm
+  :elpaca nil)
+#+end_src
+***** Theme
+#+begin_src elisp
+(load-theme 'modus-operandi)
 
-;; To install SOME-PACKAGE from MELPA, ELPA or emacsmirror:
-;(package! some-package)
+(set-face-attribute 'default nil
+		   :font "Fira Code")
 
-;; To install a package directly from a remote git repo, you must specify a
-;; `:recipe'. You'll find documentation on what `:recipe' accepts here:
-;; https://github.com/radian-software/straight.el#the-recipe-format
-;(package! another-package
-;  :recipe (:host github :repo "username/repo"))
+(add-hook 'prog-mode-hook #'display-line-numbers-mode)
+(add-hook 'text-mode-hook #'display-line-numbers-mode)
+(setq display-line-numbers 'visual)
 
-;; If the package you are trying to install does not contain a PACKAGENAME.el
-;; file, or is located in a subdirectory of the repo, you'll need to specify
-;; `:files' in the `:recipe':
-;(package! this-package
-;  :recipe (:host github :repo "username/repo"
-;           :files ("some-file.el" "src/lisp/*.el")))
+;; Clean up GUI elements
+(tool-bar-mode -1)
+(menu-bar-mode -1)
+(scroll-bar-mode -1)
+(tooltip-mode -1)
+(setq use-dialog-box nil)
 
-;; If you'd like to disable a package included with Doom, you can do so here
-;; with the `:disable' property:
-;(package! builtin-package :disable t)
+(use-package doom-modeline
+  :init (doom-modeline-mode 1))
+(use-package all-the-icons
+  :if (display-graphic-p))
+#+end_src
 
-;; You can override the recipe of a built in package without having to specify
-;; all the properties for `:recipe'. These will inherit the rest of its recipe
-;; from Doom or MELPA/ELPA/Emacsmirror:
-;(package! builtin-package :recipe (:nonrecursive t))
-;(package! builtin-package-2 :recipe (:repo "myfork/package"))
-
-;; Specify a `:branch' to install a package from a particular branch or tag.
-;; This is required for some packages whose default branch isn't 'master' (which
-;; our package manager can't deal with; see radian-software/straight.el#279)
-;(package! builtin-package :recipe (:branch "develop"))
-
-;; Use `:pin' to specify a particular commit to install.
-;(package! builtin-package :pin "1a2b3c4d5e")
-
-
-;; Doom's packages are pinned to a specific commit and updated from release to
-;; release. The `unpin!' macro allows you to unpin single packages...
-;(unpin! pinned-package)
-;; ...or multiple packages
-;(unpin! pinned-package another-pinned-package)
-;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
-;(unpin! t)
-
-;; Only the instructions you need
-(package! mips-mode)
-
-;; Proselint obseletes writegood-mode
-(package! writegood-mode :disable t)
-
-(package! debbugs)
-(package! srht
-  :recipe
-  (:files ("*.el" "lisp/*.el")))
-(package! org-attach-screenshot
-  :recipe (:host github :repo "dfeich/org-screenshot"))
-(package! org-drill)
-(package! org-fc
-  :recipe (:host nil :repo "https://git.sr.ht/~l3kn/org-fc" :files ("*")))
-(package! engrave-faces)
-(package! pinentry)
-(package! bluetooth)
-(package! calfw
-  :recipe (:host github :repo "dominicm00/emacs-calfw" :files ("*")))
-(package! whisper
-  :recipe (:host github :repo "natrys/whisper.el"))
-(package! org-super-agenda)
-;; Use guix emacs-vterm
-(package! vterm :disable t)
-(package! buffer-env)
-(package! nov)
-(package! real-auto-save)
-(package! org-ql)
-(package! gnuplot)
-(package! mu4e :disable t)
+***** Customization
+#+begin_src elisp
+(setq custom-file "~/.emacs.d/custom.el")
+(load custom-file t)
 #+end_src
 
 **** Mbsync Configuration
-#+begin_src text :tangle base/mbsyncrc
+#+begin_src text :tangle base/mbsyncrc :noweb yes
 IMAPAccount personal
 Host imap.migadu.com
 User dom@dominicm.dev
-PassCmd "df-get-secret personal-email-password"
+Pass "<<secret(NAME="personal-email-password")>>"
 SSLType IMAPS
 CertificateFile /etc/ssl/certs/ca-certificates.crt
 
@@ -3543,7 +3621,7 @@ SyncState *
 IMAPAccount signup
 Host imap.migadu.com
 User su@dominicm.dev
-PassCmd "df-get-secret signup-email-password"
+Pass "<<secret(NAME="signup-email-password")>>"
 SSLType IMAPS
 CertificateFile /etc/ssl/certs/ca-certificates.crt
 
@@ -3569,7 +3647,7 @@ SyncState *
 IMAPAccount duke
 Host mail.cs.duke.edu
 User dcm67
-PassCmd "df-get-secret duke-email-password"
+Pass "<<secret(NAME="duke-email-password")>>"
 SSLType IMAPS
 CertificateFile /etc/ssl/certs/ca-certificates.crt
 
@@ -3969,29 +4047,28 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
              (gnu services xorg))
 
 (define-public %dm/xps-9700-operating-system
-  (operating-system
-   (inherit %dm/operating-system)
-   ;; SOF binaries are required for our soundcard
-   (firmware (cons* dm/sof-firmware %dm/firmware))
-   (packages (cons* dm/sof-tools %dm/system-packages))
-   ;; Screw Nvidia
-   (kernel-loadable-modules (list %dm/bbswitch-module))
-   ;; Use laptop power services
-   (services (cons*
-              (simple-service 'yggdrasil-config-service
-                              etc-service-type
-                              `(("yggdrasil-private.conf"
-                                 ,(local-file "./yggdrasil.conf"))))
-              (service kernel-module-loader-service-type
-                       '("bbswitch"))
-              (simple-service 'bbswitch-config etc-service-type
-                              (list `("modprobe.d/bbswitch.conf"
-                                      ,(plain-file
-                                        "bbswitch.conf"
-                                        "options bbswitch load_state=0\n"))))
-              (dm/allow-substitutes %dm/laptop-system-services)))
-   ;; Use colemak keyboard layout
-   (keyboard-layout %colemak-layout)))
+  (operating-system-with-layout
+   %colemak-layout
+   (cons*
+    (simple-service 'yggdrasil-config-service
+                    etc-service-type
+                    `(("yggdrasil-private.conf"
+                       ,(local-file "./yggdrasil.conf"))))
+    (service kernel-module-loader-service-type
+             '("bbswitch"))
+    (simple-service 'bbswitch-config etc-service-type
+                    (list `("modprobe.d/bbswitch.conf"
+                            ,(plain-file
+                              "bbswitch.conf"
+                              "options bbswitch load_state=0\n"))))
+    (dm/allow-substitutes %dm/laptop-system-services))
+   (operating-system
+     (inherit %dm/operating-system)
+     ;; SOF binaries are required for our soundcard
+     (firmware (cons* dm/sof-firmware %dm/firmware))
+     (packages (cons* dm/sof-tools %dm/system-packages))
+     ;; Screw Nvidia
+     (kernel-loadable-modules (list %dm/bbswitch-module)))))
 
 %dm/xps-9700-operating-system
 #+end_src
@@ -4251,7 +4328,6 @@ machine_script_init $1
 
 guix home -L . reconfigure --allow-downgrades machines/${MACHINE}/home.scm
 home-manager switch --flake 'path:nix#dominic'
-doom sync
 
 script_cleanup
 #+end_src
@@ -4313,10 +4389,6 @@ script_cleanup
 script_init
 
 guix pull -C .lock.scm --allow-downgrades
-pushd ~/.emacs.d/
-git fetch && git checkout $(cat ~/.dotfiles/.doom-lock)
-popd
-doom sync
 
 script_cleanup
 #+end_src
@@ -4425,25 +4497,7 @@ guix describe --format=channels > .lock.scm
 
 nix flake update 'path:nix'
 
-pushd ~/.emacs.d/
-branch=$(git rev-parse --abbrev-ref HEAD)
-if [[ $branch != "master" ]]; then
-    echo "On branch ${branch}; skipping doom update"
-    exit 0
-else
-    doom upgrade
-    echo $(git rev-parse HEAD) > ~/.dotfiles/.doom-lock
-fi
-popd
-
 script_cleanup
-#+end_src
-
-** Lock Doom
-#+begin_src shell :tangle bin/df-lock-doom
-pushd ~/.emacs.d/
-echo $(git rev-parse HEAD) > ~/.dotfiles/.doom-lock
-popd
 #+end_src
 
 ** Initialize User
@@ -4479,12 +4533,6 @@ mkdir -p ~/Maildir/duke
 mkdir -p ~/src
 mkdir -p ~/Org/roam
 mkdir -p ~/.bin
-#+end_src
-
-Initialize Doom:
-#+begin_src shell
-git clone https://github.com/doomemacs/doomemacs ~/.emacs.d
-~/.emacs.d/bin/doom install
 #+end_src
 
 Initialize required git repos:
@@ -4605,7 +4653,7 @@ nw=false
 for arg in "$@"; do
     if [ "$arg" = "-nw" ] || [ "$arg" = "-t" ] || [ "$arg" = "--tty" ]
     then
-    	nw=true
+        nw=true
     fi
 done
 
@@ -4617,11 +4665,11 @@ fi
 if [ "$#" -gt "0" ]; then
     # if 'em -' open standard input (e.g. pipe)
     if [[ "$1" == "-" ]]; then
-    	TMP="$(mktemp /tmp/emacsstdin-XXX)"
-    	cat >$TMP
-	args=($args --eval '(let ((b (generate-new-buffer "*stdin*"))) (switch-to-buffer b) (insert-file-contents "'${TMP}'") (delete-file "'${TMP}'"))')
+        TMP="$(mktemp /tmp/emacsstdin-XXX)"
+        cat >$TMP
+        args=($args --eval '(let ((b (generate-new-buffer "*stdin*"))) (switch-to-buffer b) (insert-file-contents "'${TMP}'") (delete-file "'${TMP}'"))')
     else
-	args=($@ $args)
+        args=($@ $args)
     fi
 fi
 #+end_src
