@@ -1718,6 +1718,10 @@ GPG shenanigans
 export GPG_TTY=$(tty)
 #+end_src
 
+#+begin_src shell
+eval $(ssh-agent)
+#+end_src
+
 Conda is a special snowflake and needs to be sourced in interactive shells.
 #+begin_src shell
 source ~/.guix-home/profile/etc/profile.d/conda.sh
@@ -1796,20 +1800,13 @@ authentication.
                         (string-append "allow-emacs-pinentry\n"
                                        "pinentry-program /run/current-system/profile/bin/pinentry-emacs\n"
                                        "allow-loopback-pinentry\n"
-                                       "enable-ssh-support\n"
                                        ;; Cache timeout of 3 hours
                                        "default-cache-ttl 10800\n"
                                        "default-cache-ttl-ssh 10800\n")))
                      (".gnupg/gpg.conf"
                       ,(plain-file
                         "gpg"
-                        (string-append "use-agent\n"
-                                       "keyserver hkps://keys.openpgp.org\n")))))
-
-   ;; Use GnuPG agent for SSH
-   (simple-service 'gpg-ssh-agent-service
-                   home-environment-variables-service-type
-                   `(("SSH_AUTH_SOCK" . "$(gpgconf --list-dirs agent-ssh-socket)")))))
+                        (string-append "keyserver hkps://keys.openpgp.org\n")))))))
 
 (define-public %security-module
   (service-module %security-services))
