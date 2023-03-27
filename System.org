@@ -1176,10 +1176,6 @@ GPG shenanigans
 export GPG_TTY=$(tty)
 #+end_src
 
-#+begin_src shell
-eval $(ssh-agent) >/dev/null
-#+end_src
-
 Conda is a special snowflake and needs to be sourced in interactive shells.
 #+begin_src shell
 source ~/.guix-home/profile/etc/profile.d/conda.sh
@@ -1264,7 +1260,13 @@ authentication.
                      (".gnupg/gpg.conf"
                       ,(plain-file
                         "gpg"
-                        (string-append "keyserver hkps://keys.openpgp.org\n")))))))
+                        (string-append "keyserver hkps://keys.openpgp.org\n")))))
+   ;; Activate the SSH agent
+   (simple-service 'ssh-agent-service
+		   home-shell-profile-service-type
+		   `(,(plain-file
+		       "ssh-agent-init"
+		       "eval \"$(ssh-agent)\" && ssh-add >/dev/null")))))
 
 (define-public %security-module
   (service-module %security-services))
