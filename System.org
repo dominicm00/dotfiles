@@ -2811,6 +2811,75 @@ Snippets.
                  (window-parameters (mode-line-format . none)))))
 #+end_src
 ***** Mail
+****** Background refresh
+Taken mostly from [[https://tecosaur.github.io/emacs-config/config.html#fetching][Tecosaur's config]].
+#+begin_src elisp
+(require 'mu4e)
+
+(defvar mu4e-reindex-request-file "/tmp/mu_reindex_now"
+  "Location of the reindex request, signaled by existence")
+(defvar mu4e-reindex-request-min-separation 5.0
+  "Don't refresh again until this many seconds have elapsed.
+Prevents a series of redisplays from being called (when set to an appropriate value)")
+(defvar mu4e-reindex-request-full-index-separation 1200
+  "Do a non-lazy mu index after this many seconds.
+Ensures mail does not drift heavily out of line with filesystem state.")
+(defvar mu4e-reindex-request--file-watcher nil)
+(defvar mu4e-reindex-request--file-just-deleted nil)
+(defvar mu4e-reindex-request--last-time 0)
+(defvar mu4e-reindex-request--last-full-sync 0)
+
+(advice-add #'mu4e-quit :after
+	    (lambda () (mu4e-reindex-maybe t t)))
+
+(defun mu4e-stop-watching-for-reindex-request ()
+  (if mu4e-reindex-request--file-watcher
+      (file-notify-rm-watch mu4e-reindex-request--file-watcher)))
+
+(defun mu4e-reindex-request--add-watcher ()
+  (setq mu4e-reindex-request--file-just-deleted nil)
+  (setq mu4e-reindex-request--file-watcher
+        (file-notify-add-watch mu4e-reindex-request-file
+                               '(change)
+                               #'mu4e-file-reindex-request)))
+
+(defun mu4e-file-reindex-request (event)
+  "Act based on the existence of `mu4e-reindex-request-file'"
+  (if mu4e-reindex-request--file-just-deleted
+      (mu4e-reindex-request--add-watcher)
+    (when (equal (nth 1 event) 'created)
+      (delete-file mu4e-reindex-request-file)
+      (setq mu4e-reindex-request--file-just-deleted t)
+      (mu4e-reindex-maybe t))))
+
+(defun mu4e-reindex-maybe (&optional new-request force-full-sync)
+  "Run `mu4e--server-index' if it's been more than
+`mu4e-reindex-request-min-seperation'seconds since the last request,"
+  (let ((time-since-last-request (- (float-time)
+                                    mu4e-reindex-request--last-time))
+        (time-since-last-full-sync (- (float-time)
+                                      mu4e-reindex-request--last-full-sync)))
+    (when new-request
+      (setq mu4e-reindex-request--last-time (float-time)))
+    (if (> time-since-last-request mu4e-reindex-request-min-separation)
+        (if (or force-full-sync
+                (> time-since-last-full-sync mu4e-reindex-request-full-index-separation))
+            (progn
+              (message "Performing full sync")
+              (setq mu4e-reindex-request--last-full-sync (float-time))
+              (mu4e--server-index t nil))
+          (mu4e--server-index nil t))
+      (when new-request
+        (run-at-time (* 1.1 mu4e-reindex-request-min-separation) nil
+                     #'mu4e-reindex-maybe)))))
+
+(mu4e-stop-watching-for-reindex-request)
+(when (file-exists-p mu4e-reindex-request-file)
+  (delete-file mu4e-reindex-request-file))
+(mu4e-reindex-request--add-watcher)
+#+end_src
+
+****** General setup
 #+begin_src elisp
 (defvar dm/mu4e-bookmarks
   `((:name "Unread messages"
@@ -2863,6 +2932,19 @@ Snippets.
 (use-package mu4e-contrib
   :elpaca nil
   :after mu4e)
+(use-package mu4e-alert
+  :demand t
+  :config
+  (mu4e-alert-set-default-style 'libnotify)
+  (mu4e-alert-enable-mode-line-display)
+  (mu4e-alert-enable-notifications)
+  (setq mu4e-alert-interesting-mail-query
+        (concat
+         "flag:unread"
+         " AND NOT maildir:/signup/"
+         " AND NOT from:/.*@edstem.org/"
+         " AND NOT flag:list"
+         " AND NOT flag:trashed")))
 
 (use-package mu4e
   :elpaca nil ;; Use system mu4e
@@ -2873,7 +2955,8 @@ Snippets.
    :map dm/open-map
    ("m" . mu4e)
    :map mu4e-headers-mode-map
-   ("l" . mu4e-org-store-and-capture))
+   ("l" . mu4e-org-store-and-capture)
+   ("e" . mu4e-mark-execute-all))
 
   (set-face-attribute 'mu4e-header-highlight-face nil
 		      :background "gainsboro")
@@ -3052,7 +3135,10 @@ Snippets.
 (setq use-dialog-box nil)
 
 (use-package doom-modeline
-  :init (doom-modeline-mode 1))
+  :demand t
+  :config
+  (setq doom-modeline-mu4e t)
+  (doom-modeline-mode 1))
 (use-package all-the-icons
   :if (display-graphic-p))
 #+end_src
