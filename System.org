@@ -1434,6 +1434,12 @@ compile_commands.json*
 :END:
 EXWM config is in another file launched specifically when Emacs is used as a window manager, to avoid interfering with normal operation.
 
+***** GC
+#+begin_src elisp
+;; Enabling EXWM is a memory hog
+(setq gc-cons-threshold 1000000000)
+#+end_src
+
 ***** X Settings
 #+begin_src conf :tangle base/xsettingsd
 Xft/Hinting 1
@@ -1561,6 +1567,8 @@ Xft/RGBA "rgb"
 
 ;; Start network manager applet
 (start-process "nm-applet" "*nm-applet*" "nm-applet")
+
+(setq gc-cons-threshold 800000)
 #+end_src
 
 ***** Picom config
@@ -1731,51 +1739,65 @@ js-beautify
 Cannot run at the same time as the built in package manager, so we need to disable it.
 #+begin_src elisp :tangle ~/.emacs.d/early-init.el
 (setq package-enable-at-startup nil)
+;; Benchmark if installed
+(require 'benchmark-init nil t)
 #+end_src
 
 Installs and activates [[https://github.com/progfolio/elpaca][elpaca]].
 #+begin_src elisp
-  (defvar elpaca-installer-version 0.3)
-  (defvar elpaca-directory (expand-file-name "elpaca/" user-emacs-directory))
-  (defvar elpaca-builds-directory (expand-file-name "builds/" elpaca-directory))
-  (defvar elpaca-repos-directory (expand-file-name "repos/" elpaca-directory))
-  (defvar elpaca-order '(elpaca :repo "https://github.com/progfolio/elpaca.git"
-                                :ref nil
-                                :files (:defaults (:exclude "extensions"))
-                                :build (:not elpaca--activate-package)))
-  (when-let ((repo  (expand-file-name "elpaca/" elpaca-repos-directory))
-             (build (expand-file-name "elpaca/" elpaca-builds-directory))
-             (order (cdr elpaca-order))
-             ((add-to-list 'load-path (if (file-exists-p build) build repo)))
-             ((not (file-exists-p repo))))
-    (condition-case-unless-debug err
-        (if-let ((buffer (pop-to-buffer-same-window "*elpaca-installer*"))
-                 ((zerop (call-process "git" nil buffer t "clone"
-                                       (plist-get order :repo) repo)))
-                 (default-directory repo)
-                 ((zerop (call-process "git" nil buffer t "checkout"
-                                       (or (plist-get order :ref) "--"))))
-                 (emacs (concat invocation-directory invocation-name))
-                 ((zerop (call-process emacs nil buffer nil "-Q" "-L" "." "--batch"
-                                       "--eval" "(byte-recompile-directory \".\" 0 'force)"))))
-            (progn (require 'elpaca)
-                   (elpaca-generate-autoloads "elpaca" repo)
-                   (kill-buffer buffer))
-          (error "%s" (with-current-buffer buffer (buffer-string))))
-      ((error) (warn "%s" err) (delete-directory repo 'recursive))))
-  (require 'elpaca-autoloads)
-  (add-hook 'after-init-hook #'elpaca-process-queues)
-  (elpaca `(,@elpaca-order))
+(defvar elpaca-installer-version 0.3)
+(defvar elpaca-directory (expand-file-name "elpaca/" user-emacs-directory))
+(defvar elpaca-builds-directory (expand-file-name "builds/" elpaca-directory))
+(defvar elpaca-repos-directory (expand-file-name "repos/" elpaca-directory))
+(defvar elpaca-order '(elpaca :repo "https://github.com/progfolio/elpaca.git"
+                              :ref nil
+                              :files (:defaults (:exclude "extensions"))
+                              :build (:not elpaca--activate-package)))
+(when-let ((repo  (expand-file-name "elpaca/" elpaca-repos-directory))
+           (build (expand-file-name "elpaca/" elpaca-builds-directory))
+           (order (cdr elpaca-order))
+           ((add-to-list 'load-path (if (file-exists-p build) build repo)))
+           ((not (file-exists-p repo))))
+  (condition-case-unless-debug err
+      (if-let ((buffer (pop-to-buffer-same-window "*elpaca-installer*"))
+               ((zerop (call-process "git" nil buffer t "clone"
+                                     (plist-get order :repo) repo)))
+               (default-directory repo)
+               ((zerop (call-process "git" nil buffer t "checkout"
+                                     (or (plist-get order :ref) "--"))))
+               (emacs (concat invocation-directory invocation-name))
+               ((zerop (call-process emacs nil buffer nil "-Q" "-L" "." "--batch"
+                                     "--eval" "(byte-recompile-directory \".\" 0 'force)"))))
+          (progn (require 'elpaca)
+                 (elpaca-generate-autoloads "elpaca" repo)
+                 (kill-buffer buffer))
+        (error "%s" (with-current-buffer buffer (buffer-string))))
+    ((error) (warn "%s" err) (delete-directory repo 'recursive))))
+(require 'elpaca-autoloads)
+(add-hook 'after-init-hook #'elpaca-process-queues)
+(elpaca `(,@elpaca-order))
 
-  ;; Install use-package support
-  (elpaca elpaca-use-package
-    ;; Enable :elpaca use-package keyword.
-    (elpaca-use-package-mode)
-    ;; Assume :elpaca t unless otherwise specified.
-    (setq elpaca-use-package-by-default t))
+;; Install use-package support
+(elpaca elpaca-use-package
+  ;; Enable :elpaca use-package keyword.
+  (elpaca-use-package-mode)
+  ;; Assume :elpaca t unless otherwise specified.
+  (setq elpaca-use-package-by-default t))
 
-  ;; Block until current queue processed.
-  (elpaca-wait)
+;; Block until current queue processed.
+(elpaca-wait)
+
+;; Reduce startup time for machines from the last decade
+(setq gc-cons-threshold 1000000000)
+(add-hook 'elpaca-after-init-hook #'(lambda ()
+				      ;; restore after startup
+				      (setq gc-cons-threshold 800000)))
+
+;; Benchmark startup
+(if (featurep 'benchmark-init)
+    (add-hook 'elpaca-after-init-hook 'benchmark-init/deactivate))
+;; Install benchmark-init if it does not exist
+(use-package benchmark-init)
 #+end_src
 
 ***** Libraries
@@ -1867,12 +1889,6 @@ Org-roam files can still be included automatically.")
 ;; Corfu commands are hidden, since they are not supposed to be used via M-x.
 (setq read-extended-command-predicate
       #'command-completion-default-include-p)
-
-;; Reduce startup time for machines from the last decade
-(setq gc-cons-threshold 64000000)
-(add-hook 'after-init-hook #'(lambda ()
-                               ;; restore after startup
-                               (setq gc-cons-threshold 800000)))
 
 ;; From https://www.emacswiki.org/emacs/UnfillParagraph
 ;; Stefan Monnier <foo at acm.org>. It is the opposite of fill-paragraph
