@@ -2183,6 +2183,8 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   :elpaca nil
   :config
   (setq org-cite-export-processors '((t csl))))
+
+(use-package citeproc)
 #+end_src
 
 ****** Calfw
