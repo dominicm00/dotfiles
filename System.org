@@ -2364,6 +2364,10 @@ Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-
     (org-attach-screenshot-defaultinsert linkfilename)))
 
 (use-package org-attach-screenshot
+  :after org
+  :bind
+  (:map org-mode-map
+	("C-c C-S-s" . org-attach-screenshot))
   :config
   (setq org-attach-screenshot-command-line "df-screenshot gui %f"
         org-attach-screenshot-insertfunction #'dm/org-attach-screenshot-insert))
