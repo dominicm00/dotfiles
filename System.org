@@ -2423,7 +2423,9 @@ All SRS functions temporarily modify the drill scope.
   :magic ("%PDF" . pdf-view-mode)
   :config
   (pdf-tools-install t)
+  (add-to-list 'boon-special-mode-list #'pdf-outline-buffer-mode)
 
+  (setq pdf-view-display-size 'fit-page)
   ;; Enable hiDPI support, but at the cost of memory! See politza/pdf-tools#51
   (setq pdf-view-use-scaling t
         pdf-view-use-imagemagick nil))
