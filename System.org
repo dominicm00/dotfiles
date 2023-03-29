@@ -2246,6 +2246,7 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   :after org
   :demand t
   :config
+  (org-roam-db-autosync-mode)
   (bind-keys
    :map dm/notes-map
    ("d t" . org-roam-dailies-goto-today)
