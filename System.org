@@ -1534,7 +1534,7 @@ Xft/RGBA "rgb"
 #+begin_src elisp
 (require 'desktop-environment)
 (unbind-key (kbd "s-l") desktop-environment-mode-map)
-(desktop-environment-mode 1)
+(desktop-environment-mode)
 (setq desktop-environment-screenshot-command "flameshot full"
       desktop-environment-screenshot-partial-command "flameshot gui"
       desktop-environment-volume-get-command "pamixer --get-volume"
@@ -1546,7 +1546,7 @@ Xft/RGBA "rgb"
       desktop-environment-volume-set-command "df-control-volume %s"
       desktop-environment-volume-toggle-command "pamixer --toggle-mute")
 (require 'pulseaudio-control)
-(pulseaudio-control-display-mode 1)
+(pulseaudio-control-display-mode)
 #+end_src
 
 ***** Activation
@@ -1860,7 +1860,7 @@ Org-roam files can still be included automatically.")
 
 ;; This shouldn't even be a config
 (setq global-auto-revert-non-file-buffers t)
-(global-auto-revert-mode 1)
+(global-auto-revert-mode)
 
 ;; Bruh, 8?
 (setq tab-width 4)
@@ -2131,7 +2131,7 @@ Captured on: %U"
 
 (use-package org-super-agenda
   :after org
-  :init (org-super-agenda-mode 1)
+  :init (org-super-agenda-mode)
   :config
   (setq org-agenda-skip-scheduled-if-done t)
   (advice-add 'org-agenda :before #'org-agenda-update-custom-commands)
@@ -2443,7 +2443,7 @@ All SRS functions temporarily modify the drill scope.
 ****** Apheleia
 #+begin_src elisp
 (use-package apheleia
-  :init (apheleia-global-mode 1))
+  :init (apheleia-global-mode))
 #+end_src
 
 ****** Avy
@@ -2617,7 +2617,7 @@ Popup completions.
 (use-package corfu-history
   :elpaca nil
   :after (corfu savehist)
-  :init (corfu-history-mode 1)
+  :init (corfu-history-mode)
   :config (add-to-list 'savehist-additional-variables 'corfu-history))
 (use-package corfu
   :elpaca (corfu :files (:defaults "extensions/*"))
@@ -3026,9 +3026,9 @@ Ensures mail does not drift heavily out of line with filesystem state.")
 ***** Desktop Management
 #+begin_src elisp
 ;; Status
-(display-battery-mode 1)
+(display-battery-mode)
 (setq display-time-day-and-date t)
-(display-time-mode 1)
+(display-time-mode)
 
 (use-package bluetooth)
 #+end_src
@@ -3142,7 +3142,7 @@ Ensures mail does not drift heavily out of line with filesystem state.")
   :demand t
   :config
   (setq doom-modeline-mu4e t)
-  (doom-modeline-mode 1))
+  (doom-modeline-mode))
 (use-package all-the-icons
   :if (display-graphic-p))
 #+end_src
