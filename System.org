@@ -2029,6 +2029,8 @@ Org-roam files can still be included automatically.")
      (gnuplot . t)
      (latex . t)))
 
+  (setq org-babel-python-command "python3")
+
   (setq org-capture-templates
         `(("i" "Inbox" entry (file ,(f-join org-directory dm/org-inbox-file))
            "* %?
