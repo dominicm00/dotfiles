@@ -2479,9 +2479,6 @@ All SRS functions temporarily modify the drill scope.
 (use-package org-noter)
 (use-package org-noter-pdftools
   :after (org-noter pdf-tools))
-(use-package org-noter-nov
-  :elpaca nil
-  :after (org-noter nov))
 #+end_src
 
 ***** Editing
