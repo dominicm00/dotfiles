@@ -1813,6 +1813,18 @@ Helper libraries are loaded and installed before anything else.
 (elpaca-wait)
 #+end_src
 
+***** Boon
+Setup boon first so that other packages can setup keybindings.
+#+begin_src elisp
+(use-package multiple-cursors)
+
+(use-package boon-colemak
+  :elpaca boon
+  :init (boon-mode))
+
+(elpaca-wait)
+#+end_src
+
 ***** Variables
 #+begin_src elisp
 (defvar dm/profile "~/.guix-home/profile"
@@ -2486,51 +2498,6 @@ All SRS functions temporarily modify the drill scope.
 (use-package avy)
 #+end_src
 
-****** Boon
-#+begin_src elisp
-(use-package multiple-cursors)
-
-(use-package boon-colemak
-  :elpaca boon
-  :after consult
-  :init (boon-mode)
-  :config
-  ;; For some reason, using :bind completely breaks boon...
-  (bind-keys
-   :map boon-command-map
-   ("p" . consult-line)
-   ("D" . consult-keep-lines)
-   ;; Registers are sort of more complex repeat commands
-   ("Z" . boon-register-map)
-   :map boon-goto-map
-   ("e" . consult-compile-error)
-   ("l" . consult-goto-line)
-   ("g" . consult-goto-line)
-   ("f" . consult-flymake)
-   ("o" . consult-outline)
-   ("m" . consult-mark)
-   ("k" . consult-global-mark)
-   ("i" . consult-imenu)
-   ("I" . consult-imenu-multi)
-   :map boon-forward-search-map
-   ("D" . consult-locate)
-   ("l" . consult-line)
-   ("L" . consult-line-multi)
-   ("o" . consult-focus-lines)
-   ("f" . consult-find)
-   ("g" . consult-ripgrep)
-   ("h" . consult-isearch-history))
-
-  (bind-keys
-   :map boon-command-map
-         :prefix "Z"
-         :prefix-map boon-register-map
-         :prefix-docstring "Boon keymap for register commands."
-         ("s" . consult-register-load)
-         ("t" . consult-register-store)
-         ("f" . consult-register)))
-#+end_src
-
 ****** Diff-hl
 #+begin_src elisp
 (use-package diff-hl
@@ -2770,7 +2737,32 @@ Snippets.
          ;; Minibuffer history
          :map minibuffer-local-map
          ("M-s" . consult-history)                 ;; orig. next-matching-history-element
-         ("M-r" . consult-history))                ;; orig. previous-matching-history-element
+         ("M-r" . consult-history)                 ;; orig. previous-matching-history-element
+         :map boon-command-map
+         ("p" . consult-line)
+         ("D" . consult-keep-lines)
+         ;; Registers are sort of more complex repeat commands
+         ("Z s" . consult-register-load)
+         ("Z t" . consult-register-store)
+         ("Z f" . consult-register)
+         :map boon-goto-map
+         ("e" . consult-compile-error)
+         ("l" . consult-goto-line)
+         ("g" . consult-goto-line)
+         ("f" . consult-flymake)
+         ("o" . consult-outline)
+         ("m" . consult-mark)
+         ("k" . consult-global-mark)
+         ("i" . consult-imenu)
+         ("I" . consult-imenu-multi)
+         :map boon-forward-search-map
+         ("D" . consult-locate)
+         ("l" . consult-line)
+         ("L" . consult-line-multi)
+         ("o" . consult-focus-lines)
+         ("f" . consult-find)
+         ("g" . consult-ripgrep)
+         ("h" . consult-isearch-history))
 
   :init
   ;; Optionally configure the register formatting. This improves the register
