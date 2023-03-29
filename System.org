@@ -2467,6 +2467,8 @@ All SRS functions temporarily modify the drill scope.
   (add-to-list 'boon-special-mode-list #'calibredb-search-mode)
   (add-to-list 'boon-special-mode-list #'calibredb-show-mode)
   (add-to-list 'boon-special-mode-list #'calibredb-edit-annotation-mode)
+  (set-face-attribute 'calibredb-title-face nil
+		      :inherit nil)
   (setq
    calibredb-title-width 70
    calibredb-format-width 12
