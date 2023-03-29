@@ -2449,11 +2449,7 @@ All SRS functions temporarily modify the drill scope.
 (defun dm/calibredb-find-book ()
   (interactive)
   (let* (
-	 (books (calibredb-candidates))
-	 (book-to-completion
-	  (lambda (book)
-	    (cons (car book) (cdr book))))
-	 (book-collection (-map book-to-completion books))
+	 (book-collection (calibredb-candidates))
 	 (book-name (completing-read "Book: " book-collection nil t))
 	 (candidate (cdr (assoc book-name book-collection))))
     (calibredb-find-file candidate)))
