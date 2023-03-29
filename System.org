@@ -2431,6 +2431,38 @@ All SRS functions temporarily modify the drill scope.
 (use-package nov
   :mode ("\\.epub\\'" . nov-mode))
 
+(defun dm/calibredb-find-book ()
+  (interactive)
+  (let* (
+	 (books (calibredb-candidates))
+	 (book-to-completion
+	  (lambda (book)
+	    (cons (car book) (cdr book))))
+	 (book-collection (-map book-to-completion books))
+	 (book-name (completing-read "Book: " book-collection nil t))
+	 (candidate (cdr (assoc book-name book-collection))))
+    (calibredb-find-file candidate)))
+
+(use-package calibredb
+  :commands (calibredb-candidates calibredb-find-file)
+  :bind
+  (:map dm/open-map
+	:prefix "b"
+	:prefix-map dm/book-map
+	:prefix-docstring "Books"
+	("b" . dm/calibredb-find-book)
+	("l" . calibredb))
+  :config
+  (add-to-list 'boon-special-mode-list #'calibredb-search-mode)
+  (add-to-list 'boon-special-mode-list #'calibredb-show-mode)
+  (add-to-list 'boon-special-mode-list #'calibredb-edit-annotation-mode)
+  (setq
+   calibredb-title-width 70
+   calibredb-format-width 12
+   calibredb-root-dir (f-join dm/files-directory "Calibre_library/")
+   calibredb-db-dir (expand-file-name "metadata.db" calibredb-root-dir)
+   calibredb-library-alist `((,calibredb-root-dir))))
+
 (use-package org-noter)
 (use-package org-noter-pdftools
   :after (org-noter pdf-tools))
