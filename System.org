@@ -2489,7 +2489,7 @@ All SRS functions temporarily modify the drill scope.
 
 (use-package boon-colemak
   :elpaca boon
-  :after (consult affe)
+  :after consult
   :init (boon-mode)
   :config
   ;; For some reason, using :bind completely breaks boon...
@@ -2514,8 +2514,8 @@ All SRS functions temporarily modify the drill scope.
    ("l" . consult-line)
    ("L" . consult-line-multi)
    ("o" . consult-focus-lines)
-   ("f" . affe-find)
-   ("g" . affe-grep)
+   ("f" . consult-find)
+   ("g" . consult-ripgrep)
    ("h" . consult-isearch-history))
 
   (bind-keys
@@ -2811,14 +2811,6 @@ Snippets.
 (use-package embark-consult  :ensure t
   :hook
   (embark-collect-mode . consult-preview-at-point-mode))
-
-;; Asynchronous fuzzy-finder for find/grep.
-(use-package affe
-  :config
-  (defun affe-orderless-regexp-compiler (input _type _ignorecase)
-    (setq input (orderless-pattern-compiler input))
-    (cons input (lambda (str) (orderless--highlight input str))))
-  (setq affe-regexp-compiler #'affe-orderless-regexp-compiler))
 #+end_src
 ***** Embark
 #+begin_src elisp
