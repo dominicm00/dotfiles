@@ -3134,6 +3134,15 @@ Ensures mail does not drift heavily out of line with filesystem state.")
 (use-package vterm
   :elpaca nil)
 #+end_src
+****** Trashed
+Manage system trash can.
+#+begin_src elisp
+(use-package trashed
+  :bind
+  (:map dm/open-map
+	("t" . trashed)))
+#+end_src
+
 ***** Theme
 #+begin_src elisp
 (load-theme 'modus-operandi)
