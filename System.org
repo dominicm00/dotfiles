@@ -2539,6 +2539,16 @@ Automatically install treesit grammars, and use enhanced ~*-ts-*~ modes.
   (setq treesit-auto-install 'prompt))
 #+end_src
 
+****** Whisper
+#+begin_src elisp
+(use-package whisper
+  :elpaca (whisper :host github :repo "natrys/whisper.el")
+  :bind ("C-c r" . whisper-run)
+  :config
+  (setq whisper-model "small"
+	whisper-use-threads (/ (num-processors) 2)))
+#+end_src
+
 ****** Writeroom mode
 #+begin_src elisp
 (use-package writeroom-mode
