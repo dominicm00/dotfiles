@@ -1450,9 +1450,10 @@ Xft/RGBA "rgb"
 #+end_src
 
 ***** Mouse focus
+This seems severely broken on EXWM right now.
 #+begin_src elisp
-(setq mouse-autoselect-window t
-      focus-follows-mouse t)
+;;(setq mouse-autoselect-window t
+;;      focus-follows-mouse t)
 #+end_src
 
 ***** Helpers
