@@ -1828,15 +1828,15 @@ Setup boon first so that other packages can setup keybindings.
 
 ***** Variables
 #+begin_src elisp
-(defvar dm/profile "~/.guix-home/profile"
+(defvar dm/profile "~/.guix-home/profile/"
   "Path to guix profile with installed applications.")
-(defvar dm/files-directory "~/Files"
+(defvar dm/files-directory "~/Files/"
   "Path to synced files directory.")
-(defvar dm/org-directory "~/Files/Org"
+(defvar dm/org-directory "~/Files/Org/"
   "Path to org mode files.")
-(defvar dm/org-roam-directory "~/Files/Org/roam"
+(defvar dm/org-roam-directory "~/Files/Org/roam/"
   "Path to org-roam files.")
-(defvar dm/org-attach-directory "~/Files/Org/.attach"
+(defvar dm/org-attach-directory "~/Files/Org/.attach/"
   "Path to org attachments.")
 
 (defvar dm/org-inbox-file "Inbox.org"
@@ -2377,7 +2377,7 @@ Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-
 #+begin_src elisp
 (defun dm/org-attach-screenshot-insert (linkfilename)
   "Insert an image link, possibly as an org attachment"
-  (if (string-match org-attach-id-dir linkfilename)
+  (if (string-match (f-base org-attach-id-dir) linkfilename)
       (insert (concat "[[attachment:" linkfilename "]]"))
     (org-attach-screenshot-defaultinsert linkfilename)))
 
