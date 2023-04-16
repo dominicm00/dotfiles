@@ -1220,7 +1220,7 @@ alias la='ls -lah'
 alias df='df -h'
 alias grep='grep --color=auto'
 eval "$(zoxide init zsh)"
-alias rm='echo "You really should use tp instead, but if you have to use \rm."; false'
+alias rm='echo "You really should use tp instead, but if you have to use \\rm."; false'
 alias tp='trash-put'
 #+end_src
 
