@@ -2378,7 +2378,7 @@ Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-
 (defun dm/org-attach-screenshot-insert (linkfilename)
   "Insert an image link, possibly as an org attachment"
   (if (string-match (f-base org-attach-id-dir) linkfilename)
-      (insert (concat "[[attachment:" linkfilename "]]"))
+      (insert (concat "[[attachment:" (f-filename linkfilename) "]]"))
     (org-attach-screenshot-defaultinsert linkfilename)))
 
 (use-package org-attach-screenshot
