@@ -635,8 +635,9 @@ custom layout has thus-far been a huge pain.
    playerctl
    pamixer
    pulseaudio
-   ;; TODO: hooks for EXWM
    xrandr
+   arandr
+   autorandr
    network-manager-applet
 
    ;; File system utils
@@ -1461,6 +1462,8 @@ This seems severely broken on EXWM right now.
 (require 'exwm)
 (require 'exwm-config)
 (require 'exwm-systemtray)
+(require 'exwm-randr)
+
 ;; Set the initial workspace number.
 (unless (get 'exwm-workspace-number 'saved-value)
   (setq exwm-workspace-number 4))
@@ -1559,6 +1562,8 @@ This seems severely broken on EXWM right now.
 (start-process "xsettingsd" nil "xsettingsd" "-c" "~/.config/xsettingsd")
 
 (exwm-systemtray-enable)
+(exwm-randr-enable)
+
 ;; Enable EXWM
 (exwm-enable)
 ;; Other configurations
