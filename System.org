@@ -3691,9 +3691,7 @@ TODO: extract ~conditionally-replace-mesa~ into a utility module.
 
 (define-public %dm/xps-9700-home-environment
   (home-environment
-   (packages (cons*
-              firefox/wayland
-              %dm/home-packages))
+   (packages %dm/home-packages)
    (services (cons*
               (simple-service 'x-config-service
                               home-xdg-configuration-files-service-type
@@ -3800,9 +3798,7 @@ Xft.dpi: 192
 
 (define-public %dm/phanteks-desktop-home-environment
   (home-environment
-   (packages (cons*
-              (replace-mesa firefox)
-              %dm/nvidia-home-packages))
+   (packages %dm/nvidia-home-packages)
    (services (cons*
               (machine-service "phanteks-desktop")
               %dm/home-services))))
