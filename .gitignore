@@ -27,6 +27,9 @@
 !certs/
 !certs/*
 !certs/**/*
+!nixos/
+!nixos/*
+!nixos/**/*
 
 # Still ignore emacs artifacts
 *~

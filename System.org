@@ -2495,7 +2495,9 @@ All SRS functions temporarily modify the drill scope.
 ****** GTD
 #+begin_src elisp
 (use-package org-gtd
-  :init (org-gtd-mode)
+  :init
+  (setq org-gtd-update-ack "3.0.0")
+  (org-gtd-mode)
   :config
   (setq org-gtd-directory (f-join org-directory "gtd")))
 #+end_src
@@ -2586,6 +2588,13 @@ Automatically install treesit grammars, and use enhanced ~*-ts-*~ modes.
 (setq
  ;; Sync clipboard and kill ring
  yank-pop-change-selection t)
+#+end_src
+
+****** Languages
+******* Nix
+#+begin_src elisp
+(use-package nix-mode
+  :mode ("\\.nix\\'" . nix-mode))
 #+end_src
 
 ***** Completion
@@ -3416,71 +3425,6 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
 (define-public %nix-module
   (home-module (list nix) %nix-services))
-#+end_src
-
-#+begin_src nix :tangle nix/flake.nix
-{
-  description = "Personal Home Manager configuration";
-
-  inputs = {
-    # Specify the source of Home Manager and Nixpkgs.
-    nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
-    home-manager = {
-      url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
-
-  outputs = { nixpkgs, home-manager, ... }:
-    let
-      system = "x86_64-linux";
-      pkgs = import nixpkgs {
-        inherit system;
-        config.allowUnfree = true;
-      };
-    in {
-      homeConfigurations.dominic = home-manager.lib.homeManagerConfiguration {
-        inherit pkgs;
-
-        # Specify your home configuration modules here, for example,
-        # the path to your home.nix.
-        modules = [
-          ./home.nix
-        ];
-      };
-    };
-}
-#+end_src
-
-#+begin_src nix :tangle nix/home.nix :noweb yes
-{ config, pkgs, ... }:
-
-{
-  # Home Manager needs a bit of information about you and the
-  # paths it should manage.
-  home.username = "dominic";
-  home.homeDirectory = "/home/dominic";
-  xdg.stateHome = "/home/dominic/.local/var/lib";
-
-  # This value determines the Home Manager release that your
-  # configuration is compatible with. This helps avoid breakage
-  # when a new Home Manager release introduces backwards
-  # incompatible changes.
-  #
-  # You can update Home Manager without changing this value. See
-  # the Home Manager release notes for a list of state version
-  # changes in each release.
-  home.stateVersion = "22.05";
-
-  # Let Home Manager install and manage itself.
-  programs.home-manager.enable = true;
-
-  home.packages = with pkgs; [
-    <<nix-packages>>
-  ] ++ (with pkgs.nodePackages; [
-    <<nix-node-packages>>
-  ]);
-}
 #+end_src
 
 *** Conda
@@ -4364,6 +4308,425 @@ if [[ $1 -lt 0 ]]; then
 fi
 
 pamixer $flag $vol
+#+end_src
+
+* Nix
+** Config
+*** Flake
+#+begin_src nix :tangle nixos/flake.nix
+{
+  description = "Dominic's nix configuration";
+
+  inputs = {
+    # Nixpkgs
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-23.05";
+
+    # Home manager
+    home-manager.url = "github:nix-community/home-manager/release-23.05";
+    home-manager.inputs.nixpkgs.follows = "nixpkgs";
+
+    # TODO: Add any other flake you might need
+    # hardware.url = "github:nixos/nixos-hardware";
+
+    # Shameless plug: looking for a way to nixify your themes and make
+    # everything match nicely? Try nix-colors!
+    # nix-colors.url = "github:misterio77/nix-colors";
+  };
+
+  outputs = { nixpkgs, home-manager, ... }@inputs: {
+    # NixOS configuration entrypoint
+    # Available through 'nixos-rebuild --flake .#your-hostname'
+    nixosConfigurations = {
+      nixos = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs; }; # Pass flake inputs to our config
+        # > Our main nixos configuration file <
+        modules = [ ./configuration.nix ];
+      };
+    };
+  };
+}
+#+end_src
+
+*** System
+#+begin_src nix :tangle nixos/configuration.nix
+# Edit this configuration file to define what should be installed on
+# your system.  Help is available in the configuration.nix(5) man page
+# and in the NixOS manual (accessible by running ‘nixos-help’).
+
+{ config, pkgs, inputs, lib, ... }:
+
+{
+  imports =
+    [
+      # Include the results of the hardware scan.
+      /etc/nixos/hardware-configuration.nix
+      # Import home-manager's NixOS module
+      inputs.home-manager.nixosModules.home-manager
+    ];
+
+  # Bootloader.
+  boot.loader.systemd-boot.enable = true;
+  boot.loader.efi.canTouchEfiVariables = true;
+
+  # Setup keyfile
+  boot.initrd.secrets = {
+    "/crypto_keyfile.bin" = null;
+  };
+
+  networking.hostName = "nixos"; # Define your hostname.
+  # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
+
+  # Configure network proxy if necessary
+  # networking.proxy.default = "http://user:password@proxy:port/";
+  # networking.proxy.noProxy = "127.0.0.1,localhost,internal.domain";
+
+  # Enable networking
+  networking.networkmanager.enable = true;
+
+  # Set your time zone.
+  time.timeZone = "America/New_York";
+
+  # Select internationalisation properties.
+  i18n.defaultLocale = "en_US.UTF-8";
+
+  i18n.extraLocaleSettings = {
+    LC_ADDRESS = "en_US.UTF-8";
+    LC_IDENTIFICATION = "en_US.UTF-8";
+    LC_MEASUREMENT = "en_US.UTF-8";
+    LC_MONETARY = "en_US.UTF-8";
+    LC_NAME = "en_US.UTF-8";
+    LC_NUMERIC = "en_US.UTF-8";
+    LC_PAPER = "en_US.UTF-8";
+    LC_TELEPHONE = "en_US.UTF-8";
+    LC_TIME = "en_US.UTF-8";
+  };
+
+  # Enable the X11 windowing system.
+  services.xserver.enable = true;
+
+  # Enable the GNOME Desktop Environment.
+  services.xserver.displayManager.gdm.enable = true;
+  services.xserver.desktopManager.gnome.enable = true;
+
+  # Configure keymap in X11
+  services.xserver = {
+    layout = "us";
+    xkbVariant = "colemak_dh";
+  };
+
+  # Enable CUPS to print documents.
+  services.printing.enable = true;
+
+  # Other services
+  services.kubo.enable = true;
+
+  # Enable sound with pipewire.
+  sound.enable = true;
+  hardware.pulseaudio.enable = false;
+  security.rtkit.enable = true;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+    # If you want to use JACK applications, uncomment this
+    #jack.enable = true;
+
+    # use the example session manager (no others are packaged yet so this is enabled by default,
+    # no need to redefine it in your config for now)
+    #media-session.enable = true;
+  };
+
+  # Enable touchpad support (enabled default in most desktopManager).
+  # services.xserver.libinput.enable = true;
+
+  # Define a user account. Don't forget to set a password with ‘passwd’.
+  users.users.dominicm = {
+    isNormalUser = true;
+    description = "Dominic Martinez";
+    extraGroups = [ "networkmanager" "wheel" ];
+  };
+
+  # Enable automatic login for the user.
+  services.xserver.displayManager.autoLogin.enable = true;
+  services.xserver.displayManager.autoLogin.user = "dominicm";
+
+  # Workaround for GNOME autologin: https://github.com/NixOS/nixpkgs/issues/103746#issuecomment-945091229
+  systemd.services."getty@tty1".enable = false;
+  systemd.services."autovt@tty1".enable = false;
+
+  # Allow unfree packages
+  nixpkgs.config.allowUnfree = true;
+
+  # List packages installed in system profile. To search, run:
+  # $ nix search wget
+  environment.systemPackages = with pkgs; [
+    vim
+    git
+  ];
+
+  programs.gnupg.agent = {
+    enable = true;
+    pinentryFlavor = "gnome3";
+  };
+  hardware.gpgSmartcards.enable = true;
+  services.emacs = {
+    enable = true;
+    defaultEditor = true;
+    package = pkgs.emacs29;
+  };
+
+  # List services that you want to enable:
+  services.openssh.enable = true;
+  services.fprintd.enable = true;
+
+  # Make sure opengl is enabled
+  hardware.opengl = {
+    enable = true;
+    driSupport = true;
+    driSupport32Bit = true;
+  };
+
+  # Tell Xorg to use the nvidia driver
+  services.xserver.videoDrivers = ["nvidia"];
+  hardware.nvidia = {
+
+    # Modesetting is needed for most wayland compositors
+    modesetting.enable = true;
+
+    # Use the open source version of the kernel module
+    # Only available on driver 515.43.04+
+    open = true;
+
+    # Enable the nvidia settings menu
+    nvidiaSettings = true;
+
+    # Optionally, you may need to select the appropriate driver version for your specific GPU.
+    package = config.boot.kernelPackages.nvidiaPackages.stable;
+  };
+
+  # Open ports in the firewall.
+  # networking.firewall.allowedTCPPorts = [ ... ];
+  # networking.firewall.allowedUDPPorts = [ ... ];
+  # Or disable the firewall altogether.
+  # networking.firewall.enable = false;
+
+  home-manager = {
+    extraSpecialArgs = { inherit inputs; };
+    users = {
+      dominicm = import ./home.nix;
+    };
+  };
+
+  # This value determines the NixOS release from which the default
+  # settings for stateful data, like file locations and database versions
+  # on your system were taken. It‘s perfectly fine and recommended to leave
+  # this value at the release version of the first install of this system.
+  # Before changing this value read the documentation for this option
+  # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
+  system.stateVersion = "23.05"; # Did you read the comment?
+}
+#+end_src
+
+*** Home
+#+begin_src nix :tangle nixos/home.nix
+{ inputs, lib, config, pkgs, ... }: {
+  # You can import other home-manager modules here
+  imports = [
+    # If you want to use home-manager modules from other flakes (such as nix-colors):
+    # inputs.nix-colors.homeManagerModule
+
+    # You can also split up your configuration and import pieces of it here:
+    # ./nvim.nix
+  ];
+
+  nixpkgs = {
+    # You can add overlays here
+    overlays = [
+      # If you want to use overlays exported from other flakes:
+      # neovim-nightly-overlay.overlays.default
+
+      # Or define it inline, for example:
+      # (final: prev: {
+      #   hi = final.hello.overrideAttrs (oldAttrs: {
+      #     patches = [ ./change-hello-to-hi.patch ];
+      #   });
+      # })
+    ];
+    # Configure your nixpkgs instance
+    config = {
+      # Disable if you don't want unfree packages
+      allowUnfree = true;
+      # Workaround for https://github.com/nix-community/home-manager/issues/2942
+      allowUnfreePredicate = (_: true);
+    };
+  };
+
+  home = {
+    username = "dominicm";
+    homeDirectory = "/home/dominicm";
+  };
+
+  # Services
+  services.syncthing = {
+    enable = true;
+    tray.enable = true;
+  };
+
+  # Add stuff for your user as you see fit:
+  # programs.neovim.enable = true;
+  home.packages = with pkgs; [
+    # Applications
+    firefox
+    _1password-gui
+    koreader
+    pdfmixtool
+    zotero
+    speedcrunch
+    libreoffice
+    inkscape
+    gimp
+    vlc
+    mpv
+    handbrake
+    ffmpeg
+    audacity
+    xournalpp
+    calibre
+    okular
+    nyxt
+
+    # Utilities
+    fd
+    fzf
+    ripgrep
+    ripgrep-all
+    yubikey-manager
+    yubikey-personalization
+
+    # Networking
+    mullvad
+
+    # Coding
+    llvmPackages_16.libcxxClang
+    cmake
+    ninja
+    gnumake
+    gdb
+    python3
+    rustc
+    cargo
+    go
+    perl
+    sbcl
+    android-tools
+    zeal
+    nodejs
+
+    # Emacs packages
+    ## Editing
+    aspell
+    aspellDicts.en
+    aspellDicts.en-computers
+    aspellDicts.en-science
+    black
+    editorconfig-core-c
+    emacsPackages.vterm
+    graphviz
+    isort
+    languagetool
+    mu
+    nixfmt
+    pandoc
+    proselint
+    rust-analyzer
+    rustfmt
+    shellcheck
+    texlive.combined.scheme-full
+    html-tidy
+    nodePackages.typescript
+    nodePackages.bash-language-server
+    nodePackages.pyright
+    nodePackages.typescript-language-server
+    nodePackages.yaml-language-server
+    nodePackages.eslint
+    nodePackages.stylelint
+    nodePackages.js-beautify
+    nodePackages.yarn
+    nodePackages.prettier
+
+    ## Mail
+    gnutls
+    isync
+
+    ## Utilities
+    flameshot            # org screenshots
+    gnuplot              # org plots
+    imagemagick          # mu4e org messages
+    sqlite               # org roam
+    wordnet              # offline dictionary
+  ];
+
+  # Services
+
+  # Enable home-manager and git
+  programs.home-manager.enable = true;
+  programs.git = {
+    enable = true;
+    difftastic.enable = true;
+    extraConfig = {
+      init.defaultBranch = "main";
+      user.signingKey = "44F2D37ED666838793A3CCD1A3DCD91F4C759B63";
+      sendemail = {
+        from = "Dominic Martinez <dom@dominicm.dev>";
+        smtpserver = "smtp.migadu.com";
+        smtpuser = "dom@dominicm.dev";
+        smtpencryption = "ssl";
+        smtpserverport = "465";
+      };
+      credential = {
+        user = "dom@dominicm.dev";
+        helper = "store";
+      };
+      github.user = "dominicm00";
+      gitlab.user = "dominicm00";
+    };
+    ignores = [
+      "*~"
+      "*.elc"
+      ".\#*"
+      ".org-id-locations"
+      "compile_commands.json*"
+      ".cache/"
+    ];
+  };
+
+  # Nicely reload system units when changing configs
+  systemd.user.startServices = "sd-switch";
+
+  # https://nixos.wiki/wiki/FAQ/When_do_I_update_stateVersion
+  home.stateVersion = "23.05";
+}
+#+end_src
+
+** Notes
+*** Post-installation
+**** Import security card GPG keys
+#+begin_src shell
+gpg --card-edit
+> fetch
+> quit
+
+gpg --edit-key <recieved key>
+> trust
+> quit
+#+end_src
+** Scripts
+*** Setup user
+#+begin_src shell
+mkdir -p ~/.config/{nix,nixpkgs}
+echo "{ allowUnfree = true; }" >> ~/.config/nixpkgs/config.nix
+echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
 #+end_src
 * Notes
 ** Kernel Configuration
