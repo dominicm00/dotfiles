@@ -639,6 +639,7 @@ custom layout has thus-far been a huge pain.
    arandr
    autorandr
    network-manager-applet
+   udevil
 
    ;; File system utils
    btrfs-progs
@@ -1221,23 +1222,14 @@ alias la='ls -lah'
 alias df='df -h'
 alias grep='grep --color=auto'
 eval "$(zoxide init zsh)"
-alias rm='echo "You really should use tp instead, but if you have to use \\rm."; false'
+alias rm='echo "You really should use tp instead, but if you have to use \\\\rm."; false'
 alias tp='trash-put'
 #+end_src
 
-Enable ~vterm~ features.
+[[https://codeberg.org/akib/emacs-eat][emacs-eat]] integration:
 #+begin_src shell
-vterm_printf(){
-    if [ -n "$TMUX" ] && ([ "${TERM%%-*}" = "tmux" ] || [ "${TERM%%-*}" = "screen" ] ); then
-        # Tell tmux to pass the escape sequences through
-        printf "\ePtmux;\e\e]%s\007\e\\" "$1"
-    elif [ "${TERM%%-*}" = "screen" ]; then
-        # GNU screen (screen, screen-256color, screen-256color-bce)
-        printf "\eP\e]%s\007\e\\" "$1"
-    else
-        printf "\e]%s\e\\" "$1"
-    fi
-}
+[ -n "$EAT_SHELL_INTEGRATION_DIR" ] && \
+  source "$EAT_SHELL_INTEGRATION_DIR/zsh"
 #+end_src
 
 *** Security
@@ -1569,8 +1561,11 @@ This seems severely broken on EXWM right now.
 ;; Other configurations
 (exwm-config-misc)
 
-;; Start picom; experimental backend needed for better vsync
-(start-process "picom" "*picom*" "picom" "-b" "--experimental-backends")
+;; Start picom
+(start-process "picom" "*picom*" "picom")
+
+;; Start devmon (automount devices)
+(start-process "devmon" "*devmon*" "devmon")
 
 ;; Start network manager applet
 (start-process "nm-applet" "*nm-applet*" "nm-applet")
@@ -1819,6 +1814,13 @@ Helper libraries are loaded and installed before anything else.
 (elpaca-wait)
 #+end_src
 
+***** EXWM Addons
+#+begin_src elisp
+(use-package exwm-modeline
+  :after (exwm)
+  :hook exwm-init)
+#+end_src
+
 ***** Boon
 Setup boon first so that other packages can setup keybindings.
 #+begin_src elisp
@@ -1999,6 +2001,9 @@ Org-roam files can still be included automatically.")
   (setq
    org-directory dm/org-directory
    org-attach-id-dir dm/org-attach-directory
+
+   org-refile-targets
+   `((("Calendar.org" "Do.org" "Someday.org") . (:maxlevel . 2)))
 
    ;; No :ATTACH: tag
    org-attach-auto-tag nil
@@ -2485,6 +2490,14 @@ All SRS functions temporarily modify the drill scope.
 (use-package org-noter)
 (use-package org-noter-pdftools
   :after (org-noter pdf-tools))
+#+end_src
+
+****** GTD
+#+begin_src elisp
+(use-package org-gtd
+  :init (org-gtd-mode)
+  :config
+  (setq org-gtd-directory (f-join org-directory "gtd")))
 #+end_src
 
 ***** Editing
@@ -3152,11 +3165,11 @@ Ensures mail does not drift heavily out of line with filesystem state.")
   :config
   (setq rmh-elfeed-org-files (list (f-join org-directory dm/elfeed-file))))
 #+end_src
-****** Vterm
+****** Eat
 #+begin_src elisp
-(use-package vterm
-  :elpaca nil)
+(use-package eat)
 #+end_src
+
 ****** Trashed
 Manage system trash can.
 #+begin_src elisp
@@ -3529,6 +3542,7 @@ The following Nix config allows unfree packages and sets variables for path/desk
 
 #+begin_src nix :noweb-ref nix-packages
 _1password-gui
+koreader
 pdfmixtool
 zotero
 #+end_src
