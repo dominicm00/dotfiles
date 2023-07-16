@@ -1747,7 +1747,7 @@ Cannot run at the same time as the built in package manager, so we need to disab
 
 Installs and activates [[https://github.com/progfolio/elpaca][elpaca]].
 #+begin_src elisp
-(defvar elpaca-installer-version 0.3)
+(defvar elpaca-installer-version 0.5)
 (defvar elpaca-directory (expand-file-name "elpaca/" user-emacs-directory))
 (defvar elpaca-builds-directory (expand-file-name "builds/" elpaca-directory))
 (defvar elpaca-repos-directory (expand-file-name "repos/" elpaca-directory))
@@ -3129,12 +3129,6 @@ Ensures mail does not drift heavily out of line with filesystem state.")
   :config
   (setq markdown-toc-user-toc-structure-manipulation-fn #'dm/fix-markdown-toc
         markdown-toc-indentation-space 2))
-#+end_src
-
-****** Skribilo
-#+begin_src elisp
-(use-package skribe
-  :elpaca nil)
 #+end_src
 
 ****** SML
@@ -4595,6 +4589,10 @@ pamixer $flag $vol
     calibre
     okular
     nyxt
+
+    # Fonts
+    fira-code
+    noto-fonts
 
     # Utilities
     fd

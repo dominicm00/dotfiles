@@ -64,6 +64,10 @@
     okular
     nyxt
 
+    # Fonts
+    fira-code
+    noto-fonts
+
     # Utilities
     fd
     fzf
