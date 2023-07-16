@@ -36,64 +36,71 @@
   };
 
   # Services
-  services.syncthing = {
-    enable = true;
-    tray.enable = true;
+  services.syncthing.enable = true;
+
+  dconf.settings = {
+    "org/gnome/mutter" = {
+      experimental-features = ["scale-monitor-framebuffer"];
+    };
   };
 
   # Add stuff for your user as you see fit:
   # programs.neovim.enable = true;
   home.packages = with pkgs; [
     # Applications
-    firefox
     _1password-gui
-    koreader
-    pdfmixtool
-    zotero
-    speedcrunch
-    libreoffice
-    inkscape
-    gimp
-    vlc
-    mpv
-    handbrake
-    ffmpeg
     audacity
-    xournalpp
     calibre
-    okular
+    ffmpeg
+    gimp
+    handbrake
+    inkscape
+    koreader
+    libreoffice
+    mpv
     nyxt
+    okular
+    pdfmixtool
+    speedcrunch
+    vlc
+    xournalpp
+    zotero
 
     # Fonts
     fira-code
     noto-fonts
 
     # Utilities
-    fd
-    fzf
+    btop
+    htop
     ripgrep
     ripgrep-all
     yubikey-manager
     yubikey-personalization
+    fd
+
+    # Fish
+    fishPlugins.done
+    fishPlugins.fzf
 
     # Networking
     mullvad
 
     # Coding
-    llvmPackages_16.libcxxClang
+    android-tools
+    cargo
     cmake
-    ninja
-    gnumake
     gdb
+    gnumake
+    go
+    llvmPackages_16.libcxxClang
+    ninja
+    nodejs
+    perl
     python3
     rustc
-    cargo
-    go
-    perl
     sbcl
-    android-tools
     zeal
-    nodejs
 
     # Emacs packages
     ## Editing
@@ -139,7 +146,22 @@
     wordnet              # offline dictionary
   ];
 
-  # Services
+  # Shell
+  programs.atuin.enable = true;
+  programs.direnv.enable = true;
+  programs.zoxide.enable = true;
+  programs.fzf.enable = true;
+  programs.starship.enable = true;
+  programs.fish.enable = true;
+  programs.nushell.enable = true;
+  programs.foot = {
+    enable = true;
+    server.enable = true;
+  };
+
+  # Development
+  programs.java.enable = true;
+  
 
   # Enable home-manager and git
   programs.home-manager.enable = true;
@@ -148,7 +170,11 @@
     difftastic.enable = true;
     extraConfig = {
       init.defaultBranch = "main";
-      user.signingKey = "44F2D37ED666838793A3CCD1A3DCD91F4C759B63";
+      user = {
+        email = "dom@dominicm.dev";
+        name = "Dominic Martinez";
+        signingKey = "44F2D37ED666838793A3CCD1A3DCD91F4C759B63";
+      };
       sendemail = {
         from = "Dominic Martinez <dom@dominicm.dev>";
         smtpserver = "smtp.migadu.com";
@@ -160,6 +186,8 @@
         user = "dom@dominicm.dev";
         helper = "store";
       };
+      tag.forceSignAnnotated = true;
+      commit.gpgSign = true;
       github.user = "dominicm00";
       gitlab.user = "dominicm00";
     };

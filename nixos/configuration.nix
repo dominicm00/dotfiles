@@ -31,6 +31,7 @@
 
   # Enable networking
   networking.networkmanager.enable = true;
+  services.mullvad-vpn.enable = true;
 
   # Set your time zone.
   time.timeZone = "America/New_York";
@@ -90,6 +91,9 @@
   # services.xserver.libinput.enable = true;
 
   # Define a user account. Don't forget to set a password with ‘passwd’.
+  programs.fish.enable = true;
+  environment.shells = with pkgs; [ fish ];
+  users.defaultUserShell = pkgs.fish;
   users.users.dominicm = {
     isNormalUser = true;
     description = "Dominic Martinez";
@@ -112,6 +116,8 @@
   environment.systemPackages = with pkgs; [
     vim
     git
+    firefox
+    gnome.gnome-tweaks
   ];
 
   programs.gnupg.agent = {
@@ -122,7 +128,7 @@
   services.emacs = {
     enable = true;
     defaultEditor = true;
-    package = pkgs.emacs29;
+    package = pkgs.emacs29-pgtk;
   };
 
   # List services that you want to enable:

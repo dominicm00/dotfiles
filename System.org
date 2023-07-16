@@ -3151,13 +3151,6 @@ Ensures mail does not drift heavily out of line with filesystem state.")
   (("C-h D" . devdocs-lookup)))
 #+end_src
 
-****** Sourcehut
-#+begin_src elisp
-(use-package srht
-  :config
-  (setq srht-username dm/sourcehut-username))
-#+end_src
-
 ****** RSS
 #+begin_src elisp
 (use-package elfeed
@@ -4313,10 +4306,10 @@ pamixer $flag $vol
 
   inputs = {
     # Nixpkgs
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-23.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
     # Home manager
-    home-manager.url = "github:nix-community/home-manager/release-23.05";
+    home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     # TODO: Add any other flake you might need
@@ -4376,6 +4369,7 @@ pamixer $flag $vol
 
   # Enable networking
   networking.networkmanager.enable = true;
+  services.mullvad-vpn.enable = true;
 
   # Set your time zone.
   time.timeZone = "America/New_York";
@@ -4435,6 +4429,9 @@ pamixer $flag $vol
   # services.xserver.libinput.enable = true;
 
   # Define a user account. Don't forget to set a password with ‘passwd’.
+  programs.fish.enable = true;
+  environment.shells = with pkgs; [ fish ];
+  users.defaultUserShell = pkgs.fish;
   users.users.dominicm = {
     isNormalUser = true;
     description = "Dominic Martinez";
@@ -4457,6 +4454,8 @@ pamixer $flag $vol
   environment.systemPackages = with pkgs; [
     vim
     git
+    firefox
+    gnome.gnome-tweaks
   ];
 
   programs.gnupg.agent = {
@@ -4467,7 +4466,7 @@ pamixer $flag $vol
   services.emacs = {
     enable = true;
     defaultEditor = true;
-    package = pkgs.emacs29;
+    package = pkgs.emacs29-pgtk;
   };
 
   # List services that you want to enable:
@@ -4562,64 +4561,71 @@ pamixer $flag $vol
   };
 
   # Services
-  services.syncthing = {
-    enable = true;
-    tray.enable = true;
+  services.syncthing.enable = true;
+
+  dconf.settings = {
+    "org/gnome/mutter" = {
+      experimental-features = ["scale-monitor-framebuffer"];
+    };
   };
 
   # Add stuff for your user as you see fit:
   # programs.neovim.enable = true;
   home.packages = with pkgs; [
     # Applications
-    firefox
     _1password-gui
-    koreader
-    pdfmixtool
-    zotero
-    speedcrunch
-    libreoffice
-    inkscape
-    gimp
-    vlc
-    mpv
-    handbrake
-    ffmpeg
     audacity
-    xournalpp
     calibre
-    okular
+    ffmpeg
+    gimp
+    handbrake
+    inkscape
+    koreader
+    libreoffice
+    mpv
     nyxt
+    okular
+    pdfmixtool
+    speedcrunch
+    vlc
+    xournalpp
+    zotero
 
     # Fonts
     fira-code
     noto-fonts
 
     # Utilities
-    fd
-    fzf
+    btop
+    htop
     ripgrep
     ripgrep-all
     yubikey-manager
     yubikey-personalization
+    fd
+
+    # Fish
+    fishPlugins.done
+    fishPlugins.fzf
 
     # Networking
     mullvad
 
     # Coding
-    llvmPackages_16.libcxxClang
+    android-tools
+    cargo
     cmake
-    ninja
-    gnumake
     gdb
+    gnumake
+    go
+    llvmPackages_16.libcxxClang
+    ninja
+    nodejs
+    perl
     python3
     rustc
-    cargo
-    go
-    perl
     sbcl
-    android-tools
     zeal
-    nodejs
 
     # Emacs packages
     ## Editing
@@ -4665,7 +4671,22 @@ pamixer $flag $vol
     wordnet              # offline dictionary
   ];
 
-  # Services
+  # Shell
+  programs.atuin.enable = true;
+  programs.direnv.enable = true;
+  programs.zoxide.enable = true;
+  programs.fzf.enable = true;
+  programs.starship.enable = true;
+  programs.fish.enable = true;
+  programs.nushell.enable = true;
+  programs.foot = {
+    enable = true;
+    server.enable = true;
+  };
+
+  # Development
+  programs.java.enable = true;
+  
 
   # Enable home-manager and git
   programs.home-manager.enable = true;
@@ -4674,7 +4695,11 @@ pamixer $flag $vol
     difftastic.enable = true;
     extraConfig = {
       init.defaultBranch = "main";
-      user.signingKey = "44F2D37ED666838793A3CCD1A3DCD91F4C759B63";
+      user = {
+        email = "dom@dominicm.dev";
+        name = "Dominic Martinez";
+        signingKey = "44F2D37ED666838793A3CCD1A3DCD91F4C759B63";
+      };
       sendemail = {
         from = "Dominic Martinez <dom@dominicm.dev>";
         smtpserver = "smtp.migadu.com";
@@ -4686,6 +4711,8 @@ pamixer $flag $vol
         user = "dom@dominicm.dev";
         helper = "store";
       };
+      tag.forceSignAnnotated = true;
+      commit.gpgSign = true;
       github.user = "dominicm00";
       gitlab.user = "dominicm00";
     };
@@ -4719,6 +4746,12 @@ gpg --edit-key <recieved key>
 > trust
 > quit
 #+end_src
+
+**** Enable fractional scaling on Wayland
+#+begin_src shell
+dconf write /org/gnome/mutter/experimental-features "['scale-monitor-framebuffer']"
+#+end_src
+
 ** Scripts
 *** Setup user
 #+begin_src shell
