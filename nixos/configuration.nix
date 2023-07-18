@@ -69,6 +69,10 @@
 
   # Other services
   services.kubo.enable = true;
+  programs.kdeconnect = {
+    enable = true;
+    package = pkgs.gnomeExtensions.gsconnect;
+  };
 
   # Enable sound with pipewire.
   sound.enable = true;
@@ -114,10 +118,16 @@
   # List packages installed in system profile. To search, run:
   # $ nix search wget
   environment.systemPackages = with pkgs; [
-    vim
-    git
     firefox
+    git
+    vim
+
+    # Gnome
     gnome.gnome-tweaks
+    gnomeExtensions.caffeine
+    gnomeExtensions.mullvad-indicator
+    gnomeExtensions.weather-oclock
+    guake
   ];
 
   programs.gnupg.agent = {

@@ -4,32 +4,8 @@
 !README.md
 !LICENSE
 !*.org
-!channels.scm
-!.lock.scm
-!.doom-lock
 !tangle.sh
-!portable-tangle.sh
-!.docker-ignore
-!nix/
-!nix/flake.lock
-!secrets/
-!secrets/*
-!secrets/**/*
-!flatpak-fonts/
-!flatpak-fonts/*
-!flatpak-fonts/**/*
-!linux-configs/
-!linux-configs/*
-!linux-configs/**/*
-!helpers/
-!helpers/*
-!helpers/**/*
-!certs/
-!certs/*
-!certs/**/*
-!nixos/
-!nixos/*
-!nixos/**/*
+!flake.lock
 
 # Still ignore emacs artifacts
 *~

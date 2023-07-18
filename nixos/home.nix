@@ -40,7 +40,8 @@
 
   dconf.settings = {
     "org/gnome/mutter" = {
-      experimental-features = ["scale-monitor-framebuffer"];
+      # Add "scale-monitor-framebuffer" to enable fractional scaling
+      experimental-features = [ ];
     };
   };
 
@@ -59,9 +60,14 @@
     libreoffice
     mpv
     nyxt
+    obs-studio
     okular
     pdfmixtool
     speedcrunch
+    spotify
+    steam
+    thunderbird
+    tor-browser-bundle-bin
     vlc
     xournalpp
     zotero
@@ -72,19 +78,17 @@
 
     # Utilities
     btop
+    fd
     htop
+    neofetch
     ripgrep
     ripgrep-all
     yubikey-manager
     yubikey-personalization
-    fd
-
-    # Fish
-    fishPlugins.done
-    fishPlugins.fzf
 
     # Networking
     mullvad
+    mullvad-vpn
 
     # Coding
     android-tools
@@ -152,7 +156,13 @@
   programs.zoxide.enable = true;
   programs.fzf.enable = true;
   programs.starship.enable = true;
-  programs.fish.enable = true;
+  programs.fish = {
+    enable = true;
+    plugins = [
+      { name = "fzf-fish"; src = pkgs.fishPlugins.fzf-fish.src; }
+      { name = "done"; src = pkgs.fishPlugins.done.src; }
+    ];
+  };
   programs.nushell.enable = true;
   programs.foot = {
     enable = true;

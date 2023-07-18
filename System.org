@@ -2,1732 +2,7 @@
 #+STARTUP: content
 #+PROPERTY: header-args :mkdirp yes
 
-* Get Secret
-Fetch a secret value to tangle into the configuration.
-#+name: secret
-#+begin_src sh :var NAME="*"
-gpg --decrypt --quiet secrets/${NAME}.gpg
-#+end_src
-
-* Packages
-:PROPERTIES:
-:header-args+: :tangle base/packages.scm
-:END:
-
-** Functions/Modules
-#+begin_src scheme
-(define-module (base packages)
-  #:export (nebula-configuration
-            nebula-configuration?
-            nebula-service-type))
-
-(use-modules (gnu)
-             (guix packages)
-             (guix utils)
-             (guix download)
-             (guix git-download)
-             (guix records)
-             (guix build-system linux-module)
-             (guix build-system emacs)
-             ((guix licenses) #:prefix license:)
-             (ice-9 match)
-             (ice-9 curried-definitions)
-             (srfi srfi-1))
-#+end_src
-
-Modify all the fields of an OS configuration with the changed keyboard layout.
-#+begin_src scheme
-(use-modules (gnu system)
-             (gnu services xorg)
-             (gnu services sddm))
-
-;; XXX: Doesn't work if SDDM is not used.
-(define-public (operating-system-with-layout layout services os)
-  (operating-system
-   (inherit os)
-   (keyboard-layout layout)
-   (bootloader
-    (bootloader-configuration
-     (inherit (operating-system-bootloader os))
-     (keyboard-layout layout)))
-   (services
-    (modify-services services
-                     (sddm-service-type
-                      config =>
-                      (sddm-configuration
-                       (inherit config)
-                       (xorg-configuration
-                        (xorg-configuration
-                         (inherit ((@ (gnu services sddm) sddm-configuration-xorg) config))
-                         (keyboard-layout layout)))))))))
-#+end_src
-
-** Personal
-*** Linux
-This helper function modifies a linux kernel package to use a local config file.
-#+begin_src scheme
-(define-syntax use-kernel-config
-  (syntax-rules ()
-    ((use-kernel-config kernel config-file)
-     (package
-      (inherit kernel)
-      (native-inputs
-       `(("kconfig" ,(local-file config-file))
-         ,@(alist-delete "kconfig"
-                         (package-native-inputs kernel))))))))
-#+end_src
-
-The default kernel and firmware is defined here to make it easier to extend.
-#+begin_src scheme
-(use-modules (nongnu packages linux)
-             (gnu packages linux))
-
-(define-public %dm/kernel (customize-linux
-                           #:linux linux
-                           #:configs
-                           '("CONFIG_SND_SOC_INTEL_USER_FRIENDLY_LONG_NAMES=y"
-                             "CONFIG_SND_SOC_INTEL_SOUNDWIRE_SOF_MACH=m")))
-(define-public %dm/kernel-nvidia linux-lts)
-(define-public %dm/firmware (list linux-firmware))
-#+end_src
-
-*** Language Tool
-#+begin_src scheme
-(use-modules (guix build-system copy))
-
-(define-public dm/languagetool
-  (package
-   (name "languagetool")
-   (version "5.7")
-   (source
-    (origin
-     (method url-fetch/zipbomb)
-     (uri
-      (string-append
-       "https://languagetool.org/download/LanguageTool-"
-       version ".zip"))
-     (sha256
-      (base32
-       "0yffnlvk4kljjixj40jn069nxkri7srl5lxrzz29illlzbvs6z0c"))))
-   (build-system copy-build-system)
-   (arguments
-    `(#:install-plan
-      `((,(string-append "LanguageTool-" ,version) "share/languagetool"))))
-   (home-page "https://languagetool.org/")
-   (synopsis "A multilingual style, grammar, and spell checker")
-   (description "")
-   (license license:lgpl2.1)))
-#+end_src
-
-*** Emacs
-#+begin_src scheme
-(use-modules (gnu packages emacs))
-
-(define-public dm/emacs emacs-next-tree-sitter)
-
-;; From rde home/services/emacs.scm
-(define ((update-emacs-argument-for-package target-emacs) p)
-  "Set @code{#:emacs} to EMACS-PACKAGE for package P.  To build elisp
-packages with proper GNU Emacs version."
-  (if (equal?
-       (package-build-system p)
-       emacs-build-system)
-      (package
-       (inherit p)
-       (arguments
-        (substitute-keyword-arguments (package-arguments p)
-                                      ((#:emacs e #f) target-emacs))))
-      p))
-
-(define (emacs-argument-updater target-emacs)
-  "Recursively updates @code{#:emacs} argument for package and all the
-inputs."
-  ;; Alternative solution compilation with other emacs version
-  ;; https://yhetil.org/20221021192458.4956-1-paren@disroot.org
-  (package-mapping (update-emacs-argument-for-package target-emacs)
-                   (lambda (p) #f)))
-
-(define-public (with-emacs spec)
-  (let ((update (emacs-argument-updater dm/emacs)))
-    (if (list? spec)
-        (cons (update (car spec)) (cdr spec))
-        (update spec))))
-#+end_src
-
-*** EXWM
-X settings that apply to Emacs itself need to be applied before Emacs is run, and so we need a small wrapper script to apply critical settings.
-#+begin_src scheme
-(use-modules (gnu packages emacs-xyz)
-             (gnu packages emacs)
-             (guix build utils)
-             (ice-9 format))
-
-(define-public dm/emacs-exwm
-  (package
-   (inherit emacs-exwm)
-   (name "dm-emacs-exwm")
-   (synopsis "Modded exwm")
-   (description "")
-   (arguments
-     `(#:emacs ,dm/emacs
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'build 'install-xsession
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (xsessions (string-append out "/share/xsessions"))
-                    (bin (string-append out "/bin"))
-                    (exwm-executable (string-append bin "/exwm")))
-               ;; Add a .desktop file to xsessions
-               (mkdir-p xsessions)
-               (mkdir-p bin)
-               (make-desktop-entry-file
-                (string-append xsessions "/exwm.desktop")
-                #:name ,name
-                #:comment ,synopsis
-                #:exec exwm-executable
-                #:try-exec exwm-executable)
-               ;; Add a shell wrapper to bin
-               (with-output-to-file exwm-executable
-                 (lambda _
-                   (format #t "#!~a ~@
-                     ~a +SI:localuser:$USER ~@
-                     xrdb -merge ~~/.config/Xresources ~@
-                     exec ~a --exit-with-session ~a \"$@\" --eval '~s' ~%"
-                           (search-input-file inputs "/bin/sh")
-                           (search-input-file inputs "/bin/xhost")
-                           (search-input-file inputs "/bin/dbus-launch")
-                           (search-input-file inputs "/bin/emacs")
-                           '(cond
-                             ((file-exists-p "~/.exwm")
-                              (load-file "~/.exwm"))
-                             ((not (featurep 'exwm))
-                              (require 'exwm)
-                              (require 'exwm-config)
-                              (exwm-config-default)
-                              (message (concat "exwm configuration not found. "
-                                               "Falling back to default configuration...")))))))
-               (chmod exwm-executable #o555)
-               #t))))))))
-#+end_src
-
-** To be Upstreamed
-*** Sof Firmware
-Newer sof-firmware
-#+begin_src scheme
-(use-modules (guix build utils)
-             (gnu packages linux)
-             (nonguix build-system binary)
-             (nongnu packages linux))
-
-(define-public dm/sof-firmware
-  (let ((minor-version "2.2"))
-    (package
-     (inherit sof-firmware)
-     (name "sof-firmware")
-     (version "2.2")
-     (source
-      (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/thesofproject/sof-bin")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "12h5j86x9hxr9kxc8zxa9gfdfbdmmic8dxn1zkrln9wp6d6cc27y"))))
-     (arguments
-      `(#:install-plan
-        `((,(string-append "v" ,minor-version ".x/" "sof-v" ,version) "lib/firmware/intel/sof")
-          (,(string-append "v" ,minor-version ".x/" "sof-tplg-v" ,version) "lib/firmware/intel/sof-tplg")))))))
-
-(define-public dm/sof-tools
-  (let ((minor-version "2.2"))
-    (package
-     (inherit sof-firmware)
-     (name "sof-tools")
-     (version "2.2")
-     (source
-      (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/thesofproject/sof-bin")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "12h5j86x9hxr9kxc8zxa9gfdfbdmmic8dxn1zkrln9wp6d6cc27y"))))
-     (inputs (list alsa-lib))
-     (build-system binary-build-system)
-     (arguments
-      `(#:install-plan
-        `((,(string-append "v" ,minor-version ".x/" "tools-v" ,version) "bin"))
-        #:patchelf-plan
-        `((,(string-append "v" ,minor-version ".x/" "tools-v" ,version "/sof-ctl")
-           ("alsa-lib"))))))))
-#+end_src
-
-*** BB switch
-Fixes build on linux 5.18+
-#+begin_src scheme
-(define-public %dm/bbswitch-module
-  ;; Use fork until https://github.com/Bumblebee-Project/bbswitch/pull/219 is merged.
-  (let ((commit "19f60204596a6463b162fc7ca11f4946f5c20cea"))
-    (package
-      (name "bbswitch-module")
-      (version (git-version "0.8" "1" commit))
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                      (url "https://github.com/madchic/bbswitch/tree/develop")
-                      (commit commit)))
-                (file-name (git-file-name name version))
-                (sha256
-                 (base32
-                  "1pv41y02c9xg9k1bg4i4ll3w7hxxzdr651i08f092b9q5hr57mqn"))))
-      (build-system linux-module-build-system)
-      (arguments
-       `(#:tests? #f ; no test suite
-         #:linux ,%dm/kernel))
-      (home-page "https://github.com/Bumblebee-Project/bbswitch")
-      (synopsis "Kernel module that disables discrete Nvidia graphics cards")
-      (description "The bbswitch module provides a way to toggle the Nvidia
-graphics card on Optimus laptops.")
-      (license license:gpl2))))
-#+end_src
-
-*** LLDB MI
-#+begin_src scheme
-(use-modules (guix build-system cmake)
-             (gnu packages llvm))
-
-(define-public dm/lldb-mi
-  (let ((commit "2388bd74133bc21eac59b2e2bf97f2a30770a315")
-        (revision "0"))
-    (package
-      (name "lldb-mi")
-      (version (git-version "1.0" revision commit))
-      (source
-       (origin
-         (uri (git-reference
-               (url "https://github.com/lldb-tools/lldb-mi")
-               (commit commit)))
-         (method git-fetch)
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "1ag7dvdg5hxyzh3ngawxlb84x9n44mix96qa6q4zlrjqccwsc6x8"))))
-      (build-system cmake-build-system)
-      (inputs (list lldb llvm))
-      (arguments
-       (list
-        ;; XXX: Has tests but are run in build phase
-        #:tests? #f))
-      (home-page "https://github.com/lldb-tools/lldb-mi")
-      (synopsis "Machine interface driver for LLDB")
-      (description "Machine interface driver for LLDB")
-      ;; fix license
-      (license license:expat))))
-#+end_src
-
-*** Nebula
-#+begin_src scheme
-(use-modules (gnu packages golang)
-             (gnu packages syncthing)
-             (gnu packages networking)
-             (guix build-system go)
-             (gnu services)
-             (gnu services admin)
-             (gnu services base)
-             (gnu services shepherd)
-             (gnu services networking))
-
-(define-record-type* <nebula-configuration>
-  nebula-configuration make-nebula-configuration
-  nebula-configuration?
-  (config-file nebula-configuration-config-file ;file-like
-               (default #f)))
-
-(define nebula-shepherd-service
-  (match-lambda
-    (($ <nebula-configuration> config-file)
-     (list
-      (shepherd-service
-       (provision '(nebula))
-       (documentation "Run nebula.")
-       (requirement '(networking))
-       (start #~(make-forkexec-constructor
-                 (list "/home/dominic/.nix-profile/bin/nebula"
-                       "-config" #$config-file)
-                 #:log-file "/var/log/nebula.log"))
-       (stop #~(make-kill-destructor))
-       (auto-start? #t))))))
-
-(define %nebula-log-rotation
-  (list (log-rotation
-         (files '("/var/log/nebula.log")))))
-
-(define nebula-service-type
-  (service-type
-   (name 'nebula)
-   (extensions (list (service-extension shepherd-root-service-type
-                                        nebula-shepherd-service)
-                     (service-extension rottlog-service-type
-                                        (const %nebula-log-rotation))))
-   (description
-    "Run Nebula routing software.")))
-
-#+end_src
-
-#+RESULTS:
-
-*** Pulseaudio control
-#+begin_src scheme
-(use-modules (gnu packages pulseaudio))
-
-(define-public dm/emacs-pulseaudio-control
-  (let ((commit "b5d4334951fcb465c07f55b95d84e01e9ab5cf80")
-        (revision "5"))
-    (package
-      (name "emacs-pulseaudio-control")
-      (version (git-version "0.0.1" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://git.sr.ht/~flexibeast/pulseaudio-control")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "0wh4yggz07j8ab8vpb5cpa3zkyb704wklnrji0wwhqp88gv05zkm"))))
-      (build-system emacs-build-system)
-      (arguments
-       '(#:phases (modify-phases %standard-phases
-                    (add-after 'unpack 'patch-file-name
-                      (lambda* (#:key inputs #:allow-other-keys)
-                        (let ((pulseaudio (assoc-ref inputs "pulseaudio")))
-                          (chmod "pulseaudio-control.el" #o600)
-                          (emacs-substitute-variables "pulseaudio-control.el"
-                            ("pulseaudio-control-pactl-path"
-                             (string-append pulseaudio "/bin/pactl")))
-                          #t))))))
-      (inputs (list pulseaudio))
-      (home-page "https://github.com/flexibeast/pulseaudio-control")
-      (synopsis "Control @code{pulseaudio} from Emacs")
-      (description
-       "This package allows controlling @code{pulseaudio} from Emacs.")
-      (license license:gpl3+))))
-#+end_src
-
-*** Emacs
-**** Modules
-#+begin_src scheme
-(use-modules (gnu packages emacs-xyz)
-             (guix build-system emacs))
-#+end_src
-
-**** HOLD Pyright LSP
-This can't be upstreamed until node-build-system is set up.
-#+begin_src scheme
-(define-public emacs-lsp-pyright
-  (package
-    (name "emacs-lsp-pyright")
-    (version "0.0.1")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/emacs-lsp/lsp-pyright")
-             (commit "d428dbcf1802fbe147271c8dc74b073bd9cd7403")))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0y31dajhd6jfla4h137k78clvwsfj1pdmgd61ni83yl6ackpvm8c"))))
-    (build-system emacs-build-system)
-    (propagated-inputs
-     (list emacs-lsp-mode))
-    (home-page "https://emacs-lsp.github.io/lsp-pyright/")
-    (synopsis "lsp-mode client leveraging the Pyright language server.")
-    (description
-     "lsp-mode client leveraging the Pyright language server.")
-    (license license:gpl3+)))
-#+end_src
-
-**** MIPS Mode
-#+begin_src scheme
-(define-public emacs-mips-mode
-  (package
-    (name "emacs-mips-mode")
-    (version "1.1.2")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/hlissner/emacs-mips-mode")
-             (commit "75152fc78baa762af4f83602f6cb3c8b9bcebca3")))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1bk1jfqwwrq3jr6zasyjaz16rjjqbihrn7kakgfk3szv6grvsd7p"))))
-    (build-system emacs-build-system)
-    (home-page "https://github.com/hlissner/emacs-mips-mode")
-    (synopsis "Emacs major mode for MIPS assembly code ")
-    (description
-     "An Emacs major mode for MIPS assembly code ")
-    (license license:expat)))
-#+end_src
-
-* Universal Configuration
-** Constants
-#+begin_src text :noweb-ref nebula-lighthouse-ip
-147.182.222.73
-#+end_src
-
-** Base System Configuration
-:PROPERTIES:
-:header-args+: :tangle base/system.scm
-:END:
-
-*** Functions/Modules
-#+begin_src scheme
-(define-module (base system))
-
-(use-modules (gnu)
-             (gnu system nss)
-
-             (nongnu packages linux)
-             (nongnu packages nvidia)
-             (nongnu services nvidia)
-             (nongnu system linux-initrd)
-
-             (gnu system setuid)
-
-             (gnu services)
-
-             (guix download)
-             (guix git-download)
-             (guix packages)
-             (guix utils)
-
-             (ice-9 match)
-             (ice-9 curried-definitions)
-             (srfi srfi-1)
-
-             (base packages)
-
-             (guix build-system trivial)
-
-             (gnu packages android)
-             (gnu packages admin)
-             (gnu packages audio)
-             (gnu packages music)
-             (gnu packages ipfs)
-             (gnu packages base)
-             (gnu packages bash)
-             (gnu packages certs)
-             (gnu packages cups)
-             (gnu packages disk)
-             (gnu packages compton)
-             (gnu packages mail)
-             (gnu packages display-managers)
-             (gnu packages dunst)
-             (gnu packages xdisorg)
-             (gnu packages xorg)
-             (gnu packages docker)
-             (gnu packages elf)
-             (gnu packages emacs)
-             (gnu packages emacs-xyz)
-             (gnu packages file)
-             (gnu packages file-systems)
-             (gnu packages freedesktop)
-             (gnu packages gnome)
-             (gnu packages gnome-xyz)
-             (gnu packages pulseaudio)
-             (gnu packages gnupg)
-             (gnu packages xfce)
-             (gnu packages ibus)
-             (gnu packages libusb)
-             (gnu packages linux)
-             (gnu packages ncurses)
-             (gnu packages networking)
-             (gnu packages nfs)
-             (gnu packages package-management)
-             (gnu packages security-token)
-             (gnu packages shells)
-             (gnu packages ssh)
-             (gnu packages suckless)
-             (gnu packages syncthing)
-             (gnu packages tls)
-             (gnu packages vim)
-             (gnu packages virtualization)
-             (gnu packages xdisorg)
-             (gnu packages xorg)
-             (gnu packages version-control)
-             (gnu packages skribilo)
-
-             (gnu services)
-             (gnu services authentication)
-             (gnu services avahi)
-             (gnu services base)
-             (gnu services cups)
-             (gnu services dbus)
-             (gnu services desktop)
-             (gnu services docker)
-             (gnu services linux)
-             (gnu services networking)
-             (gnu services nix)
-             (gnu services pm)
-             (gnu services sddm)
-             (gnu services security-token)
-             (gnu services shepherd)
-             (gnu services sound)
-             (gnu services ssh)
-             (gnu services syncthing)
-             (gnu services virtualization)
-             (gnu services xorg))
-#+end_src
-
-Luckily the newest XOrg package in Gnome 40 includes colemak DH by default, as having a completely
-custom layout has thus-far been a huge pain.
-#+begin_src scheme
-(define-public %colemak-layout (keyboard-layout "us" "colemak_dh" #:options '("caps:escape")))
-#+end_src
-
-*** Base Packages
-#+begin_src scheme
-(define-public %dm/system-packages
-  (cons*
-   ;; Essentials
-   git
-   (list git "send-email")
-   file
-   openssl
-   openssh
-   kmod
-   vim
-   xterm
-   gparted
-   ncurses
-   nethogs
-   patchelf
-   inxi
-   mosh
-   zsh
-
-   ;; EXWM
-   dm/emacs
-   (with-emacs dm/emacs-exwm)
-   emacs-desktop-environment
-   (with-emacs pinentry-emacs)
-   emacs-vterm
-   emacs-guix
-   dm/emacs-pulseaudio-control
-   mu
-   dmenu
-   j4-dmenu-desktop
-   dunst
-   libnotify
-   picom
-   setxkbmap
-   xrdb
-   xsettingsd
-   skribilo
-   blueman
-   brightnessctl
-   tlp
-   playerctl
-   pamixer
-   pulseaudio
-   xrandr
-   arandr
-   autorandr
-   network-manager-applet
-   udevil
-
-   ;; File system utils
-   btrfs-progs
-   ntfs-3g
-   exfat-utils
-   fuse-exfat
-   dosfstools
-
-   ;; Icons
-   moka-icon-theme
-   arc-icon-theme
-
-   ;; Sound
-   bluez
-   bluez-alsa
-   alsa-plugins
-   (list alsa-plugins "pulseaudio")
-   pavucontrol
-   pasystray
-
-   ;; HTTPS access
-   nss-certs
-
-   ;; Dotfile tools
-   gnupg
-
-   ;; Japanese input
-   ibus
-   ibus-anthy
-
-   ;; Yubikey tools
-   yubikey-personalization
-   python-yubikey-manager
-   yubico-piv-tool
-
-   ;; External package management
-   nix
-   flatpak
-
-   ;; Required for flatpak/desktop integration
-   ;; doesn't work when in home profile
-   xdg-desktop-portal-wlr
-   xdg-desktop-portal-gtk
-   xdg-desktop-portal
-   xdg-utils
-
-   ;; Yggdrasil network
-   yggdrasil
-
-   ;; IPFS
-   go-ipfs
-
-   ;; Utilities
-   virt-manager
-
-   %base-packages))
-#+end_src
-
-Mesa is replaced with the proprietary nvidia library for all packages except virtualization.
-#+begin_src scheme
-(define %blacklisted-system-packages
-  '("virt-manager"))
-
-(define ((conditionally-replace-mesa blacklist) spec)
-  (let ((package (if (list? spec)
-                     (car spec)
-                     spec)))
-    (if (member (package-name package) blacklist)
-        spec
-        (if (list? spec)
-            (cons (replace-mesa package) (cdr spec))
-            (replace-mesa package)))))
-
-(define-public %dm/nvidia-system-packages
-  (cons*
-   nvidia-settings
-   (map
-    (conditionally-replace-mesa %blacklisted-system-packages)
-    %dm/system-packages)))
-#+end_src
-
-*** Base Services
-**** Substitute Services
-#+begin_src scheme
-(define-public (dm/allow-substitutes services)
-  (modify-services services
-                   (guix-service-type
-                    config =>
-                    (guix-configuration
-                     (inherit config)
-                     (authorize-key? #t)
-                     (substitute-urls
-                      (append (list "https://substitutes.nonguix.org")
-                              %default-substitute-urls))
-                     (authorized-keys
-                      (append (list
-                               (local-file "../certs/nonguix-key.pub")
-                               (local-file "../certs/substitute-key.pub"))
-                              %default-authorized-guix-keys))))))
-#+end_src
-
-**** Default Services
-#+begin_src scheme
-(define modified-default-services
-  (remove (lambda (service)
-            (let* ((type (service-kind service))
-                   (name (service-type-name type)))
-              (or (memq type
-                        ;; Disallowed service types
-                        (list gdm-service-type
-                              network-manager-service-type))
-                  ;; NM applet needs package modifier applied
-                  (eq? name 'network-manager-applet))))
-          %desktop-services))
-#+end_src
-
-**** Custom Services
-#+begin_src scheme
-(define-public (build-custom-services package-modifier)
-  (list
-   ;; Activate XFCE desktop
-   (service xfce-desktop-service-type
-            (xfce-desktop-configuration
-             (xfce (package-modifier xfce))))
-
-   ;; SDDM login manager
-   (service sddm-service-type
-            (sddm-configuration
-             (sddm (package-modifier sddm))
-             (xorg-configuration
-              (xorg-configuration
-               (server (package-modifier xorg-server))))))
-
-   ;; Network manager
-   (service network-manager-service-type
-            (network-manager-configuration
-             (network-manager (package-modifier network-manager))))
-
-   ;; Nix daemon
-   (service nix-service-type)
-
-   ;; IPFS
-   (service ipfs-service-type
-            (ipfs-configuration
-             (package (package-modifier go-ipfs))))
-
-   ;; CUPS printing
-   (service cups-service-type
-            (cups-configuration
-             (cups (package-modifier cups))))
-
-   ;; Bluetooth
-   (service bluetooth-service-type
-            (bluetooth-configuration
-             (bluez (package-modifier bluez))
-             (auto-enable? #t)))
-   (simple-service 'blueman
-                   dbus-root-service-type
-                   (list blueman))
-
-   ;; Smartcard (Yubikey) support
-   (service pcscd-service-type
-            (pcscd-configuration
-             (pcsc-lite (package-modifier pcsc-lite))))
-   (udev-rules-service 'yubikey-rules
-                       (udev-rule
-                        "70-u2f.rules"
-                        (string-append
-                         ;; All keys
-                         "ACTION!=\"add|change\", GOTO=\"u2f_end\"\n"
-                         ;; Yubikey
-                         "KERNEL==\"hidraw*\", "
-                         "SUBSYSTEM==\"hidraw\", "
-                         "ATTRS{idVendor}==\"1050\", "
-                         "ATTRS{idProduct}==\"0113|0114|0115|0116|0120|0121|0200|0402|0403|0406|0407|0410\", "
-                         "TAG+=\"uaccess\", MODE=\"0660\"\n"
-                         ;; End all keys
-                         "LABEL=\"u2f_end\"")))
-
-   ;; Moonlander support
-   (udev-rules-service 'moonlander-rules
-                       (udev-rule
-                        "50-zsa.rules"
-                        (string-append
-                         ;; Rules for Oryx web flashing and live training
-                         "KERNEL==\"hidraw*\", ATTRS{idVendor}==\"16c0\", MODE=\"0664\", GROUP=\"plugdev\"\n"
-                         "KERNEL==\"hidraw*\", ATTRS{idVendor}==\"3297\", MODE=\"0664\", GROUP=\"plugdev\"\n"
-                         ;; Wally Flashing rules for the Moonlander and Planck EZ
-                         "SUBSYSTEMS==\"usb\", ATTRS{idVendor}==\"0483\", ATTRS{idProduct}==\"df11\""
-                         ", MODE:=\"0666\", SYMLINK+=\"stm32_dfu\"")))
-
-   ;; ADB support
-   (udev-rules-service 'adb-rules
-                       android-udev-rules
-                       #:groups '("adbusers"))
-   ;; Brightness control
-   (udev-rules-service 'brightnessctl-rules
-                       brightnessctl)
-
-   ;; Allow binaries (like conda packages) to see glibc interpreter
-   (extra-special-file "/lib64/ld-linux-x86-64.so.2"
-                       (file-append glibc "/lib/ld-linux-x86-64.so.2"))
-
-   ;; Allow scripts to see /bin/bash
-   (extra-special-file "/bin/bash"
-                       (file-append bash "/bin/bash"))
-
-   ;; Localhost
-   (simple-service 'localhost-hosts
-                   hosts-service-type
-                   (list (host "127.0.0.1" "localhost" '("guix"))
-                         (host "::1" "localhost" '("guix"))))
-
-   ;; Virtualization
-   ;; These services are not modified
-   (service qemu-binfmt-service-type
-            (qemu-binfmt-configuration
-             (platforms (lookup-qemu-platforms "arm" "aarch64"))))
-   (service libvirt-service-type
-            (libvirt-configuration
-             (unix-sock-group "libvirt")))
-   (service virtlog-service-type)
-
-   ;; Yggdrasil network connection
-   (service yggdrasil-service-type
-            (yggdrasil-configuration
-             (package (package-modifier yggdrasil))
-             (json-config
-              ;; Peers
-              '((peers . #("tcp://corn.chowder.land:9002"
-                           "tcp://longseason.1200bps.xyz:13121"
-                           "tls://167.160.89.98:7040"
-                           "tcp://zabugor.itrus.su:7991"))))))
-   (simple-service 'yggdrasil-hosts
-                   hosts-service-type
-                   (list (host
-                          "200:2f98:1aef:ec08:8dce:5808:aede:cd08"
-                          "desktop.pc" '("desktop"))
-                         (host
-                          "202:8f16:eb39:f4ea:fb47:a96f:c119:59a6"
-                          "laptop.pc" '("laptop"))))
-
-   ;; Syncthing
-   (service syncthing-service-type
-            (syncthing-configuration
-             (syncthing (package-modifier syncthing))
-             (user "dominic")))
-
-   ;; Docker
-   (service docker-service-type
-            (docker-configuration
-             (docker (package-modifier docker))
-             (docker-cli (package-modifier docker-cli))
-             (containerd (package-modifier containerd))
-             (proxy (package-modifier docker-libnetwork-cmd-proxy))))
-
-   ;; SSH daemon
-   (service openssh-service-type
-            (openssh-configuration
-             (openssh (package-modifier openssh))
-             ;; Only allow key authentication
-             (password-authentication? #f)
-             ;; Authorize GPG SSH key
-             (authorized-keys
-              `(("dominic"
-                 ,(plain-file "sshkey.pub"
-                              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHbAbthKf7vELxz3o5lNlwN5VvQ5RYrUWEGafX5GGQZA (none)\n"))))))))
-
-(define-public %dm/system-services
-  (append (build-custom-services identity)
-          (modify-services %desktop-services
-                           (delete gdm-service-type))))
-#+end_src
-
-**** Nvidia Services
-TODO: Wayland isn't running for some reason.
-
-Certain services need to have modified packages to run with proprietary nvidia drivers.
-#+begin_src scheme
-(define-public %dm/nvidia-system-services
-  (append (list (service nvidia-service-type)
-
-                ;; Wayland is not working
-                (service sddm-service-type
-                         (sddm-configuration
-                          (sddm (replace-mesa sddm))
-                          (xorg-configuration
-                           (xorg-configuration
-                            (modules (cons* nvidia-driver %default-xorg-modules))
-                            (drivers '("nvidia" "modesetting"))
-                            (server (replace-mesa xorg-server)))))))
-
-          ;; Custom services minus GDM/SDDM
-          (modify-services (build-custom-services replace-mesa)
-                           (delete gdm-service-type)
-                           (delete sddm-service-type))
-
-          modified-default-services))
-#+end_src
-
-**** Laptop Services
-#+begin_src scheme
-(define-public %dm/custom-laptop-services
-  (list
-   (service tlp-service-type
-            (tlp-configuration
-             (tlp-default-mode "BAT")
-             (cpu-scaling-governor-on-ac '("performance"))
-             (cpu-scaling-governor-on-bat '("powersave"))
-             (cpu-boost-on-ac? #t)
-             (sched-powersave-on-bat? #t)))
-
-   (service thermald-service-type
-            (thermald-configuration
-             (adaptive? #t)))
-
-   ;; Always sleep with lid closed
-   (service elogind-service-type
-            (elogind-configuration
-             (handle-lid-switch-docked 'suspend)
-             (handle-lid-switch-external-power 'suspend)))
-
-   ;; Hard power off on critical battery
-   (service upower-service-type
-            (upower-configuration
-             (use-percentage-for-policy? #t)
-             (percentage-low 20)
-             (percentage-critical 10)
-             (percentage-action 7)
-             (critical-power-action 'power-off)))))
-
-(define-public %dm/laptop-system-services
-  (append (build-custom-services identity)
-          %dm/custom-laptop-services
-          (modify-services modified-default-services
-                           (delete elogind-service-type)
-                           (delete upower-service-type))))
-#+end_src
-
-*** Base Operating System
-#+begin_src scheme
-(define-public %dm/operating-system
-  (operating-system
-   (host-name "guix")
-   (timezone "America/New_York")
-   (locale "en_US.utf8")
-
-   ;; Use non-free linux kernel
-   (kernel %dm/kernel)
-   (initrd microcode-initrd)
-   (firmware %dm/firmware)
-
-   ;; Create personal user account
-   (users (cons (user-account
-                 (name "dominic")
-                 (comment "Dominic Martinez")
-                 ;; create an initial password
-                 ;; change this with passwd
-                 (password (crypt "pass" "$6$abc"))
-                 (group "users")
-                 (supplementary-groups '("wheel"
-                                         "netdev"
-                                         "audio"
-                                         "video"
-                                         "input"
-                                         "lp" ;; Manage bluetooth
-                                         "plugdev" ;; Manage moonlander
-                                         "dialout"
-                                         "uucp"
-                                         "kvm"
-                                         "adbusers"
-                                         "docker"
-                                         "libvirt"))
-                 (shell (file-append zsh "/bin/zsh")))
-                %base-user-accounts))
-
-   ;; Add "plugdev" group
-   (groups (cons* (user-group
-                   (name "plugdev"))
-                  (user-group
-                   (name "uucp"))
-                  %base-groups))
-
-   ;; Use the UEFI variant of GRUB
-   (bootloader (bootloader-configuration
-                (bootloader grub-efi-bootloader)
-                (targets (list "/boot/efi"))))
-
-   (file-systems (append
-                  (list (file-system
-                         ;; Guix root partition
-                         (device (file-system-label "guix"))
-                         (mount-point "/")
-                         (type "btrfs"))
-                        (file-system
-                         ;; Boot partition
-                         (device (file-system-label "BOOT"))
-                         (mount-point "/boot/efi")
-                         (type "vfat")))
-                  %base-file-systems))
-
-   (name-service-switch %mdns-host-lookup-nss)
-
-   (packages %dm/system-packages)
-   (services %dm/system-services)))
-
-(define-public %dm/nvidia-operating-system
-  (operating-system
-    (inherit %dm/operating-system)
-    (kernel %dm/kernel-nvidia)
-    (kernel-arguments (list "modprobe.blacklist=nouveau"
-                            "nvidia-drm.modeset=1"))
-    (kernel-loadable-modules (list nvidia-module))
-    (services %dm/nvidia-system-services)
-    (packages %dm/nvidia-system-packages)))
-#+end_src
-
-** Base Home Configuration
-:PROPERTIES:
-:header-args:scheme: :tangle base/home.scm
-:END:
-*** Functions/Modules
-#+begin_src scheme
-(define-module (base home)
-  #:export (home-module
-            home-module?
-
-            home-module-packages
-            home-module-services))
-
-(use-modules (gnu)
-             (gnu services)
-             (gnu home)
-             (gnu home services)
-
-             (base packages)
-             (nongnu packages nvidia)
-
-             (guix packages)
-             (guix download)
-             (guix git-download)
-             (guix build-system cmake)
-             ((guix licenses) #:prefix license:)
-
-             (srfi srfi-1)
-             (srfi srfi-9))
-
-(define-record-type <home-module>
-  (home-module packages services)
-  home-module?
-  (packages home-module-packages)
-  (services home-module-services))
-
-(define-public (package-module packages)
-  (home-module packages '()))
-
-(define-public (service-module services)
-  (home-module '() services))
-
-(define-public (append-home-modules modules)
-  (home-module
-   (reduce append '() (map home-module-packages modules))
-   (reduce append '() (map home-module-services modules))))
-
-(define-public (machine-service machine)
-  (simple-service 'dotfile-machine-name-environment-service
-                  home-environment-variables-service-type
-                  `(("DOTFILES_MACHINE" . ,machine))))
-
-(define-public (home-profile-service script)
-  "Creates a service that sources a home profile.d script provided by a package."
-  (simple-service 'profile.d-service
-                  home-shell-profile-service-type
-                  `(,(plain-file
-                      (string-append script "-profile")
-                      (string-append "source ~/.guix-home/profile/etc/profile.d/" script ".sh")))))
-
-(define-public (system-profile-service script)
-  "Creates a service that sources a system profile.d script provided by a package."
-  (simple-service 'profile.d-service
-                  home-shell-profile-service-type
-                  `(,(plain-file
-                      (string-append script "-profile")
-                      (string-append "source /run/current-system/profile/etc/profile.d/" script ".sh")))))
-
-(define-public (profile-service name path)
-  "Creates a service that sources a script."
-  (simple-service 'profile-service
-                  home-shell-profile-service-type
-                  `(,(plain-file
-                      (string-append name "-profile")
-                      (string-append "source " path)))))
-#+end_src
-
-*** Shell
-:PROPERTIES:
-:header-args:shell: :tangle base/zshrc
-:END:
-
-#+begin_src scheme
-(use-modules (gnu packages shells)
-             (gnu packages shellutils)
-             (gnu packages admin)
-             (gnu packages terminals)
-             (gnu home services shells))
-
-(define %shell-packages (list
-                         zsh-syntax-highlighting
-                         zsh-autosuggestions
-                         thefuck
-                         direnv))
-
-(define %shell-services
-  (list
-   (service home-zsh-service-type
-            (home-zsh-configuration
-             (zshrc (list (local-file "./zshrc")))))
-
-   ;; Add scripts and temporary non-guix binaries to path
-   (simple-service 'extra-bin-service
-                   home-environment-variables-service-type
-                   `(("PATH" . "$PATH:$HOME/.dotfiles/bin:$HOME/.bin:$HOME/.emacs.d/bin")
-                     ("GUILE_LOAD_PATH" . "$GUILE_LOAD_PATH:$HOME/.dotfiles")))))
-
-(define-public %shell-module
-  (home-module %shell-packages %shell-services))
-#+end_src
-
-If ~$TERM~ is ~dumb~ (i.e. a Tramp session), skip shell customization.
-#+begin_src shell
-[[ $TERM == "dumb" ]] && unsetopt zle && PS1='$ ' && return
-#+end_src
-
-GPG shenanigans
-#+begin_src shell
-export GPG_TTY=$(tty)
-#+end_src
-
-Conda is a special snowflake and needs to be sourced in interactive shells.
-#+begin_src shell
-source ~/.guix-home/profile/etc/profile.d/conda.sh
-#+end_src
-
-Use direnv.
-#+begin_src shell
-eval "$(direnv hook zsh)"
-#+end_src
-
-Use thefuck.
-#+begin_src shell
-eval $(thefuck --alias)
-#+end_src
-
-Basic config.
-#+begin_src shell
-autoload -Uz compinit promptinit
-compinit
-promptinit
-
-prompt redhat
-
-zstyle ':completion:*' menu select
-#+end_src
-
-Adjust prompt when in ~guix shell~
-#+begin_src shell
-if [ -n "$GUIX_ENVIRONMENT" ]
-then
-    PROMPT='[env] %~> '
-else
-    PROMPT='%~> '
-fi
-#+end_src
-
-Command/alias adjustments
-#+begin_src shell
-alias ls='ls -p --color=auto'
-alias ll='ls -lh'
-alias la='ls -lah'
-alias df='df -h'
-alias grep='grep --color=auto'
-eval "$(zoxide init zsh)"
-alias rm='echo "You really should use tp instead, but if you have to use \\\\rm."; false'
-alias tp='trash-put'
-#+end_src
-
-[[https://codeberg.org/akib/emacs-eat][emacs-eat]] integration:
-#+begin_src shell
-[ -n "$EAT_SHELL_INTEGRATION_DIR" ] && \
-  source "$EAT_SHELL_INTEGRATION_DIR/zsh"
-#+end_src
-
-*** Security
-To generate/manage PGP keys, we need to configure a pinentry tool. We also let GnuPG manage ssh
-authentication.
-#+begin_src scheme
-(define %security-services
-  (list
-   ;; We need to tell GPG where the pinentry program is
-   (simple-service 'gpg-config-service
-                   home-files-service-type
-                   `((".gnupg/gpg-agent.conf"
-                      ,(plain-file
-                        "gpg-agent"
-                        (string-append "allow-emacs-pinentry\n"
-                                       "pinentry-program /run/current-system/profile/bin/pinentry-emacs\n"
-                                       "allow-loopback-pinentry\n"
-                                       ;; Cache timeout of 3 hours
-                                       "default-cache-ttl 10800\n"
-                                       "default-cache-ttl-ssh 10800\n")))
-                     (".gnupg/gpg.conf"
-                      ,(plain-file
-                        "gpg"
-                        (string-append "keyserver hkps://keys.openpgp.org\n")))))
-   ;; Activate the SSH agent
-   (simple-service 'ssh-agent-service
-		   home-shell-profile-service-type
-		   `(,(plain-file
-		       "ssh-agent-init"
-		       "eval \"$(ssh-agent)\" && ssh-add >/dev/null")))))
-
-(define-public %security-module
-  (service-module %security-services))
-#+end_src
-
-#+begin_src nix :noweb-ref nix-packages
-mullvad
-#+end_src
-
-*** TODO Git
-Git should be configured to use the correct identity and integrate with PGP.
-#+begin_src scheme
-(define %git-services
-  (list
-   (simple-service 'git-config-service
-                   home-files-service-type
-                   `((".gitconfig" ,(local-file "./dominic-gitconfig"))
-                     (".global-gitignore" ,(local-file "./global-gitignore"))))))
-
-(define-public %git-module
-  (service-module %git-services))
-#+end_src
-
-#+begin_src gitconfig :tangle base/dominic-gitconfig
-[user]
-        email = dom@dominicm.dev
-        name = Dominic Martinez
-        signingKey = 44F2D37ED666838793A3CCD1A3DCD91F4C759B63
-
-[tag]
-        forceSignAnnotated = true
-
-[commit]
-        gpgSign = true
-
-[core]
-        excludesFile = ~/.global-gitignore
-
-[init]
-        defaultBranch = main
-
-[sendemail]
-        from = Dominic Martinez <dom@dominicm.dev>
-        smtpserver = smtp.migadu.com
-        smtpuser = dom@dominicm.dev
-        smtpencryption = ssl
-        smtpserverport = 465
-
-#+end_src
-
-TODO: This really needs to be scoped to only trigger on sendmail but I can't figure out the URL to scope
-it to.
-#+begin_src gitconfig :tangle base/dominic-gitconfig
-[credential]
-        username = dom@dominicm.dev
-        helper = "!f() { test \"$1\" = get && echo \"password=$(df-get-secret personal-email-password)\"; }; f"
-
-#+end_src
-
-Default forge info
-#+begin_src gitconfig :tangle base/dominic-gitconfig
-[github]
-        user = dominicm00
-
-[gitlab]
-        user = dominicm00
-#+end_src
-We add a global gitignore for the temp/dev tooling files.
-#+begin_src gitignore :tangle base/global-gitignore
-# -*- mode: gitignore; -*-
-*~
-\#*\#
-/.emacs.desktop
-/.emacs.desktop.lock
-*.elc
-auto-save-list
-tramp
-.\#*
-
-# Org-mode
-.org-id-locations
-*_archive
-
-# flymake-mode
-*_flymake.*
-
-# eshell files
-/eshell/history
-/eshell/lastdir
-
-# elpa packages
-/elpa/
-
-# reftex files
-*.rel
-
-# AUCTeX auto folder
-/auto/
-
-# cask packages
-.cask/
-dist/
-
-# Flycheck
-flycheck_*.el
-
-# server auth directory
-/server/
-
-# projectiles files
-.projectile
-
-# directory configuration
-.dir-locals.el
-
-# network security
-/network-security.data
-
-# clangd
-compile_commands.json*
-.cache/
-#+end_src
-
-*** Utilities
-#+begin_src scheme
-(use-modules (gnu packages admin)
-             (gnu packages code)
-             (gnu packages rust-apps)
-             (gnu packages terminals)
-             (gnu packages shells)
-             (gnu packages compression)
-             (gnu packages linux)
-             (gnu packages kde)
-             (gnu packages haskell-xyz)
-             (gnu packages stenography)
-             (gnu packages compression)
-             (gnu packages curl))
-
-(define-public %utilities-module
-  (package-module (list
-                   ;; CLI tools
-                   htop
-                   cloc
-                   curl
-                   ripgrep
-                   fzf
-                   unzip
-                   zip
-                   solaar
-                   strace
-                   fish
-                   nushell
-                   alacritty
-                   zoxide
-                   trash-cli
-                   ;; General tools
-                   kdeconnect
-                   pandoc
-                   plover)))
-#+end_src
-
-*** Emacs
-**** EXWM
-:PROPERTIES:
-:header-args:elisp: :tangle base/exwm.el
-:END:
-EXWM config is in another file launched specifically when Emacs is used as a window manager, to avoid interfering with normal operation.
-
-***** GC
-#+begin_src elisp
-;; Enabling EXWM is a memory hog
-(setq gc-cons-threshold 1000000000)
-#+end_src
-
-***** X Settings
-#+begin_src conf :tangle base/xsettingsd
-Xft/Hinting 1
-Xft/HintStyle "hintslight"
-Xft/Antialias 1
-Xft/RGBA "rgb"
-#+end_src
-
-***** Mouse focus
-This seems severely broken on EXWM right now.
-#+begin_src elisp
-;;(setq mouse-autoselect-window t
-;;      focus-follows-mouse t)
-#+end_src
-
-***** Helpers
-#+begin_src elisp
-(require 'exwm)
-(require 'exwm-config)
-(require 'exwm-systemtray)
-(require 'exwm-randr)
-
-;; Set the initial workspace number.
-(unless (get 'exwm-workspace-number 'saved-value)
-  (setq exwm-workspace-number 4))
-;; Make class name the buffer name
-(add-hook 'exwm-update-class-hook
-          (lambda ()
-            (exwm-workspace-rename-buffer exwm-class-name)))
-
-(defun dm/exwm-input-line-mode ()
-  "Set exwm window to line-mode and show mode line"
-  (call-interactively #'exwm-input-grab-keyboard)
-  (exwm-layout-show-mode-line))
-
-(defun dm/exwm-input-char-mode ()
-  "Set exwm window to char-mode and hide mode line"
-  (call-interactively #'exwm-input-release-keyboard)
-  (exwm-layout-hide-mode-line))
-
-(defun dm/exwm-input-toggle-mode ()
-  "Toggle between line- and char-mode"
-  (interactive)
-  (with-current-buffer (window-buffer)
-    (when (eq major-mode 'exwm-mode)
-      (if (equal (cadr (cadr mode-line-process)) "line")
-          (dm/exwm-input-char-mode)
-        (dm/exwm-input-line-mode)))))
-#+end_src
-
-***** Keybindings
-#+begin_src elisp
-;; Global keybindings.
-(require 'org)
-
-(setq exwm-input-global-keys
-      `(
-        ;; 's-r': Reset (to line-mode).
-        ([?\s-x] . exwm-reset)
-        ;; Toggle line-mode
-        ([?\s-t] . dm/exwm-input-toggle-mode)
-        ;; 's-w': Switch exwm workspace.
-        ([?\s-w] . exwm-workspace-switch)
-        ;; Emacs workspace commands
-        ([?\s-s] . exwm-workspace-switch)
-        ([?\s-n] . exwm-workspace-add)
-        ([?\s-d] . exwm-workspace-delete)
-        ;; Capture
-        ([?\s-x] . org-capture)
-        ;; 's-l': Launch application with j4-dmenu-desktop
-        ([?\s-l] . (lambda ()
-                     (interactive)
-                     (start-process-shell-command "j4-dmenu-desktop" nil "j4-dmenu-desktop")))
-        ;; 's-&': Run async command.
-        ([?\s-&] . (lambda (command)
-                     (interactive (list (read-shell-command "$ ")))
-                     (start-process-shell-command command nil command)))
-        ;; 's-N': Switch to certain workspace.
-        ,@(mapcar (lambda (i)
-                    `(,(kbd (format "s-%d" i)) .
-                      (lambda ()
-                        (interactive)
-                        (exwm-workspace-switch-create ,i))))
-                  (number-sequence 0 9))))
-#+end_src
-
-***** Environment
-#+begin_src elisp
-;; Fix java apps
-(setenv "_JAVA_AWT_WM_NONREPARENTING" "1")
-#+end_src
-
-***** Desktop environment
-#+begin_src elisp
-(require 'desktop-environment)
-(unbind-key (kbd "s-l") desktop-environment-mode-map)
-(desktop-environment-mode)
-(setq desktop-environment-screenshot-command "flameshot full"
-      desktop-environment-screenshot-partial-command "flameshot gui"
-      desktop-environment-volume-get-command "pamixer --get-volume"
-      desktop-environment-volume-get-regexp "\\([0-9]+\\)"
-      desktop-environment-volume-normal-increment "5"
-      desktop-environment-volume-small-increment "1"
-      desktop-environment-volume-normal-decrement "-5"
-      desktop-environment-volume-small-decrement "-1"
-      desktop-environment-volume-set-command "df-control-volume %s"
-      desktop-environment-volume-toggle-command "pamixer --toggle-mute")
-(require 'pulseaudio-control)
-(pulseaudio-control-display-mode)
-#+end_src
-
-***** Activation
-#+begin_src elisp
-;; Emacs daemon
-(server-start)
-
-;; X settings
-(start-process "xsettingsd" nil "xsettingsd" "-c" "~/.config/xsettingsd")
-
-(exwm-systemtray-enable)
-(exwm-randr-enable)
-
-;; Enable EXWM
-(exwm-enable)
-;; Other configurations
-(exwm-config-misc)
-
-;; Start picom
-(start-process "picom" "*picom*" "picom")
-
-;; Start devmon (automount devices)
-(start-process "devmon" "*devmon*" "devmon")
-
-;; Start network manager applet
-(start-process "nm-applet" "*nm-applet*" "nm-applet")
-
-(setq gc-cons-threshold 800000)
-#+end_src
-
-***** Picom config
-#+begin_src conf :tangle base/picom.conf
-backend = "glx";
-xrender-sync-fence = true;
-vsync = true;
-#+end_src
-
-**** Home Packages
-#+begin_src scheme :tangle base/home.scm
-(use-modules (gnu packages emacs)
-             (gnu packages emacs-xyz)
-
-             (gnu packages aspell)
-             (gnu packages graphviz)
-             (gnu packages haskell-apps)
-             (gnu packages imagemagick)
-             (gnu packages java)
-             (gnu packages mail)
-             (gnu packages maths)
-             (gnu packages parallel)
-             (gnu packages python-xyz)
-             (gnu packages rust)
-             (gnu packages rust-apps)
-             (gnu packages sqlite)
-             (gnu packages tex)
-             (gnu packages text-editors)
-             (gnu packages tls)
-             (gnu packages web)
-             (gnu packages wordnet)
-             (gnu packages terminals)
-             (gnu packages image)
-
-             (gnu home services mcron)
-
-             (guix build-system copy))
-
-(define-public dm/emacs-org-protocol
-  (package
-   (name "emacs-org-protocol")
-   (version "1.0.0")
-   (source
-    (plain-file "emacs-org.desktop"
-                (string-append
-                 "[Desktop Entry]\n"
-                 "Name=Org-Protocol\n"
-                 "Icon=emacs-icon\n"
-                 "Type=Application\n"
-                 "NoDisplay=true\n"
-                 "Exec=emacsclient %u\n"
-                 "Terminal=false\n"
-                 "MimeType=x-scheme-handler/org-protocol\n")))
-   (build-system copy-build-system)
-   (arguments
-    `(#:install-plan '(("emacs-org.desktop" "share/applications/"))))
-   (home-page "https://orgmode.org/worg/org-contrib/org-protocol.html")
-   (synopsis "Handler for opening org-protocol mime types in Emacs")
-   (description "Handler for opening org-protocol mime types in Emacs.")
-   (license license:expat)))
-
-(define update-mail-job
-  #~(job '(next-minute (range 0 60 5))
-         (string-append #$isync "/bin/mbsync -a"
-                        " ; touch /tmp/mu_reindex_now")))
-
-(define %emacs-services
-  (list
-   (simple-service 'mail-update-service
-                   home-mcron-service-type
-                   (list update-mail-job))
-   (simple-service 'emacs-config-service
-                   home-xdg-configuration-files-service-type
-                   `(("picom/picom.conf" ,(local-file "./picom.conf"))
-                     ("xsettingsd" ,(local-file "./xsettingsd"))
-                     ("clangd/config.yaml" ,(local-file "./clangd-config.yaml"))
-                     ("proselint/config.json" ,(local-file "./proselint-config.json"))))
-   (simple-service 'emacs-default-editor-service
-                   home-environment-variables-service-type
-                   `(("ALTERNATE_EDITOR" . "vim")
-                     ("VISUAL" . "em-client")
-                     ("EDITOR" . "em-client")))
-   (simple-service 'emacs-home-config-service
-                   home-files-service-type
-                   `((".exwm" ,(local-file "./exwm.el"))
-                     (".mbsyncrc" ,(local-file "./mbsyncrc"))))))
-
-(define %emacs-packages
-  (list
-   ;; General
-   fd                   ; faster file searches
-   dm/emacs-org-protocol
-
-   ;; Languages
-   shellcheck           ; sh
-   tidy-html            ; html code formatting
-   pandoc               ; markdown preview
-   python-proselint     ; how to words
-   aspell
-   aspell-dict-en
-   texlive              ; \writing{\with{\symbols}}
-   (list openjdk11 "jdk")
-   graphviz             ; org mode vizualizations
-   dm/languagetool      ; grammar checking
-   nixfmt               ; nix formatting
-   python-black         ; python formatting
-   python-isort         ; python import sorting
-   python-pyflakes
-   editorconfig-core-c  ; fast .editorconfig
-   (list rust "rustfmt")
-   rust-analyzer
-
-   ;; Mail
-   isync
-   parallel
-   gnutls
-
-   ;; Utilities
-   imagemagick          ; mu4e org messages
-   wordnet              ; offline dictionary
-   sqlite               ; org roam
-   flameshot            ; org screenshots
-   gnuplot
-   ))
-
-(define-public %emacs-module
-  (home-module %emacs-packages %emacs-services))
-#+end_src
-
-Nix is essentially the official Haskell package manager.
-#+begin_src nix :noweb-ref nix-packages
-ghc
-ghc.doc
-haskell-language-server
-stack
-hlint
-ormolu
-haskellPackages.hoogle
-#+end_src
-
-#+begin_src nix :noweb-ref nix-node-packages
-typescript
-
-# Language servers
-bash-language-server
-pyright
-typescript-language-server
-yaml-language-server
-
-# Formatting/linting
-eslint
-# markdownlint; not provided in nixpkgs
-stylelint
-js-beautify
-#+end_src
-
-**** Config
+* Emacs
 :PROPERTIES:
 :header-args:elisp: :tangle ~/.emacs.d/init.el
 :END:
@@ -1737,7 +12,7 @@ js-beautify
 
 #+end_src
 
-***** Elpaca
+** Elpaca
 Cannot run at the same time as the built in package manager, so we need to disable it.
 #+begin_src elisp :tangle ~/.emacs.d/early-init.el
 (setq package-enable-at-startup nil)
@@ -1802,7 +77,7 @@ Installs and activates [[https://github.com/progfolio/elpaca][elpaca]].
 (use-package benchmark-init)
 #+end_src
 
-***** Libraries
+** Libraries
 Helper libraries are loaded and installed before anything else.
 #+begin_src elisp
 (use-package s :demand t)
@@ -1810,30 +85,15 @@ Helper libraries are loaded and installed before anything else.
 (use-package dash :demand t)
 (use-package hydra :demand t)
 
+;; Keep emacs clean!
+(use-package no-littering
+  :init (no-littering-theme-backups))
+
 ;; Block until libraries available
 (elpaca-wait)
 #+end_src
 
-***** EXWM Addons
-#+begin_src elisp
-(use-package exwm-modeline
-  :after (exwm)
-  :hook exwm-init)
-#+end_src
-
-***** Boon
-Setup boon first so that other packages can setup keybindings.
-#+begin_src elisp
-(use-package multiple-cursors)
-
-(use-package boon-colemak
-  :elpaca boon
-  :init (boon-mode))
-
-(elpaca-wait)
-#+end_src
-
-***** Variables
+** Variables
 #+begin_src elisp
 (defvar dm/profile "~/.guix-home/profile/"
   "Path to guix profile with installed applications.")
@@ -1869,7 +129,19 @@ Org-roam files can still be included automatically.")
   "Username for sr.ht.")
 #+end_src
 
-***** Global
+** Boon
+Setup boon first so that other packages can setup keybindings.
+#+begin_src elisp
+(use-package multiple-cursors)
+
+(use-package boon-colemak
+  :elpaca boon
+  :init (boon-mode))
+
+(elpaca-wait)
+#+end_src
+
+** Global
 #+begin_src elisp
 (setq user-full-name "Dominic Martinez"
       user-mail-address "dom@dominicm.dev")
@@ -1889,8 +161,6 @@ Org-roam files can still be included automatically.")
 (setq delete-by-moving-to-trash t)
 (auto-save-visited-mode)
 (setq backup-by-copying t
-      backup-directory-alist '(("." . "~/.emacs.d/backups/"))
-      auto-save-file-name-transforms '(("\\([^/]*/\\)*\\([^/]*\\)" "~/.emacs.d/saves/\\2" t))
       ;; versioned backups
       version-control t
       delete-old-versions t)
@@ -1922,7 +192,7 @@ Org-roam files can still be included automatically.")
     (fill-paragraph nil region)))
 #+end_src
 
-***** Generic keybindings
+** Generic keybindings
 #+begin_src elisp
 (bind-keys
  ;; swap `set-fill-column' and `find-file'
@@ -1937,23 +207,19 @@ Org-roam files can still be included automatically.")
  :prefix-map dm/open-map)
 #+end_src
 
-***** GPG
+** GPG
 #+begin_src elisp
 ;; let's get encryption established
 (setenv "GPG_AGENT_INFO" nil)  ;; use emacs pinentry
 (setq auth-source-debug t)
 
-;; Emacs pinentry/file encryption
+;; Emacs file encryption
 (use-package epg
   :elpaca nil
   :config
   (setq auth-source-debug t
         epg-gpg-program "gpg2"
         epg-pinentry-mode 'loopback))
-(use-package pinentry
-  :init
-  (pinentry-start)
-  (shell-command "gpg-connect-agent /bye >/dev/null"))
 
 ;; Authinfo
 (use-package auth-source
@@ -1971,7 +237,7 @@ Org-roam files can still be included automatically.")
         "44F2D37ED666838793A3CCD1A3DCD91F4C759B63"))
 #+end_src
 
-***** Org
+** Org
 #+begin_src elisp
 (defun transform-square-brackets (string)
   "Transforms [ into ( and ] into ) in a given string."
@@ -2087,7 +353,7 @@ Captured on: %U"
   )
 #+end_src
 
-****** Agenda
+*** Agenda
 #+begin_src elisp
 (defun org-current-is-todo ()
   "Return non-nil if the current heading is a TODO entry"
@@ -2188,7 +454,7 @@ Captured on: %U"
   :after org)
 #+end_src
 
-****** Bibliography
+*** Bibliography
 For this to work, Zotero has to be set up with the [[https://retorque.re/zotero-better-bibtex/][Better BibTex]]
 plugin to automatically export to the correct library.
 
@@ -2213,7 +479,7 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
 (use-package citeproc)
 #+end_src
 
-****** Calfw
+*** Calfw
 #+begin_src elisp
 (use-package calfw-org
   :elpaca (calfw-org
@@ -2234,7 +500,7 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   :defer t)
 #+end_src
 
-****** Contacts
+*** Contacts
 #+begin_src elisp
 (use-package org-contacts
   :config
@@ -2242,7 +508,7 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
         `(,(f-join org-directory "Contacts.org"))))
 #+end_src
 
-****** Exporting
+*** Exporting
 #+begin_src elisp
 ;; Better code in latex
 (use-package engrave-faces
@@ -2250,7 +516,7 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   (setq org-latex-src-block-backend 'engraved))
 #+end_src
 
-****** Roam
+*** Roam
 #+begin_src elisp
 (defun dm/make-roam-template (key folder)
   `(,key ,folder plain
@@ -2299,7 +565,7 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
         ,(dm/make-roam-template "o" "."))))
 #+end_src
 
-******* Org Agenda Integration
+**** Org Agenda Integration
 When org builds the agenda buffer, it opens every available ~.org~ file to find
 relevant TODOs. While this means we could just add ~~/Org/roam~ to our agenda
 directories and call it a day, it would also be /tremendously/ slow on a large
@@ -2375,7 +641,7 @@ org directory and org-roam files."
   (setq org-agenda-files (append dm/org-agenda-files (dm-roam/tagged-files "todo"))))
 #+end_src
 
-******* Workflow
+**** Workflow
 Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-guide/][Jethro kuan's roam guide]].
 #+begin_src elisp
 (defun dm/tag-new-node-as-draft ()
@@ -2383,7 +649,7 @@ Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-
 (add-hook 'org-roam-capture-new-node-hook #'dm/tag-new-node-as-draft)
 #+end_src
 
-****** Screenshots
+*** Screenshots
 #+begin_src elisp
 (defun dm/org-attach-screenshot-insert (linkfilename)
   "Insert an image link, possibly as an org attachment"
@@ -2401,7 +667,7 @@ Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-
         org-attach-screenshot-insertfunction #'dm/org-attach-screenshot-insert))
 #+end_src
 
-****** SRS
+*** SRS
 All SRS functions temporarily modify the drill scope.
 
 #+begin_src elisp
@@ -2440,7 +706,7 @@ All SRS functions temporarily modify the drill scope.
   (setq org-fc-directories `(,org-roam-directory)))
 #+end_src
 
-****** Media
+*** Media
 #+begin_src elisp
 (use-package pdf-tools
   :mode ("\\.pdf\\'" . pdf-view-mode)
@@ -2492,7 +758,7 @@ All SRS functions temporarily modify the drill scope.
   :after (org-noter pdf-tools))
 #+end_src
 
-****** GTD
+*** GTD
 #+begin_src elisp
 (use-package org-gtd
   :init
@@ -2502,19 +768,19 @@ All SRS functions temporarily modify the drill scope.
   (setq org-gtd-directory (f-join org-directory "gtd")))
 #+end_src
 
-***** Editing
-****** Apheleia
+** Editing
+*** Apheleia
 #+begin_src elisp
 (use-package apheleia
   :init (apheleia-global-mode))
 #+end_src
 
-****** Avy
+*** Avy
 #+begin_src elisp
 (use-package avy)
 #+end_src
 
-****** Diff-hl
+*** Diff-hl
 #+begin_src elisp
 (use-package diff-hl
   :init
@@ -2522,20 +788,20 @@ All SRS functions temporarily modify the drill scope.
   (diff-hl-dired-mode))
 #+end_src
 
-****** Editorconfig
+*** Editorconfig
 #+begin_src elisp
 (use-package editorconfig
   :config
   (editorconfig-mode 1))
 #+end_src
 
-****** HL-todo
+*** HL-todo
 #+begin_src elisp
 (use-package hl-todo
   :hook prog-mode)
 #+end_src
 
-****** Syntax/spell checking
+*** Syntax/spell checking
 #+begin_src elisp
 (use-package flyspell
   :elpaca nil ;; Built-in
@@ -2548,7 +814,7 @@ All SRS functions temporarily modify the drill scope.
   :hook prog-mode)
 #+end_src
 
-****** TODO Undo
+*** TODO Undo
 Set boon keybinding for easy spammable single undo.
 #+begin_src elisp
 (use-package undo-tree
@@ -2557,7 +823,7 @@ Set boon keybinding for easy spammable single undo.
   (setq undo-tree-history-directory-alist '(("." . "~/.emacs.d/undo/"))))
 #+end_src
 
-****** Treesit
+*** Treesit
 Automatically install treesit grammars, and use enhanced ~*-ts-*~ modes.
 #+begin_src elisp
 (use-package treesit-auto
@@ -2567,7 +833,7 @@ Automatically install treesit grammars, and use enhanced ~*-ts-*~ modes.
   (setq treesit-auto-install 'prompt))
 #+end_src
 
-****** Whisper
+*** Whisper
 #+begin_src elisp
 (use-package whisper
   :elpaca (whisper :host github :repo "natrys/whisper.el")
@@ -2577,28 +843,21 @@ Automatically install treesit grammars, and use enhanced ~*-ts-*~ modes.
 	whisper-use-threads (/ (num-processors) 2)))
 #+end_src
 
-****** Writeroom mode
+*** Writeroom mode
 #+begin_src elisp
 (use-package writeroom-mode
   :bind (("C-c z" . writeroom-mode)))
 #+end_src
 
-****** General configuration
+*** General configuration
 #+begin_src elisp
 (setq
  ;; Sync clipboard and kill ring
  yank-pop-change-selection t)
 #+end_src
 
-****** Languages
-******* Nix
-#+begin_src elisp
-(use-package nix-mode
-  :mode ("\\.nix\\'" . nix-mode))
-#+end_src
-
-***** Completion
-****** Cape
+** Completion
+*** Cape
 Completion at point functions.
 #+begin_src elisp
 (use-package cape
@@ -2636,7 +895,7 @@ Completion at point functions.
   ;;(add-to-list 'completion-at-point-functions #'cape-line)
   )
 #+end_src
-****** Corfu
+*** Corfu
 Popup completions.
 #+begin_src elisp
 ;; Documentation on selected completion
@@ -2684,7 +943,7 @@ Popup completions.
         ([backtab] . corfu-previous)))
 #+end_src
 
-****** Marginalia
+*** Marginalia
 Enable rich annotations in completions.
 #+begin_src elisp
 (use-package marginalia
@@ -2692,7 +951,7 @@ Enable rich annotations in completions.
   (marginalia-mode))
 #+end_src
 
-****** Orderless
+*** Orderless
 #+begin_src elisp
 (use-package orderless
   :init
@@ -2710,7 +969,7 @@ Enable rich annotations in completions.
         completion-category-overrides '((file (styles partial-completion)))))
 #+end_src
 
-****** Savehist
+*** Savehist
 #+begin_src elisp
 (use-package savehist
   :elpaca nil ;; Built-in
@@ -2718,7 +977,7 @@ Enable rich annotations in completions.
   (savehist-mode))
 #+end_src
 
-****** Tempel
+*** Tempel
 Snippets.
 #+begin_src elisp
 (use-package tempel
@@ -2731,7 +990,7 @@ Snippets.
 (use-package tempel-collection)
 #+end_src
 
-****** Vertico
+*** Vertico
 #+begin_src elisp
 (use-package vertico
   :init
@@ -2742,7 +1001,7 @@ Snippets.
 		      :background "gainsboro"))
 #+end_src
 
-****** Which-key
+*** Which-key
 #+begin_src elisp
 ;; Display keybindings
 (use-package which-key
@@ -2752,7 +1011,7 @@ Snippets.
   (setq which-key-frame-max-height 50))
 #+end_src
 
-***** Consult
+** Consult
 #+begin_src elisp
 (use-package consult
   :bind (;; C-c bindings (mode-specific-map)
@@ -2847,7 +1106,7 @@ Snippets.
   :hook
   (embark-collect-mode . consult-preview-at-point-mode))
 #+end_src
-***** Embark
+** Embark
 #+begin_src elisp
 (use-package embark
   :bind
@@ -2873,226 +1132,9 @@ Snippets.
                  nil
                  (window-parameters (mode-line-format . none)))))
 #+end_src
-***** Mail
-****** Background refresh
-Taken mostly from [[https://tecosaur.github.io/emacs-config/config.html#fetching][Tecosaur's config]].
-#+begin_src elisp
-(require 'mu4e)
 
-(defvar mu4e-reindex-request-file "/tmp/mu_reindex_now"
-  "Location of the reindex request, signaled by existence")
-(defvar mu4e-reindex-request-min-separation 5.0
-  "Don't refresh again until this many seconds have elapsed.
-Prevents a series of redisplays from being called (when set to an appropriate value)")
-(defvar mu4e-reindex-request-full-index-separation 1200
-  "Do a non-lazy mu index after this many seconds.
-Ensures mail does not drift heavily out of line with filesystem state.")
-(defvar mu4e-reindex-request--file-watcher nil)
-(defvar mu4e-reindex-request--file-just-deleted nil)
-(defvar mu4e-reindex-request--last-time 0)
-(defvar mu4e-reindex-request--last-full-sync 0)
-
-(advice-add #'mu4e-quit :after
-	    (lambda () (mu4e-reindex-maybe t t)))
-
-(defun mu4e-stop-watching-for-reindex-request ()
-  (if mu4e-reindex-request--file-watcher
-      (file-notify-rm-watch mu4e-reindex-request--file-watcher)))
-
-(defun mu4e-reindex-request--add-watcher ()
-  (setq mu4e-reindex-request--file-just-deleted nil)
-  (setq mu4e-reindex-request--file-watcher
-        (file-notify-add-watch mu4e-reindex-request-file
-                               '(change)
-                               #'mu4e-file-reindex-request)))
-
-(defun mu4e-file-reindex-request (event)
-  "Act based on the existence of `mu4e-reindex-request-file'"
-  (if mu4e-reindex-request--file-just-deleted
-      (mu4e-reindex-request--add-watcher)
-    (when (equal (nth 1 event) 'created)
-      (delete-file mu4e-reindex-request-file)
-      (setq mu4e-reindex-request--file-just-deleted t)
-      (mu4e-reindex-maybe t))))
-
-(defun mu4e-reindex-maybe (&optional new-request force-full-sync)
-  "Run `mu4e--server-index' if it's been more than
-`mu4e-reindex-request-min-seperation'seconds since the last request,"
-  (let ((time-since-last-request (- (float-time)
-                                    mu4e-reindex-request--last-time))
-        (time-since-last-full-sync (- (float-time)
-                                      mu4e-reindex-request--last-full-sync)))
-    (when new-request
-      (setq mu4e-reindex-request--last-time (float-time)))
-    (if (> time-since-last-request mu4e-reindex-request-min-separation)
-        (if (or force-full-sync
-                (> time-since-last-full-sync mu4e-reindex-request-full-index-separation))
-            (progn
-              (message "Performing full sync")
-              (setq mu4e-reindex-request--last-full-sync (float-time))
-              (mu4e--server-index t nil))
-          (mu4e--server-index nil t))
-      (when new-request
-        (run-at-time (* 1.1 mu4e-reindex-request-min-separation) nil
-                     #'mu4e-reindex-maybe)))))
-
-(mu4e-stop-watching-for-reindex-request)
-(when (file-exists-p mu4e-reindex-request-file)
-  (delete-file mu4e-reindex-request-file))
-(mu4e-reindex-request--add-watcher)
-#+end_src
-
-****** General setup
-#+begin_src elisp
-(defvar dm/mu4e-bookmarks
-  `((:name "Unread messages"
-           :query "flag:unread AND NOT flag:trashed"
-           :key ?u)
-    (:name "Today's messages"
-           :query "date:today..now AND NOT flag:list"
-           :key ?t)
-    (:name "Flagged"
-           :query "flag:flagged"
-           :key ?f)
-    (:name "Sane Inbox"
-           :query ,(concat
-                    "NOT maildir:/signup/"
-                    " AND NOT from:/.*@edstem.org/"
-                    " AND NOT flag:list"
-                    " AND NOT flag:trashed")
-           :key ?i)
-    (:name "High-volume lists"
-           :query "list:/.*guix.*\.gnu\.org/"
-           :key ?h)
-    (:name "Low-volume lists"
-           :query ,(concat "flag:list"
-                           " AND NOT list:/.*guix.*\.gnu\.org/"
-                           " AND maildir:/personal/")
-           :key ?l)))
-
-(defun make-mu4e-match-func (maildir)
-  (lambda (msg)
-    (when msg
-      (string-match-p (concat "^" maildir)
-                      (mu4e-message-field msg :maildir)))))
-
-(use-package mu4e-actions
-  :elpaca nil
-  :after mu4e
-  :config
-  ;; add git apply actions
-  (add-to-list 'mu4e-view-actions
-               '("GitApply" . mu4e-action-git-apply-patch) t)
-  (add-to-list 'mu4e-view-actions
-               '("MboxGitApply" . mu4e-action-git-apply-mbox) t))
-(use-package mu4e-speedbar
-  :elpaca nil
-  :after mu4e)
-(use-package mu4e-icalendar
-  :elpaca nil
-  :after mu4e
-  :config (mu4e-icalendar-setup))
-(use-package mu4e-contrib
-  :elpaca nil
-  :after mu4e)
-(use-package mu4e-alert
-  :demand t
-  :config
-  (mu4e-alert-set-default-style 'libnotify)
-  (mu4e-alert-enable-mode-line-display)
-  (mu4e-alert-enable-notifications)
-  (setq mu4e-alert-interesting-mail-query
-        (concat
-         "flag:unread"
-         " AND NOT maildir:/signup/"
-         " AND NOT from:/.*@edstem.org/"
-         " AND NOT flag:list"
-         " AND NOT flag:trashed")))
-
-(use-package mu4e
-  :elpaca nil ;; Use system mu4e
-  ;; Force mu4e to load immediately so mail can be fetched in the background
-  :demand t
-  :config
-  (bind-keys
-   :map dm/open-map
-   ("m" . mu4e)
-   :map mu4e-headers-mode-map
-   ("l" . mu4e-org-store-and-capture)
-   ("e" . mu4e-mark-execute-all))
-
-  (set-face-attribute 'mu4e-header-highlight-face nil
-		      :background "gainsboro")
-
-  ;; sign mail with PGP
-  (setq mml-secure-openpgp-signers '("44F2D37ED666838793A3CCD1A3DCD91F4C759B63")
-        mm-verify-option 'known)
-  (add-hook 'message-send-hook 'mml-secure-message-sign-pgpmime)
-
-  (setq mu4e-get-mail-command "mbsync -a")
-
-  (setq mu4e-contexts
-        (list
-         (make-mu4e-context
-          :name "Personal"
-          :match-func (make-mu4e-match-func "/personal")
-          :vars `((user-mail-address . "dom@dominicm.dev")
-                  (user-full-name    . "Dominic Martinez")
-                  (smtpmail-smtp-server . "smtp.migadu.com")
-                  (smtpmail-smtp-user . "dom@dominicm.dev")
-                  (smtpmail-smtp-service . 465)
-                  (smtpmail-stream-type . ssl)
-                  (mu4e-drafts-folder . "/personal/Drafts")
-                  (mu4e-sent-folder  . "/personal/Sent")
-                  (mu4e-trash-folder  . "/personal/Trash")
-                  (mu4e-maildir-shortcuts . (("/personal/Inbox" . ?i)))
-                  (mu4e-bookmarks . ,dm/mu4e-bookmarks)))
-
-         (make-mu4e-context
-          :name "Signup"
-          :match-func (make-mu4e-match-func "/signup")
-          :vars `((user-mail-address . "su@dominicm.dev")
-                  (user-full-name    . "Dominic Martinez")
-                  (smtpmail-smtp-server . "smtp.migadu.com")
-                  (smtpmail-smtp-user "su@dominicm.dev")
-                  (smtpmail-smtp-service . 465)
-                  (smtpmail-stream-type . ssl)
-                  (mu4e-drafts-folder . "/signup/Drafts")
-                  (mu4e-sent-folder  . "/signup/Sent")
-                  (mu4e-trash-folder  . "/signup/Trash")
-                  (mu4e-maildir-shortcuts . (("/signup/Inbox" . ?i)
-                                             ("/signup/professional" . ?p)))
-                  (mu4e-bookmarks . ,dm/mu4e-bookmarks)))
-
-         (make-mu4e-context
-          :name "Duke"
-          :match-func (make-mu4e-match-func "/duke")
-          :vars `((user-mail-address . "dcm67@cs.duke.edu")
-                  (user-full-name    . "Dominic Martinez")
-                  (smtpmail-smtp-server . "mail.cs.duke.edu")
-                  (smtpmail-smtp-user "dcm67")
-                  (smtpmail-smtp-service . 465)
-                  (smtpmail-stream-type . ssl)
-                  (mu4e-drafts-folder . "/duke/Drafts")
-                  (mu4e-sent-folder  . "/duke/Sent")
-                  (mu4e-trash-folder  . "/duke/Trash")
-                  (mu4e-maildir-shortcuts . (("/duke/Inbox" . ?i)))
-                  (mu4e-bookmarks . ,(append dm/mu4e-bookmarks
-                                             `((:name "Ed"
-                                                      :query "from:notification@edstem.org"
-                                                      :key ?e)))))))))
-#+end_src
-***** Desktop Management
-#+begin_src elisp
-;; Status
-(display-battery-mode)
-(setq display-time-day-and-date t)
-(display-time-mode)
-
-(use-package bluetooth)
-#+end_src
-***** Programming
-****** Git
+** Programming
+*** Git
 #+begin_src elisp
 (use-package magit
   :init (magit-wip-mode)
@@ -3101,12 +1143,12 @@ Ensures mail does not drift heavily out of line with filesystem state.")
 		      :background "gainsboro"))
 #+end_src
 
-****** Gnuplot
+*** Gnuplot
 #+begin_src elisp
 (use-package gnuplot)
 #+end_src
 
-****** Markdown
+*** Markdown
 #+begin_src elisp
 (use-package markdown-mode
   :config
@@ -3131,7 +1173,7 @@ Ensures mail does not drift heavily out of line with filesystem state.")
         markdown-toc-indentation-space 2))
 #+end_src
 
-****** SML
+*** SML
 #+begin_src elisp
 (use-package sml-mode)
 (use-package sml-basis
@@ -3143,15 +1185,21 @@ Ensures mail does not drift heavily out of line with filesystem state.")
              sml-basis-lookup-signature
              sml-basis-lookup-structure))
 #+end_src
-***** Utilities
-****** Devdocs
+
+*** Nix
+#+begin_src elisp
+(use-package nix-mode
+  :mode ("\\.nix\\'" . nix-mode))
+#+end_src
+** Utilities
+*** Devdocs
 #+begin_src elisp
 (use-package devdocs
   :bind
   (("C-h D" . devdocs-lookup)))
 #+end_src
 
-****** RSS
+*** RSS
 #+begin_src elisp
 (use-package elfeed
   :config
@@ -3161,12 +1209,12 @@ Ensures mail does not drift heavily out of line with filesystem state.")
   :config
   (setq rmh-elfeed-org-files (list (f-join org-directory dm/elfeed-file))))
 #+end_src
-****** Eat
+*** Eat
 #+begin_src elisp
 (use-package eat)
 #+end_src
 
-****** Trashed
+*** Trashed
 Manage system trash can.
 #+begin_src elisp
 (use-package trashed
@@ -3175,7 +1223,7 @@ Manage system trash can.
 	("t" . trashed)))
 #+end_src
 
-***** Theme
+** Theme
 #+begin_src elisp
 (load-theme 'modus-operandi)
 
@@ -3202,95 +1250,20 @@ Manage system trash can.
   :if (display-graphic-p))
 #+end_src
 
-***** Customization
+** Customization
 #+begin_src elisp
 (setq custom-file "~/.emacs.d/custom.el")
 (load custom-file t)
 #+end_src
 
-**** Mbsync Configuration
-#+begin_src text :tangle base/mbsyncrc :noweb yes
-IMAPAccount personal
-Host imap.migadu.com
-User dom@dominicm.dev
-Pass "<<secret(NAME="personal-email-password")>>"
-SSLType IMAPS
-CertificateFile /etc/ssl/certs/ca-certificates.crt
-
-IMAPStore personal-remote
-Account personal
-
-MaildirStore personal-local
-SubFolders Verbatim
-Path ~/Maildir/personal/
-Inbox ~/Maildir/personal/Inbox
-Trash Trash
-
-Channel personal
-Far :personal-remote:
-Near :personal-local:
-Patterns * !Drafts
-Create Both
-Expunge Both
-SyncState *
-
-IMAPAccount signup
-Host imap.migadu.com
-User su@dominicm.dev
-Pass "<<secret(NAME="signup-email-password")>>"
-SSLType IMAPS
-CertificateFile /etc/ssl/certs/ca-certificates.crt
-
-IMAPStore signup-remote
-Account signup
-
-MaildirStore signup-local
-SubFolders Verbatim
-Path ~/Maildir/signup/
-Inbox ~/Maildir/signup/Inbox
-Trash Trash
-
-Channel signup
-Far :signup-remote:
-Near :signup-local:
-Patterns * !Drafts
-Create Both
-Expunge Both
-SyncState *
-
-IMAPAccount duke
-Host mail.cs.duke.edu
-User dcm67
-Pass "<<secret(NAME="duke-email-password")>>"
-SSLType IMAPS
-CertificateFile /etc/ssl/certs/ca-certificates.crt
-
-IMAPStore duke-remote
-Account duke
-
-MaildirStore duke-local
-SubFolders Verbatim
-Path ~/Maildir/duke/
-Inbox ~/Maildir/duke/Inbox
-Trash Trash
-
-Channel duke
-Far :duke-remote:
-Near :duke-local:
-Patterns * !Drafts !proc-log* !.msgid.cache
-Create Both
-Expunge Both
-SyncState *
-#+end_src
-
-**** Clangd Configuration
+** Clangd Configuration
 #+begin_src yaml :tangle base/clangd-config.yaml
 Diagnostics:
   ClangTidy:
     Add: *
 #+end_src
 
-**** Proselint Configuration
+** Proselint Configuration
 #+begin_src json :tangle base/proselint-config.json
 {
     "checks": {
@@ -3300,1007 +1273,9 @@ Diagnostics:
 }
 #+end_src
 
-*** Coding Tools
-#+begin_src scheme
-(use-modules (gnu packages sml)
-             (gnu packages llvm)
-             (gnu packages gdb)
-             (gnu packages python)
-             (gnu packages android)
-             (gnu packages docker)
-             (gnu packages cmake)
-             (gnu packages ninja)
-             (gnu packages golang)
-             (gnu packages rust)
-             (gnu packages base)
-             (gnu packages perl)
-             (gnu packages lisp)
-             (gnu packages commencement)
-             (gnu packages documentation))
-
-(define-public %coding-module
-  (home-module
-   (list smlnj
-         ;; XXX: Force clang 14 until default is updated.
-         clang-toolchain-14
-         gcc-toolchain
-         cmake
-         ninja
-         gnu-make
-         gdb
-         python
-         docker-cli
-         rust
-         (list rust "cargo")
-         go
-         perl
-         sbcl
-         adb
-         zeal)
-
-   (list
-    ;; Add pip to path
-    (simple-service 'pip-path-service
-                    home-environment-variables-service-type
-                    `(("PATH" . "$PATH:$HOME/.local/bin")))
-
-    ;; Set npm config
-    (simple-service 'npm-config-service
-                    home-files-service-type
-                    `((".npmrc" ,(plain-file "npmrc"
-                                             "prefix=~/.npm_global\n"))))
-
-    ;; Add npm to path
-    (simple-service 'npm-path-service
-                    home-environment-variables-service-type
-                    `(("PATH" . "$PATH:$HOME/.npm_global/bin"))))))
-#+end_src
-
-The nix version of nodejs is used since the Guix version (v14) is too old at the time of writing.
-#+begin_src nix :noweb-ref nix-packages
-nodejs
-#+end_src
-
-Go packaging is dumb and stupid.
-#+begin_src nix :noweb-ref nix-packages
-nebula
-#+end_src
-
-#+begin_src nix :noweb-ref nix-node-packages
-yarn
-prettier
-#+end_src
-
-*** TODO Nix
-Many useful applications are not available in the Guix package repository due to their licensing requirements. Until I learn
-to create Guix packages, the simplest solution is to use Nix packages. In the current setup, all Nix packages will be tangled
-together in the [[Reconfigure Apps]] script. Nix is installed system-wide to accomadate it's daemon service. Nix shell setup is
-done in [[Shell]].
-
-TODO: Use a nicer, Lisp solution to managing Nix packages.
-
-The following Nix config allows unfree packages and sets variables for path/desktop entries
-#+begin_src scheme
-(use-modules (gnu packages package-management))
-
-(define %nix-services
-  (list
-   (system-profile-service "nix")
-   (profile-service "home-manager" "~/.nix-profile/etc/profile.d/hm-session-vars.sh")
-
-   (simple-service 'nix-unfree-config-service
-                   home-xdg-configuration-files-service-type
-                   `(("nixpkgs/config.nix"
-                      ,(plain-file "nix-unfree-config"
-                                   "{ allowUnfree = true; }"))))
-
-   (simple-service 'nix-config-service
-                   home-xdg-configuration-files-service-type
-                   `(("nix/nix.conf"
-                      ,(plain-file "nix-config"
-                                   "experimental-features = nix-command flakes"))))
-
-   (simple-service 'nix-env-service
-                   home-environment-variables-service-type
-                   ;; For desktop files to work we need to not only source the nix
-                   ;; env in our interactive shell, but also add the nix path to the
-                   ;; global profile
-                   `(("PATH" . "$PATH:$HOME/.nix-profile/bin")
-                     ("XDG_DATA_DIRS" . "$XDG_DATA_DIRS:$HOME/.nix-profile/share")
-                     ("XDG_CONFIG_DIRS" . "$XDG_CONFIG_DIRS:$HOME/.nix-profile/etc/xdg")
-                     ("NIX_PATH" . "$HOME/.nix-defexpr/channels:/nix/var/nix/profiles/per-user/root/channels")))))
-
-(define-public %nix-module
-  (home-module (list nix) %nix-services))
-#+end_src
-
-*** Conda
-#+begin_src scheme
-(use-modules (gnu packages package-management)
-             (gnu home services))
-
-(define-public %conda-module
-  (home-module
-   (list conda)
-   (list (home-profile-service "conda"))))
-#+end_src
-
-*** Applications
-#+begin_src scheme
-(use-modules (gnu packages chromium)
-             (gnu packages maths)
-             (gnu packages libreoffice)
-             (gnu packages inkscape)
-             (gnu packages gimp)
-             (gnu packages video)
-             (gnu packages web-browsers)
-             (gnu packages audio)
-             (gnu packages kde)
-             (gnu packages qt)
-             (gnu packages pdf)
-             (gnu packages ebook)
-             (gnu packages virtualization)
-             (nongnu packages messaging))
-
-(define %applications-packages
-  (list
-   speedcrunch
-   qalculate-gtk
-   octave
-   libreoffice
-   inkscape
-   gimp
-   vlc
-   mpv
-   handbrake
-   ffmpeg
-   audacity
-   xournalpp
-   calibre
-   okular
-   nyxt
-   ;; QT apps require this module to use icons, and some apps
-   ;; incorrectly don't have it as a dependency.
-   qtsvg))
-
-(define %applications-services
-  (list
-   (system-profile-service "flatpak")))
-
-(define-public %applications-module
-  (home-module %applications-packages %applications-services))
-#+end_src
-
-#+begin_src nix :noweb-ref nix-packages
-_1password-gui
-koreader
-pdfmixtool
-zotero
-#+end_src
-
-*** Fonts
-#+begin_src scheme
-(use-modules (gnu packages fonts)
-             (gnu packages gnome)
-             (gnu packages gnome-xyz))
-
-(define-public %fonts-module
-  (home-module (list
-                font-hack
-                font-fira-code
-                font-lato
-                font-google-noto
-                font-google-roboto
-                arc-icon-theme
-                moka-icon-theme
-                font-awesome)
-               '()))
-#+end_src
-
-*** Japanese
-**** Japanese Input
-IBus requires the cache to be removed and the following environment variables to
-be set for Anthy to work. See [[https://issues.guix.gnu.org/35610]].
-#+begin_src shell
-rm -rf ~/.cache/ibus ~/.config/ibus
-#+end_src
-
-#+begin_src scheme
-(define %jpn-packages '())
-
-(define %jpn-services
-  (list
-   (simple-service 'jpn-input-service
-                   home-environment-variables-service-type
-                   `(("GUIX_GTK2_IM_MODULE_FILE"
-                      . "/run/current-system/profile/lib/gtk-2.0/2.10.0/immodules-gtk2.cache")
-                     ("GUIX_GTK3_IM_MODULE_FILE"
-                      . "/run/current-system/profile/lib/gtk-3.0/3.0.0/immodules-gtk3.cache")
-                     ("GTK_IM_MODULE" . "ibus")
-                     ("QT_IM_MODULE" . "ibus")
-                     ("XMODIFIERS" . "@im=ibus")))))
-
-(define-public %jpn-module
-  (home-module %jpn-packages %jpn-services))
-#+end_src
-
-**** Study Setup
-Migaku setup has been greatly simplified. Just download the addons at
-https://www.migaku.io/download and the browser extension.
-
-You may have to give Anki filesystem permissions to install downloaded addons:
-#+begin_src shell
-flatpak --user override net.ankiweb.Anki --filesystem=home:ro
-#+end_src
-
-*** TODO Full Configuration
-#+begin_src scheme
-(define-public %full-module
-  (append-home-modules (list
-                        %shell-module
-                        %security-module
-                        %git-module
-                        %utilities-module
-                        %emacs-module
-                        %coding-module
-                        %nix-module
-                        %conda-module
-                        %applications-module
-                        %fonts-module
-                        %jpn-module)))
-
-(define-public %dm/home-packages (home-module-packages %full-module))
-(define-public %dm/home-services (home-module-services %full-module))
-#+end_src
-
-Mesa is replaced with the proprietary nvidia library for most packages.
-
-TODO: extract ~conditionally-replace-mesa~ into a utility module.
-#+begin_src scheme
-(use-modules (base system)
-
-             (ice-9 match)
-             (ice-9 curried-definitions)
-             (srfi srfi-1))
-
-(define %blacklisted-home-packages
-  '("emacs"))
-
-(define ((conditionally-replace-mesa blacklist) spec)
-  (let ((package (if (list? spec)
-                     (car spec)
-                     spec)))
-      (if (member (package-name package) blacklist)
-          spec
-          (if (list? spec)
-              (cons (replace-mesa package) (cdr spec))
-              (replace-mesa package)))))
-
-(define-public %dm/nvidia-home-packages
-  (map
-   (conditionally-replace-mesa %blacklisted-home-packages)
-   %dm/home-packages))
-#+end_src
-
-* Machine Configurations
-** XPS 9700
-*** System
-#+begin_src scheme :tangle machines/xps-9700/system.scm
-(define-module (machines xps-9700 system))
-
-(use-modules (base system)
-             (base packages)
-             (gnu)
-             (gnu packages linux)
-             (gnu services)
-             (gnu services linux)
-             (gnu services xorg))
-
-(define-public %dm/xps-9700-operating-system
-  (operating-system-with-layout
-   %colemak-layout
-   (cons*
-    (simple-service 'yggdrasil-config-service
-                    etc-service-type
-                    `(("yggdrasil-private.conf"
-                       ,(local-file "./yggdrasil.conf"))))
-    (service kernel-module-loader-service-type
-             '("bbswitch"))
-    (simple-service 'bbswitch-config etc-service-type
-                    (list `("modprobe.d/bbswitch.conf"
-                            ,(plain-file
-                              "bbswitch.conf"
-                              "options bbswitch load_state=0\n"))))
-    (dm/allow-substitutes %dm/laptop-system-services))
-   (operating-system
-     (inherit %dm/operating-system)
-     ;; SOF binaries are required for our soundcard
-     (firmware (cons* dm/sof-firmware %dm/firmware))
-     (packages (cons* dm/sof-tools %dm/system-packages))
-     ;; Screw Nvidia
-     (kernel-loadable-modules (list %dm/bbswitch-module)))))
-
-%dm/xps-9700-operating-system
-#+end_src
-
-*** Home
-#+begin_src scheme :tangle machines/xps-9700/home.scm
-(define-module (machines xps-9700 home))
-
-(use-modules (base home)
-             (gnu home)
-             (gnu home services)
-             (guix gexp)
-             (gnu services)
-             (nongnu packages mozilla))
-
-(define-public %dm/xps-9700-home-environment
-  (home-environment
-   (packages %dm/home-packages)
-   (services (cons*
-              (simple-service 'x-config-service
-                              home-xdg-configuration-files-service-type
-                              `(("Xresources" ,(local-file "./xresources"))))
-              (machine-service "xps-9700")
-              %dm/home-services))))
-
-%dm/xps-9700-home-environment
-#+end_src
-
-*** Weather Manifest
-#+begin_src scheme :tangle machines/xps-9700/weather-manifest.scm
-(define-module (machines xps-9700 weather-manifest))
-
-(use-modules (base system)
-             (base home)
-             (gnu)
-             (gnu system)
-             (gnu home)
-             (guix profiles)
-             (machines xps-9700 system)
-             (machines xps-9700 home))
-
-(packages->manifest
- (append
-  (operating-system-packages %dm/xps-9700-operating-system)
-  ((@ (gnu home) home-environment-packages) %dm/xps-9700-home-environment)))
-#+end_src
-
-*** Extra Grub Entries
-#+begin_src text :tangle machines/xps-9700/grub
-menuentry "Haiku" {
-  insmod part_gpt
-  insmod fat
-  insmod chain
-  search --label --set=root BOOT
-  chainloader ($root)/EFI/Haiku/haiku_loader.efi
-}
-
-menuentry "Windows" {
-  insmod part_gpt
-  insmod fat
-  insmod chain
-  search --label --set=root BOOT
-  chainloader ($root)/EFI/Microsoft/Boot/bootmgfw.efi
-}
-#+end_src
-
-*** X settings
-#+begin_src fundamental :tangle machines/xps-9700/xresources
-Xft.dpi: 192
-#+end_src
-
-*** Yggdrasil Configuration
-#+begin_src json :noweb yes :tangle machines/xps-9700/yggdrasil.conf
-{
-  # List of peer public keys to allow incoming peering connections
-  # from. If left empty/undefined then all connections will be allowed
-  # by default. This does not affect outgoing peerings, nor does it
-  # affect link-local peers discovered via multicast.
-  AllowedPublicKeys: ["e833f28809fbb918d3fba890997bcebfc77fe88fd9a721a4ba7c092e16af4bc0"]
-
-  # Your public key. Your peers may ask you for this to put
-  # into their AllowedPublicKeys configuration.
-  PublicKey: "2e1d2298c162a0970ad207dcd4cb2539eec74ff4bffa260adfa20920844fe366"
-
-  # Your private key. DO NOT share this with anyone!
-  PrivateKey: "<<secret(NAME="yggdrasil-laptop")>>"
-}
-#+end_src
-
-** Phanteks Desktop
-*** System
-#+begin_src scheme :tangle machines/phanteks-desktop/system.scm
-(define-module (machines phanteks-desktop system))
-
-(use-modules (base system)
-             (base packages)
-             (gnu system)
-             (gnu))
-
-(define-public %dm/phanteks-desktop-operating-system
-  (operating-system
-   (inherit %dm/nvidia-operating-system)
-   (services (cons*
-              (simple-service 'yggdrasil-config-service
-                              etc-service-type
-                              `(("yggdrasil-private.conf"
-                                 ,(local-file "./yggdrasil.conf"))))
-              (dm/allow-substitutes %dm/nvidia-system-services)))))
-
-%dm/phanteks-desktop-operating-system
-#+end_src
-
-*** Home
-#+begin_src scheme :tangle machines/phanteks-desktop/home.scm
-(define-module (machines phanteks-desktop home))
-
-(use-modules (base home)
-             (base packages)
-             (gnu home)
-             (nongnu packages nvidia)
-             (nongnu packages mozilla))
-
-(define-public %dm/phanteks-desktop-home-environment
-  (home-environment
-   (packages %dm/nvidia-home-packages)
-   (services (cons*
-              (machine-service "phanteks-desktop")
-              %dm/home-services))))
-
-%dm/phanteks-desktop-home-environment
-#+end_src
-
-*** Weather Manifest
-#+begin_src scheme :tangle machines/phanteks-desktop/weather-manifest.scm
-(define-module (machines phanteks-desktop weather-manifest))
-
-(use-modules (base system)
-             (base home)
-             (gnu)
-             (gnu system)
-             (gnu home)
-             (guix profiles)
-             (machines phanteks-desktop system)
-             (machines phanteks-desktop home))
-
-(packages->manifest
- (append
-  (operating-system-packages %dm/phanteks-desktop-operating-system)
-  ((@ (gnu home) home-environment-packages) %dm/phanteks-desktop-home-environment)))
-#+end_src
-
-*** Extra Grub Entries
-#+begin_src text :tangle machines/phanteks-desktop/grub
-menuentry "Windows" {
-  insmod part_gpt
-  insmod fat
-  insmod chain
-  search --label --set=root WINBOOT
-  chainloader ($root)/EFI/Microsoft/Boot/bootmgfw.efi
-}
-#+end_src
-
-*** Yggdrasil Configuration
-#+begin_src json :noweb yes :tangle machines/phanteks-desktop/yggdrasil.conf
-{
-  # List of peer public keys to allow incoming peering connections
-  # from. If left empty/undefined then all connections will be allowed
-  # by default. This does not affect outgoing peerings, nor does it
-  # affect link-local peers discovered via multicast.
-  AllowedPublicKeys: ["2e1d2298c162a0970ad207dcd4cb2539eec74ff4bffa260adfa20920844fe366"]
-
-  # Your public key. Your peers may ask you for this to put
-  # into their AllowedPublicKeys configuration.
-  PublicKey: "e833f28809fbb918d3fba890997bcebfc77fe88fd9a721a4ba7c092e16af4bc0"
-
-  # Your private key. DO NOT share this with anyone!
-  PrivateKey: "<<secret(NAME="yggdrasil-desktop")>>"
-}
-#+end_src
-
-* Scripts
-:PROPERTIES:
-:header-args:shell: :shebang "#!/usr/bin/env bash"
-:END:
-
-** Script Utilities
-The following shebang is necessary in bash scripts since guix does not have bash in the normal FHS
-location. We also grab the machine name either from the argument or the env variable.
-#+name: script-utils
-#+begin_src shell
-guix_repo="$HOME/src/guix"
-
-function script_init {
-    pushd ~/.dotfiles > /dev/null
-}
-
-function script_cleanup {
-    popd > /dev/null
-}
-
-function machine_script_init {
-    MACHINE=${1:-$DOTFILES_MACHINE}
-    if [[ -z $MACHINE ]]; then
-        echo "Error: machine could not be detected"
-        exit 1
-    fi
-
-    # Check if $MACHINE is a valid machine name
-    AVAILABLE_MACHINES=("xps-9700" "phanteks-desktop")
-    if [[ ! " ${AVAILABLE_MACHINES[*]} " =~ " ${MACHINE} " ]]; then
-        echo "${MACHINE} is not a valid machine name"
-        echo "Select one of: ${AVAILABLE_MACHINES[*]}"
-        exit 1
-    fi
-
-    script_init
-}
-#+end_src
-
-** Reconfigure System
-We need to initialize the script with the current user to capture their environment, but then the
-system reconfiguration and bootloader entry all need to be done with the root user. To do this, we
-create a script intended to be run with sudo that is passed the necessary values from the overall
-script.
-#+begin_src shell :tangle bin/helpers/rs-sudo-subscript
-guix system -L . reconfigure --allow-downgrades machines/${1}/system.scm \
-&& cat machines/${1}/grub >> /boot/grub/grub.cfg
-#+end_src
-
-
-#+begin_src shell :noweb yes :tangle bin/df-reconfigure-system
-<<script-utils>>
-#+end_src
-
-#+begin_src sh :tangle bin/df-reconfigure-system
-machine_script_init $1
-
-sudo ./bin/helpers/rs-sudo-subscript $MACHINE
-
-script_cleanup
-#+end_src
-
-** Reconfigure Home
-:PROPERTIES:
-:header-args+: :tangle bin/df-reconfigure-home
-:END:
-
-#+begin_src shell :noweb yes
-<<script-utils>>
-#+end_src
-
-#+begin_src shell
-machine_script_init $1
-
-guix home -L . reconfigure --allow-downgrades machines/${MACHINE}/home.scm
-home-manager switch --flake 'path:nix#dominic'
-
-script_cleanup
-#+end_src
-
-** Reconfigure Apps
-:PROPERTIES:
-:header-args+: :tangle bin/df-reconfigure-apps
-:END:
-#+begin_src shell :noweb yes
-<<script-utils>>
-script_init
-#+end_src
-
-We need to import fonts for flatpak apps since flatpak doesn't use system fonts and can't use
-symlinks; see [[https://github.com/NixOS/nixpkgs/issues/119433]].
-#+begin_src shell
-# Make font directory if necessary
-mkdir -p ~/.local/share/fonts
-# Copy fonts
-cp flatpak-fonts/* ~/.local/share/fonts/
-#+end_src
-
-Ensure important packages are installed.
-#+begin_src shell
-flatpak install --user              \
-    com.spotify.Client              \
-    com.slack.Slack                 \
-    com.discordapp.Discord          \
-    org.gnome.NetworkDisplays       \
-    us.zoom.Zoom                    \
-    net.ankiweb.Anki
-
-npm -g install                      \
-    markdownlint
-
-pip3 install cmake-language-server
-#+end_src
-
-Update nix/flatpak/npm packages.
-#+begin_src shell
-npm -g update
-flatpak --user update
-#+end_src
-
-#+begin_src shell :noweb yes
-script_cleanup
-#+end_src
-
-** Reconfigure Locks
-:PROPERTIES:
-:header-args+: :tangle bin/df-reconfigure-lock
-:END:
-
-#+begin_src shell :noweb yes
-<<script-utils>>
-#+end_src
-
-#+begin_src shell
-script_init
-
-guix pull -C .lock.scm --allow-downgrades
-
-script_cleanup
-#+end_src
-
-** Create Install USB
-*** Operating System Definition
-The following operating system definition is derived from our base system definition, but with
-~file-system~ and ~bootloader~ declarations from the official installation media. This is necessary
-since our file system and bootloader configuration is necessarily different than the install
-media. For convenience, tools we are likely to use are also included.
-#+begin_src scheme :tangle base/install.scm
-(define-module (base install))
-
-(use-modules (gnu)
-             (gnu system)
-             (gnu system install)
-             (gnu system file-systems)
-
-             (gnu packages gnupg)
-             (gnu packages file)
-             (gnu packages tls)
-             (gnu packages ssh)
-             (gnu packages linux)
-             (gnu packages disk)
-             (gnu packages admin)
-             (gnu packages ncurses)
-             (gnu packages file-systems)
-             (gnu packages networking)
-             (gnu packages emacs)
-             (gnu packages version-control)
-
-             (base system)
-             (base packages))
-
-;; The operating system used on installation images for USB sticks etc.
-(operating-system
- (inherit installation-os)
- (kernel %dm/kernel)
- (firmware %dm/firmware)
-
- ;; Add the 'net.ifnames' argument to prevent network interfaces
- ;; from having really long names. This can cause an issue with
- ;; wpa_supplicant when you try to connect to a wifi network.
- (kernel-arguments '("quiet" "modprobe.blacklist=radeon" "net.ifnames=0"))
-
- ;; Add some extra packages useful for the installation process
- (packages
-  (cons* emacs-no-x
-
-         ;; Essentials
-         git
-         gnupg
-         file
-         openssl
-         openssh
-         kmod
-         ncurses
-         nethogs
-         inxi
-
-         ;; File system utils
-         btrfs-progs
-         ntfs-3g
-         exfat-utils
-         fuse-exfat
-         dosfstools
-
-         (operating-system-packages installation-os))))
-#+end_src
-
-*** ISO Script
-:PROPERTIES:
-:header-args+: :tangle bin/df-create-installer
-:END:
-
-The following guix script creates an install ISO that is put in the project directory.
-#+begin_src shell :noweb yes
-<<script-utils>>
-#+end_src
-
-#+begin_src shell
-script_init
-
-set -e
-
-cp --no-preserve=mode $(guix system image -t iso9660 base/install.scm) installer.iso
-tput setaf 2; echo "Installation ISO successfully created at ./installer.iso"; tput sgr0
-
-script_cleanup
-#+end_src
-
-** Update
-:PROPERTIES:
-:header-args+: :tangle bin/df-update
-:END:
-
-#+begin_src shell :noweb yes
-<<script-utils>>
-#+end_src
-
-#+begin_src shell
-script_init
-
-guix pull -C channels.scm
-guix describe --format=channels > .lock.scm
-
-nix flake update 'path:nix'
-
-script_cleanup
-#+end_src
-
-** Initialize User
-:PROPERTIES:
-:header-args+: :tangle bin/df-init-user
-:END:
-
-#+begin_src shell :noweb yes
-<<script-utils>>
-#+end_src
-
-#+begin_src shell
-machine_script_init $1
-#+end_src
-
-Set up nix; this is done once to bootstrap home-manager.
-#+begin_src shell
-nix --extra-experimental-features nix-command --extra-experimental-features flakes build --no-link 'path:nix#homeConfigurations.dominic.activationPackage'
-"$(nix --extra-experimental-features nix-command --extra-experimental-features flakes path-info path:nix#homeConfigurations.dominic.activationPackage)"/activate
-#+end_src
-
-Add flatpak remote:
-#+begin_src shell
-flatpak --user remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-#+end_src
-
-We also create necessary directories:
-#+begin_src shell
-mkdir -p ~/Maildir/gmail
-mkdir -p ~/Maildir/personal
-mkdir -p ~/Maildir/signup
-mkdir -p ~/Maildir/duke
-mkdir -p ~/src
-mkdir -p ~/Org/roam
-mkdir -p ~/.bin
-#+end_src
-
-Initialize required git repos:
-#+begin_src shell
-git clone https://git.savannah.gnu.org/git/guix.git ~/src/guix
-#+end_src
-
-Finally ensure guix is up to date
-#+begin_src shell
-./bin/df-reconfigure-guix
-#+end_src
-
-We don't reconfigure system/home to give the user a chance to check the weather before deciding to
-do so.
-#+begin_src shell
-script_cleanup
-#+end_src
-
-** Initialize ~mu~ Index
-:PROPERTIES:
-:header-args+: :tangle bin/df-init-mu
-:END:
-
-#+begin_src shell
-mu init --maildir=~/Maildir \
-   '--my-address=/.*@dominicm.dev/' \
-   --my-address=dcm67@duke.edu \
-   --my-address=dominic.martinez@duke.edu \
-   --my-address=dcm67@cs.duke.edu \
-   --my-address=martinez.dominic147@gmail.com
-#+end_src
-
-** Guix Weather
-Our weather script just invokes ~guix weather~ on the manifest defined per-system.
-#+begin_src shell :noweb yes :tangle bin/df-weather
-<<script-utils>>
-
-machine_script_init $1
-
-guix weather --manifest=machines/${MACHINE}/weather-manifest.scm --display-missing \
-    '--substitute-urls=https://substitutes.nonguix.org https://ci.guix.gnu.org https://bordeaux.guix.gnu.org'
-
-script_cleanup
-#+end_src
-
-** Build Local Package
-Quickly build personal package definitions.
-#+begin_src shell :tangle bin/df-build
-guix build -e "(@ (base packages) $1)"
-#+end_src
-
-** Create Secret
-:PROPERTIES:
-:header-args+: :tangle bin/df-create-secret
-:END:
-
-Instead of using git-crypt and then having plain-text sensitive info in the home directory, we store
-secrets as encrypted GPG files and decrypt them on the fly as needed. While this means we have to
-input our GPG password more often, increasing the password cache timeout is better than keeping all
-secrets (especially email passwords) in plain text.
-#+begin_src shell :noweb yes
-<<script-utils>>
-#+end_src
-
-#+begin_src shell
-if [[ $# -ne 2 ]]; then
-    echo "Syntax: <secret> <name>"
-    exit 1
-fi
-
-script_init
-
-SECRET=$1
-NAME=$2
-
-cd secrets
-echo $SECRET | gpg --output ${NAME}.gpg --encrypt --recipient dom@dominicm.dev
-#+end_src
-
-** Get Secret
-Fetch a secret value to use in a script.
-#+begin_src shell :noweb yes :tangle bin/df-get-secret
-<<script-utils>>
-script_init
-gpg --decrypt --quiet secrets/${1}.gpg
-script_cleanup
-#+end_src
-
-** Deploy Secrets
-:PROPERTIES:
-:header-args+: :tangle bin/df-deploy-secrets
-:END:
-
-Deploy all encrypted files.
-#+begin_src shell :noweb yes
-<<script-utils>>
-#+end_src
-
-#+begin_src shell
-script_init
-
-mkdir -p ./deployed
-for secret in ./secrets/deployable/*
-do
-    gpg --decrypt --quiet $secret > ./deployed/$(basename -s .gpg $secret)
-done
-
-script_cleanup
-#+end_src
-
-** Launch Emacs
-First arguments are set, and some wrapping is done so input can be piped into Emacs.
-#+begin_src shell :noweb-ref emacs-script-utils
-args=""
-nw=false
-
-# check if the user wants TUI mode
-for arg in "$@"; do
-    if [ "$arg" = "-nw" ] || [ "$arg" = "-t" ] || [ "$arg" = "--tty" ]
-    then
-        nw=true
-    fi
-done
-
-# if called without arguments - error, don't open gui
-if [ "$#" -eq "0" ]; then
-    echo "Must pass in an argument; cannot open in new window"
-    exit 1
-fi
-if [ "$#" -gt "0" ]; then
-    # if 'em -' open standard input (e.g. pipe)
-    if [[ "$1" == "-" ]]; then
-        TMP="$(mktemp /tmp/emacsstdin-XXX)"
-        cat >$TMP
-        args=($args --eval '(let ((b (generate-new-buffer "*stdin*"))) (switch-to-buffer b) (insert-file-contents "'${TMP}'") (delete-file "'${TMP}'"))')
-    else
-        args=($@ $args)
-    fi
-fi
-#+end_src
-
-We have two scripts; one used manually at the command line (~em~) and another to be launched by
-programs (~em-client~). The ~em~ script will exit immediately on GUI instances to free up the
-command-line, but ~em-client~ will remain active, which is necessary for programs like ~git
-send-email~ to tell when the editor has been closed.
-#+begin_src shell :noweb yes :tangle bin/em
-<<emacs-script-utils>>
-#+end_src
-
-#+begin_src shell :noweb yes :tangle bin/em
-if $nw; then
-    emacsclient "${args[@]}"
-else
-    (nohup emacsclient "${args[@]}" > /dev/null 2>&1 &) > /dev/null
-fi
-#+end_src
-
-#+begin_src shell :noweb yes :tangle bin/em-client
-<<emacs-script-utils>>
-#+end_src
-
-#+begin_src shell :noweb yes :tangle bin/em-client
-emacsclient "${args[@]}"
-#+end_src
-
-** Build Cloud Image
-Builds a docker cloud image.
-#+begin_src shell :noweb yes :tangle bin/df-build-image
-<<script-utils>>
-script_init
-set -e
-DOCKER_BUILDKIT=1 docker build -t "${1}:latest" -f "./machines/cloud/Dockerfile.${1}" .
-docker image tag ${1}:latest registry.digitalocean.com/dominic/${1}:latest
-docker push registry.digitalocean.com/dominic/${1}:latest
-script_cleanup
-#+end_src
-
-** Take Screenshot
-#+begin_src shell :tangle bin/df-screenshot
-if [[ $# -ne 2 ]]; then
-    echo "usage: df-screenshot <mode> <filename>"
-    echo "mode:"
-    echo "  gui            Start a manual capture in GUI mode."
-    echo "  screen         Capture a single screen."
-    echo "  full           Capture the entire desktop."
-    exit 1
-fi
-
-mode=$1
-fname=$2
-tmpf=$(mktemp -t flshot-XXXX)
-
-flameshot $mode --raw > "$tmpf"
-
-mv "$tmpf" $fname
-#+end_src
-
-** Sync Mail
-#+begin_src shell :tangle bin/df-sync-mail
-mbsync -a
-#+end_src
-
-** Control volume
-The way desktop-environment handles volume incrementing/decrementing is dumb. They even parse out the actual number, but then they pass a string to the command with a relative increment/decrement.
-
-Since pamixer doesn't support that we wrap it.
-#+begin_src shell :tangle bin/df-control-volume
-flag="--increase"
-vol=$1
-if [[ $1 -lt 0 ]]; then
-    flag="--decrease"
-    vol=$(($1 * -1))
-fi
-
-pamixer $flag $vol
-#+end_src
-
 * Nix
-** Config
-*** Flake
-#+begin_src nix :tangle nixos/flake.nix
+** Flake
+#+begin_src nix :tangle flake.nix
 {
   description = "Dominic's nix configuration";
 
@@ -4334,8 +1309,8 @@ pamixer $flag $vol
 }
 #+end_src
 
-*** System
-#+begin_src nix :tangle nixos/configuration.nix
+** System
+#+begin_src nix :tangle configuration.nix
 # Edit this configuration file to define what should be installed on
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
@@ -4407,6 +1382,10 @@ pamixer $flag $vol
 
   # Other services
   services.kubo.enable = true;
+  programs.kdeconnect = {
+    enable = true;
+    package = pkgs.gnomeExtensions.gsconnect;
+  };
 
   # Enable sound with pipewire.
   sound.enable = true;
@@ -4452,10 +1431,16 @@ pamixer $flag $vol
   # List packages installed in system profile. To search, run:
   # $ nix search wget
   environment.systemPackages = with pkgs; [
-    vim
-    git
     firefox
+    git
+    vim
+
+    # Gnome
     gnome.gnome-tweaks
+    gnomeExtensions.caffeine
+    gnomeExtensions.mullvad-indicator
+    gnomeExtensions.weather-oclock
+    guake
   ];
 
   programs.gnupg.agent = {
@@ -4521,8 +1506,8 @@ pamixer $flag $vol
 }
 #+end_src
 
-*** Home
-#+begin_src nix :tangle nixos/home.nix
+** Home
+#+begin_src nix :tangle home.nix
 { inputs, lib, config, pkgs, ... }: {
   # You can import other home-manager modules here
   imports = [
@@ -4565,7 +1550,8 @@ pamixer $flag $vol
 
   dconf.settings = {
     "org/gnome/mutter" = {
-      experimental-features = ["scale-monitor-framebuffer"];
+      # Add "scale-monitor-framebuffer" to enable fractional scaling
+      experimental-features = [ ];
     };
   };
 
@@ -4584,9 +1570,14 @@ pamixer $flag $vol
     libreoffice
     mpv
     nyxt
+    obs-studio
     okular
     pdfmixtool
     speedcrunch
+    spotify
+    steam
+    thunderbird
+    tor-browser-bundle-bin
     vlc
     xournalpp
     zotero
@@ -4597,19 +1588,17 @@ pamixer $flag $vol
 
     # Utilities
     btop
+    fd
     htop
+    neofetch
     ripgrep
     ripgrep-all
     yubikey-manager
     yubikey-personalization
-    fd
-
-    # Fish
-    fishPlugins.done
-    fishPlugins.fzf
 
     # Networking
     mullvad
+    mullvad-vpn
 
     # Coding
     android-tools
@@ -4677,7 +1666,13 @@ pamixer $flag $vol
   programs.zoxide.enable = true;
   programs.fzf.enable = true;
   programs.starship.enable = true;
-  programs.fish.enable = true;
+  programs.fish = {
+    enable = true;
+    plugins = [
+      { name = "fzf-fish"; src = pkgs.fishPlugins.fzf-fish.src; }
+      { name = "done"; src = pkgs.fishPlugins.done.src; }
+    ];
+  };
   programs.nushell.enable = true;
   programs.foot = {
     enable = true;
@@ -4734,9 +1729,102 @@ pamixer $flag $vol
 }
 #+end_src
 
-** Notes
-*** Post-installation
-**** Import security card GPG keys
+* Scripts
+:PROPERTIES:
+:header-args:shell: :shebang "#!/usr/bin/env bash"
+:END:
+
+** Launch Emacs
+First arguments are set, and some wrapping is done so input can be piped into Emacs.
+#+begin_src shell :noweb-ref emacs-script-utils
+args=""
+nw=false
+
+# check if the user wants TUI mode
+for arg in "$@"; do
+    if [ "$arg" = "-nw" ] || [ "$arg" = "-t" ] || [ "$arg" = "--tty" ]
+    then
+        nw=true
+    fi
+done
+
+# if called without arguments - error, don't open gui
+if [ "$#" -eq "0" ]; then
+    echo "Must pass in an argument; cannot open in new window"
+    exit 1
+fi
+if [ "$#" -gt "0" ]; then
+    # if 'em -' open standard input (e.g. pipe)
+    if [[ "$1" == "-" ]]; then
+        TMP="$(mktemp /tmp/emacsstdin-XXX)"
+        cat >$TMP
+        args=($args --eval '(let ((b (generate-new-buffer "*stdin*"))) (switch-to-buffer b) (insert-file-contents "'${TMP}'") (delete-file "'${TMP}'"))')
+    else
+        args=($@ $args)
+    fi
+fi
+#+end_src
+
+We have two scripts; one used manually at the command line (~em~) and another to be launched by
+programs (~em-client~). The ~em~ script will exit immediately on GUI instances to free up the
+command-line, but ~em-client~ will remain active, which is necessary for programs like ~git
+send-email~ to tell when the editor has been closed.
+#+begin_src shell :noweb yes :tangle bin/em
+<<emacs-script-utils>>
+#+end_src
+
+#+begin_src shell :noweb yes :tangle bin/em
+if $nw; then
+    emacsclient "${args[@]}"
+else
+    (nohup emacsclient "${args[@]}" > /dev/null 2>&1 &) > /dev/null
+fi
+#+end_src
+
+#+begin_src shell :noweb yes :tangle bin/em-client
+<<emacs-script-utils>>
+#+end_src
+
+#+begin_src shell :noweb yes :tangle bin/em-client
+emacsclient "${args[@]}"
+#+end_src
+
+* Notes
+** Kernel Configuration
+To enter the linux configuration menu (while in the appropriate source tree):
+#+begin_src shell
+guix shell -D linux ncurses pkg-config
+make nconfig
+#+end_src
+
+** Installation
+Enable experimental nix commands and unfree packages.
+#+begin_src shell
+mkdir -p ~/.config/{nix,nixpkgs}
+echo "{ allowUnfree = true; }" >> ~/.config/nixpkgs/config.nix
+echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
+#+end_src
+
+Clone dotfiles repo
+#+begin_src shell
+git clone https://git.sr.ht/~dominicm/dotfiles .dotfiles
+cd .dotfiles
+#+end_src
+
+Tangle together sources.
+#+begin_src shell
+./tangle.sh
+#+end_src
+
+Finally, build the system from the flake output. The ~impure~ flag is
+necessary to grab the hardware configuration generated by the
+installer.
+#+begin_src shell
+sudo nixos-rebuild switch --flake .#nixos --impure
+#+end_src
+
+** Post-installation
+*** Import security card GPG keys
 #+begin_src shell
 gpg --card-edit
 > fetch
@@ -4747,100 +1835,11 @@ gpg --edit-key <recieved key>
 > quit
 #+end_src
 
-**** Enable fractional scaling on Wayland
-#+begin_src shell
-dconf write /org/gnome/mutter/experimental-features "['scale-monitor-framebuffer']"
-#+end_src
-
-** Scripts
-*** Setup user
-#+begin_src shell
-mkdir -p ~/.config/{nix,nixpkgs}
-echo "{ allowUnfree = true; }" >> ~/.config/nixpkgs/config.nix
-echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
-#+end_src
-* Notes
-** Kernel Configuration
-To enter the linux configuration menu (while in the appropriate source tree):
-#+begin_src shell
-guix shell -D linux ncurses pkg-config
-make nconfig
-#+end_src
-
-** Installation
-NOTE: on Nvidia systems you might have to add ~nomodeset~ to the linux command line parameters until
-you install an X server.
-
-Clone dotfiles repo
-#+begin_src shell
-git clone https://git.sr.ht/~dominicm/dotfiles .dotfiles
-cd .dotfiles
-#+end_src
-
-Pull in nonguix + updated packages
-#+begin_src shell
-guix pull -C .lock.scm
-hash guix
-#+end_src
-
-Tangle together sources. Right now the system configuration doesn't have any secrets, so you can say
-"no" at the script evaluation prompt to avoid having to set GPG up on the installer.
-#+begin_src shell
-./tangle.sh
-#+end_src
-
-To set up the file system for installation, you should have your main Btrfs partition labeled ~guix~
-on ~/mnt~, and your EFI partition on ~/mnt/boot/efi~. Obviously, getting to this point is up to your
-and your storage needs. If you've already set up your partitions with the correct labels, they can
-be mounted with the following:
-#+begin_src shell
-mount LABEL=guix /mnt
-mkdir -p /mnt/boot/efi
-mount LABEL=BOOT /mnt/boot/efi
-#+end_src
-
-Once you've checked that you've mounted the above partitions, we can initialize the store and
-system.
-
-The following command downloads packages to the mounted disk instead of the in-ram filesystem.
-#+begin_src shell
-herd start cow-store /mnt
-#+end_src
-
-Finally, initialize the system. In order to execute the system definition, ~$GUILE_LOAD_PATH~ needs
-to be augmented with the dotfiles repo.
-#+begin_src shell
-export GUILE_LOAD_PATH="$GUILE_LOAD_PATH:${HOME}/.dotfiles"
-guix system init machines/<system>/system.scm /mnt
-#+end_src
-
-** Post-installation
-GPG pinentry may be needed to fully tangle the configuration; in this case, you must tell GPG what
-pinentry to use.
-
-TODO: This is no longer the correct pinentry program; what to do at this step?
-#+begin_src shell
-echo "pinentry-program /run/current-system/profile/bin/pinentry-gnome3" >> .gnupg/gpg-agent.conf
-#+end_src
-
-To set up the user:
-- Import GPG key
-- Clone and tangle dotfiles
-- Run ~cd .dotfiles && ./bin/df-init-user~
-- If ~df-weather~ is acceptable, then reconfigure. Because of how guix is
-  packaged, you *must* reconfigure the system first, then restart and
-  reconfigure both system and home. Since home services haven't been set up yet,
-  the guile load path needs to be augmented manually on the first run.
-  #+begin_src shell
-  export GUILE_LOAD_PATH="$GUILE_LOAD_PATH:${HOME}/.dotfiles"
-  #+end_src
-- Log out to apply environment variable changes, then run ~df-reconfigure-apps~
-  to complete manual configuration.
-- Reboot and do any necessary manual setup.
-
+*** Zotero
 For bibliography:
 - Download and install the [[https://retorque.re/zotero-better-bibtex/][Better BibTeX]] plugin for Zotero
-- Right click "My library", and set up automatic Better BibTeX export to "~/Zotero/library.bib".
+- Right click "My library" > "Export Library" and set up automatic
+  Better BibTeX export to "~/Zotero/library.bib".
 
 ** Yubikey Setup
 Default pin: 123456
@@ -4859,11 +1858,11 @@ ykman openpgp access set-retries 10 10 10
 To setup pins:
 #+begin_src shell
 gpg --card-edit
-admin
+> admin
 # encrypted pin transport
-kdf-setup
+> kdf-setup
 # set pins
-passwd
+> passwd
 #+end_src
 
 To export keys to Yubikey:
@@ -4880,26 +1879,7 @@ To have Plover consistently recognize the keyboard as a steno device, set the de
 /dev/serial/by-id/usb-ZSA_Technology_Labs_Moonlander_Mark_I-if02
 #+end_quote
 
-** Setup Cloud
-- Follow [[https://www.digitalocean.com/community/tutorials/initial-server-setup-with-ubuntu-22-04][Digital Ocean's Ubuntu setup guide]].
-- Follow [[https://www.digitalocean.com/community/tutorials/how-to-install-and-use-docker-on-ubuntu-22-04][Digital Ocean's Docker setup guide]].
-- Build and push necessary images with ~df-build-image~.
-- Run applications with:
-  - Nebula: ~docker run -d --privileged --network=host registry.digitalocean.com/dominic/nebula:latest~
 * Troubleshooting
-** Links are opening in Chromium instead of Firefox
-For some reason xdg can report Firefox as the default browser, but xdg-open will still use
-Chromium. Run the following to set the settings correctly.
-#+begin_src shell
-xdg-settings set default-web-browser firefox.desktop
-#+end_src
-
-** Anthy is not showing as an input option
-Clear the IBus cache, then restart.
-#+begin_src shell
-rm -r ~/.cache/ibus
-#+end_src
-
 ** Can't open Zoom from web browser
 Login to Zoom on the web, and in settings enable Meeting > In Meeting (Advanced)
 > Show a "Join from your browser" link. Then, when joining a meeting, click the
