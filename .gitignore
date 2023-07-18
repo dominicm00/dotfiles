@@ -1,12 +1,3 @@
-# Ignore everything but whitelisted files
-*
-!.gitignore
-!README.md
-!LICENSE
-!*.org
-!tangle.sh
-!flake.lock
-
-# Still ignore emacs artifacts
+# Ignore emacs artifacts
 *~
 \#*\#
