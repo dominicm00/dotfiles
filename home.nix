@@ -39,6 +39,14 @@
   services.syncthing.enable = true;
 
   dconf.settings = {
+    "org/gnome/desktop/interface" = {
+      clock-show-weekday = "true";
+      document-font-name = "Noto Sans Medium 11";
+      font-name = "Noto Sans Medium 11";
+      monospace-font-name = "Fira Code Medium 11";
+      font-antialiasing = "rgba";
+      font-hinting = "slight";
+    };
     "org/gnome/mutter" = {
       # Add "scale-monitor-framebuffer" to enable fractional scaling
       experimental-features = [ ];
@@ -49,7 +57,6 @@
   # programs.neovim.enable = true;
   home.packages = with pkgs; [
     # Applications
-    _1password-gui
     audacity
     calibre
     ffmpeg
@@ -87,7 +94,6 @@
     yubikey-personalization
 
     # Networking
-    mullvad
     mullvad-vpn
 
     # Coding
@@ -143,12 +149,35 @@
     isync
 
     ## Utilities
-    flameshot            # org screenshots
-    gnuplot              # org plots
-    imagemagick          # mu4e org messages
-    sqlite               # org roam
-    wordnet              # offline dictionary
+    flameshot # org screenshots
+    gnuplot # org plots
+    imagemagick # mu4e org messages
+    sqlite # org roam
+    wordnet # offline dictionary
   ];
+
+  # Mail
+  accounts.email.accounts = {
+    personal = {
+      address = "dom@dominicm.dev";
+      userName = "dom@dominicm.dev";
+      realName = "Dominic Martinez";
+      primary = true;
+      gpg = {
+        signByDefault = true;
+        key = "44F2D37ED666838793A3CCD1A3DCD91F4C759B63";
+      };
+      imap.host = "imap.migadu.com";
+      smtp.host = "smtp.migadu.com";
+    };
+    signup = {
+      address = "su@dominicm.dev";
+      userName = "su@dominicm.dev";
+      realName = "Dominic Martinez";
+      imap.host = "imap.migadu.com";
+      smtp.host = "smtp.migadu.com";
+    };
+  };
 
   # Shell
   programs.atuin.enable = true;
@@ -159,8 +188,14 @@
   programs.fish = {
     enable = true;
     plugins = [
-      { name = "fzf-fish"; src = pkgs.fishPlugins.fzf-fish.src; }
-      { name = "done"; src = pkgs.fishPlugins.done.src; }
+      {
+        name = "fzf-fish";
+        src = pkgs.fishPlugins.fzf-fish.src;
+      }
+      {
+        name = "done";
+        src = pkgs.fishPlugins.done.src;
+      }
     ];
   };
   programs.nushell.enable = true;
@@ -171,40 +206,31 @@
 
   # Development
   programs.java.enable = true;
-  
 
   # Enable home-manager and git
   programs.home-manager.enable = true;
   programs.git = {
     enable = true;
     difftastic.enable = true;
+    userEmail = "dom@dominicm.dev";
+    userName = "Dominic Martinez";
+    signing = {
+      key = null; # Choose by author
+      signByDefault = true;
+    };
     extraConfig = {
       init.defaultBranch = "main";
-      user = {
-        email = "dom@dominicm.dev";
-        name = "Dominic Martinez";
-        signingKey = "44F2D37ED666838793A3CCD1A3DCD91F4C759B63";
-      };
-      sendemail = {
-        from = "Dominic Martinez <dom@dominicm.dev>";
-        smtpserver = "smtp.migadu.com";
-        smtpuser = "dom@dominicm.dev";
-        smtpencryption = "ssl";
-        smtpserverport = "465";
-      };
       credential = {
         user = "dom@dominicm.dev";
         helper = "store";
       };
-      tag.forceSignAnnotated = true;
-      commit.gpgSign = true;
       github.user = "dominicm00";
       gitlab.user = "dominicm00";
     };
     ignores = [
       "*~"
       "*.elc"
-      ".\#*"
+      ".#*"
       ".org-id-locations"
       "compile_commands.json*"
       ".cache/"

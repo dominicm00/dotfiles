@@ -30,27 +30,32 @@ Installs and activates [[https://github.com/progfolio/elpaca][elpaca]].
                               :ref nil
                               :files (:defaults (:exclude "extensions"))
                               :build (:not elpaca--activate-package)))
-(when-let ((repo  (expand-file-name "elpaca/" elpaca-repos-directory))
-           (build (expand-file-name "elpaca/" elpaca-builds-directory))
-           (order (cdr elpaca-order))
-           ((add-to-list 'load-path (if (file-exists-p build) build repo)))
-           ((not (file-exists-p repo))))
-  (condition-case-unless-debug err
-      (if-let ((buffer (pop-to-buffer-same-window "*elpaca-installer*"))
-               ((zerop (call-process "git" nil buffer t "clone"
-                                     (plist-get order :repo) repo)))
-               (default-directory repo)
-               ((zerop (call-process "git" nil buffer t "checkout"
-                                     (or (plist-get order :ref) "--"))))
-               (emacs (concat invocation-directory invocation-name))
-               ((zerop (call-process emacs nil buffer nil "-Q" "-L" "." "--batch"
-                                     "--eval" "(byte-recompile-directory \".\" 0 'force)"))))
-          (progn (require 'elpaca)
-                 (elpaca-generate-autoloads "elpaca" repo)
-                 (kill-buffer buffer))
-        (error "%s" (with-current-buffer buffer (buffer-string))))
-    ((error) (warn "%s" err) (delete-directory repo 'recursive))))
-(require 'elpaca-autoloads)
+(let* ((repo  (expand-file-name "elpaca/" elpaca-repos-directory))
+       (build (expand-file-name "elpaca/" elpaca-builds-directory))
+       (order (cdr elpaca-order))
+       (default-directory repo))
+  (add-to-list 'load-path (if (file-exists-p build) build repo))
+  (unless (file-exists-p repo)
+    (make-directory repo t)
+    (when (< emacs-major-version 28) (require 'subr-x))
+    (condition-case-unless-debug err
+        (if-let ((buffer (pop-to-buffer-same-window "*elpaca-bootstrap*"))
+                 ((zerop (call-process "git" nil buffer t "clone"
+                                       (plist-get order :repo) repo)))
+                 ((zerop (call-process "git" nil buffer t "checkout"
+                                       (or (plist-get order :ref) "--"))))
+                 (emacs (concat invocation-directory invocation-name))
+                 ((zerop (call-process emacs nil buffer nil "-Q" "-L" "." "--batch"
+                                       "--eval" "(byte-recompile-directory \".\" 0 'force)")))
+                 ((require 'elpaca))
+                 ((elpaca-generate-autoloads "elpaca" repo)))
+            (progn (message "%s" (buffer-string)) (kill-buffer buffer))
+          (error "%s" (with-current-buffer buffer (buffer-string))))
+      ((error) (warn "%s" err) (delete-directory repo 'recursive))))
+  (unless (require 'elpaca-autoloads nil t)
+    (require 'elpaca)
+    (elpaca-generate-autoloads "elpaca" repo)
+    (load "./elpaca-autoloads")))
 (add-hook 'after-init-hook #'elpaca-process-queues)
 (elpaca `(,@elpaca-order))
 
@@ -87,7 +92,8 @@ Helper libraries are loaded and installed before anything else.
 
 ;; Keep emacs clean!
 (use-package no-littering
-  :init (no-littering-theme-backups))
+  :demand t
+  :config (no-littering-theme-backups))
 
 ;; Block until libraries available
 (elpaca-wait)
@@ -585,7 +591,7 @@ tasks."
       (goto-char (org-roam-node-point node))))
   (org-element-map
       (org-element-parse-buffer 'headline)
-\      'headline
+      'headline
     (lambda (h)
       (eq (org-element-property :todo-type h)
           'todo))
@@ -1256,23 +1262,6 @@ Manage system trash can.
 (load custom-file t)
 #+end_src
 
-** Clangd Configuration
-#+begin_src yaml :tangle base/clangd-config.yaml
-Diagnostics:
-  ClangTidy:
-    Add: *
-#+end_src
-
-** Proselint Configuration
-#+begin_src json :tangle base/proselint-config.json
-{
-    "checks": {
-        "annotations.misc": false,
-        "lexical_illusions.misc": false
-    }
-}
-#+end_src
-
 * Scripts
 :PROPERTIES:
 :header-args:shell: :shebang "#!/usr/bin/env bash"
@@ -1378,6 +1367,12 @@ gpg --edit-key <recieved key>
 > trust
 > quit
 #+end_src
+
+*** Thunderbird
+To enable using the external GnuPG keys in Thunderbird:
+- Go to Settings > Config editor (at the bottom)
+- Set ~mail.openpgp.allow_external_gnupg~ to true
+- In the inbox settings, go to End-to-End Encryption and add the external key
 
 *** Zotero
 For bibliography:

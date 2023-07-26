@@ -5,22 +5,19 @@
 { config, pkgs, inputs, lib, ... }:
 
 {
-  imports =
-    [
-      # Include the results of the hardware scan.
-      /etc/nixos/hardware-configuration.nix
-      # Import home-manager's NixOS module
-      inputs.home-manager.nixosModules.home-manager
-    ];
+  imports = [
+    # Include the results of the hardware scan.
+    /etc/nixos/hardware-configuration.nix
+    # Import home-manager's NixOS module
+    inputs.home-manager.nixosModules.home-manager
+  ];
 
   # Bootloader.
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
   # Setup keyfile
-  boot.initrd.secrets = {
-    "/crypto_keyfile.bin" = null;
-  };
+  boot.initrd.secrets = { "/crypto_keyfile.bin" = null; };
 
   networking.hostName = "nixos"; # Define your hostname.
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
@@ -68,10 +65,21 @@
   services.printing.enable = true;
 
   # Other services
-  services.kubo.enable = true;
+  services.kubo = {
+    enable = true;
+    autoMount = true;
+    startWhenNeeded = true;
+    localDiscovery = true;
+    settings.Addresses.API = [ "/ip4/127.0.0.1/tcp/5001" ];
+  };
   programs.kdeconnect = {
     enable = true;
     package = pkgs.gnomeExtensions.gsconnect;
+  };
+  programs._1password.enable = true;
+  programs._1password-gui = {
+    enable = true;
+    polkitPolicyOwners = [ "dominicm" ];
   };
 
   # Enable sound with pipewire.
@@ -101,7 +109,12 @@
   users.users.dominicm = {
     isNormalUser = true;
     description = "Dominic Martinez";
-    extraGroups = [ "networkmanager" "wheel" ];
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+      # IPFS support
+      config.services.kubo.group
+    ];
   };
 
   # Enable automatic login for the user.
@@ -153,7 +166,7 @@
   };
 
   # Tell Xorg to use the nvidia driver
-  services.xserver.videoDrivers = ["nvidia"];
+  services.xserver.videoDrivers = [ "nvidia" ];
   hardware.nvidia = {
 
     # Modesetting is needed for most wayland compositors
@@ -178,9 +191,7 @@
 
   home-manager = {
     extraSpecialArgs = { inherit inputs; };
-    users = {
-      dominicm = import ./home.nix;
-    };
+    users = { dominicm = import ./home.nix; };
   };
 
   # This value determines the NixOS release from which the default
