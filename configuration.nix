@@ -13,7 +13,10 @@
   ];
 
   # Bootloader.
-  boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot = {
+    enable = true;
+    configurationLimit = 4;
+  };
   boot.loader.efi.canTouchEfiVariables = true;
 
   # Setup keyfile
@@ -59,12 +62,15 @@
   services.xserver = {
     layout = "us";
     xkbVariant = "colemak_dh";
+    xkbOptions = "caps:swapescape";
   };
 
   # Enable CUPS to print documents.
   services.printing.enable = true;
 
   # Other services
+  xdg.portal.enable = true;
+  services.flatpak.enable = true;
   services.kubo = {
     enable = true;
     autoMount = true;

@@ -68,8 +68,10 @@
     mpv
     nyxt
     obs-studio
+    obsidian
     okular
     pdfmixtool
+    signal-desktop
     speedcrunch
     spotify
     steam
@@ -90,6 +92,7 @@
     neofetch
     ripgrep
     ripgrep-all
+    trash-cli
     yubikey-manager
     yubikey-personalization
 
@@ -98,12 +101,15 @@
 
     # Coding
     android-tools
+    bear
     cargo
+    clang-analyzer
+    clang-tools
     cmake
+    gcc
     gdb
     gnumake
     go
-    llvmPackages_16.libcxxClang
     ninja
     nodejs
     perl
@@ -111,6 +117,7 @@
     rustc
     sbcl
     zeal
+    helix
 
     # Emacs packages
     ## Editing
@@ -180,7 +187,6 @@
   };
 
   # Shell
-  programs.atuin.enable = true;
   programs.direnv.enable = true;
   programs.zoxide.enable = true;
   programs.fzf.enable = true;
