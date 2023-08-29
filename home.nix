@@ -59,6 +59,7 @@
     # Applications
     audacity
     calibre
+    element-desktop
     ffmpeg
     gimp
     handbrake
@@ -76,6 +77,7 @@
     spotify
     steam
     thunderbird
+    todoist-electron
     tor-browser-bundle-bin
     vlc
     xournalpp
@@ -88,6 +90,7 @@
     # Utilities
     btop
     fd
+    gnome.gnome-screenshot
     htop
     neofetch
     ripgrep
