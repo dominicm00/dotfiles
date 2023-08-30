@@ -1379,6 +1379,8 @@ For bibliography:
 - Download and install the [[https://retorque.re/zotero-better-bibtex/][Better BibTeX]] plugin for Zotero
 - Right click "My library" > "Export Library" and set up automatic
   Better BibTeX export to "~/Zotero/library.bib".
+- In Preferences > Better Bibtex > Open preferences > Automatic
+  export, change "Add URLs to BibTeX export" to "in the url field".
 
 ** Yubikey Setup
 Default pin: 123456
