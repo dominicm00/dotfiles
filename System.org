@@ -1331,11 +1331,10 @@ make nconfig
 #+end_src
 
 ** Installation
-Enable experimental nix commands and unfree packages.
+Enable unfree packages.
 #+begin_src shell
 mkdir -p ~/.config/{nix,nixpkgs}
-echo "{ allowUnfree = true; }" >> ~/.config/nixpkgs/config.nix
-echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
+echo "{ allowUnfree = true; cudaSupport = true; }" >> ~/.config/nixpkgs/config.nix
 #+end_src
 
 Clone dotfiles repo
