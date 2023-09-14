@@ -1,0 +1,6 @@
+md.obsidian.Obsidian
+eu.scarpetta.PDFMixTool
+org.signal.Signal
+com.spotify.Client
+com.todoist.Todoist
+org.zotero.Zotero

@@ -1,0 +1,61 @@
+neovim
+emacs
+kdeconnect
+fish
+audacity
+calibre
+ffmpeg
+gimp
+handbrake
+inkscape
+libreoffice
+mpv
+obs-studio
+obsidian
+okular
+pdfmixtool
+signal-desktop
+speedcrunch
+spotify
+steam
+thunderbird
+todoist
+vlc
+zotero
+
+fira-code
+noto-fonts
+
+btop
+fd
+htop
+neofetch
+ripgrep
+trash-cli
+yubikey-manager
+mullvad-vpn
+
+    android-tools
+    bear
+    cargo
+    clang-analyzer
+    clang-tools
+    cmake
+    gcc
+    gdb
+    gnumake
+    go
+    ninja
+    nodejs
+    perl
+    python3
+    rustc
+    sbcl
+    zeal
+    helix
+
+flameshot
+gnuplot
+imagemagick
+sqlite
+wordnet
