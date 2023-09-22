@@ -16,4 +16,67 @@ You can then move onto the main install with:
 ~/.dotfiles/setup.sh
 ```
 
-That's it! There may be manual configuration you want to do as well. Look at the post-installation notes in `System.org` and double-check.
+## Post-installation
+### Import security card GPG keys
+If you're using a smartcard, import existing keys with the following:
+
+``` shell
+gpg --card-edit
+> fetch
+> quit
+
+gpg --edit-key <recieved key>
+> trust
+> quit
+#+end_src
+```
+
+### Thunderbird setup
+To enable using the external GnuPG keys in Thunderbird:
+- Go to Settings > Config editor (at the bottom)
+- Set `mail.openpgp.allow_external_gnupg` to true (may already be true in recent versions)
+- In the inbox settings, go to "End-to-End Encryption" and add the external key
+
+### Zotero
+For bibliography:
+- Download and install the [Better BibTeX](https://retorque.re/zotero-better-bibtex/) plugin for Zotero
+- Right click "My library" > "Export Library" and set up automatic
+  Better BibTeX export to "~/Files/Notes/library.bib".
+- In Preferences > Better Bibtex > Open preferences > Automatic
+  export, change "Add URLs to BibTeX export" to "in the url field".
+
+## Occasional setup
+### Yubikey configuration
+- Default pin: 123456
+- Default admin pin: 12345678
+
+To disable the annoying OTP input:
+
+```shell
+ykman config usb -d otp
+```
+
+To increase retries for PGP pins:
+
+``` shell
+ykman openpgp access set-retries 10 10 10
+```
+
+To setup pins:
+
+``` shell
+gpg --card-edit
+> admin
+# encrypted pin transport
+> kdf-setup
+# set pins
+> passwd
+```
+
+To export keys to Yubikey:
+
+``` shell
+gpg --key-edit <key-id>
+```
+
+Then for each key, select it (`key <num>`) and run `keytocard`.
