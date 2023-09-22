@@ -103,6 +103,7 @@ link_config zshrc ~/.zshrc
 link_config doom ~/.config/doom
 link_config gitconfig ~/.gitconfig
 link_config global-gitignore ~/.global-gitignore
+link_config alacritty.yml ~/.config/alacritty/alacritty.yml
 
 # Packages
 echo "${Green}Installing APT packages${NC}"
@@ -157,6 +158,7 @@ fi
 
 install_nerd_font "Hack Nerd Font" "Hack"
 install_nerd_font "FiraCode Nerd Font" "FiraCode"
+install_nerd_font "Symbols Nerd Font Mono" "NerdFontsSymbolsOnly"
 fc-cache -fv >/dev/null
 
 # Emacs

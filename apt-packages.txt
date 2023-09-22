@@ -45,6 +45,7 @@ python3-pip
 python3-pylsp
 racket
 sbcl
+guile-3.0
 
 flameshot
 gnuplot
