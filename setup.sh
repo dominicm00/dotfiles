@@ -168,7 +168,7 @@ if [ ! -x "$(command -v emacs)" ]; then
     git clone --depth 1 -b emacs-29 https://git.savannah.gnu.org/git/emacs.git
     cd emacs
     ./autogen.sh
-    ./configure --with-jsin --with-tree-sitter --with-x-toolkit=gtk3 --with-native-compilation=aot
+    ./configure --with-json --with-tree-sitter --with-x-toolkit=gtk3 --with-native-compilation=aot
     make -j24
     sudo make install
 fi
