@@ -1,25 +1,22 @@
-neovim
-emacs
-kdeconnect
-fish
 audacity
 calibre
+emacs
 ffmpeg
 gimp
 handbrake
 inkscape
+kdeconnect
 libreoffice
 mpv
+neovim
 obs-studio
 okular
+scdaemon
 speedcrunch
 steam
+syncthing
 thunderbird
 vlc
-syncthing
-
-fonts-firacode
-fonts-noto
 
 btop
 fd-find
@@ -29,21 +26,21 @@ ripgrep
 trash-cli
 yubikey-manager
 
-    bear
-    cargo
-    clangd
-    clang-tidy
-    clang-tools
-    cmake
-    gcc
-    gdb
-    golang
-    nodejs
-    perl
-    python3
-    python3-pip
-    rustc
-    sbcl
+bear
+clang-tidy
+clang-tools
+clangd
+cmake
+gcc
+gdb
+golang
+ispell
+perl
+python3
+python3-pip
+python3-pylsp
+racket
+sbcl
 
 flameshot
 gnuplot

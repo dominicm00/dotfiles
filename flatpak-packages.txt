@@ -1,6 +1,7 @@
-md.obsidian.Obsidian
-eu.scarpetta.PDFMixTool
-org.signal.Signal
+com.discordapp.Discord
 com.spotify.Client
 com.todoist.Todoist
+eu.scarpetta.PDFMixTool
+md.obsidian.Obsidian
+org.signal.Signal
 org.zotero.Zotero

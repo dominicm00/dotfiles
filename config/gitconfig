@@ -1,0 +1,22 @@
+[user]
+	name = Dominic Martinez
+	email = dom@dominicm.dev
+	signingkey = 44F2D37ED666838793A3CCD1A3DCD91F4C759B63
+[commit]
+	gpgsign = true
+[tag]
+	forceSignAnnotated = true
+[init]
+	defaultBranch = main
+[core]
+    excludesFile = ~/.global-gitignore
+[sendemail]
+    from = Dominic Martinez <dom@dominicm.dev>
+    smtpserver = smtp.migadu.com
+    smtpuser = dom@dominicm.dev
+    smtpencryption = ssl
+    smtpserverport = 465
+[github]
+    user = dominicm00
+[gitlab]
+    user = dominicm00

@@ -12,3 +12,9 @@ read ans
 cd
 git clone git@git.sr.ht:~dominicm/dotfiles .dotfiles
 cd .dotfiles
+
+echo "Installing ZSH"
+sudo apt install zsh
+chsh --shell "/usr/bin/zsh"
+
+echo "Initialized! Log out and then log back in before completing the install."
