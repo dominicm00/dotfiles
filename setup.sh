@@ -19,20 +19,36 @@ install_external_deb () {
 
     if ! [ -x "$(command -v ${command})" ]; then
         echo "${Yellow}${command} not found; installing${NC}"
-        mkdir /tmp/dfinstall-${command}
-        wget ${link} -O /tmp/dfinstall-${command}/${command}.deb
-        sudo apt install -y ./${command}.deb
-        rm -r /tmp/dfinstall
+        dir="/tmp/dfinstall-${command}"
+        mkdir "${dir}"
+        wget "${link}" -O "${dir}/${command}.deb"
+        sudo apt install -y "${dir}/${command}.deb"
+        rm -rf "${dir}"
+    fi
+}
+
+install_cargo () {
+    command=$1
+    package=${2:-$command}
+
+    if ! [ -x "$(command -v ${command})" ]; then
+        echo "${Yellow}${command} not found; building from cargo${NC}"
+        cargo install $command
     fi
 }
 
 install_external_script () {
     command=$1
     link=$2
+    p=$3
 
     if ! [ -x "$(command -v ${command})" ]; then
         echo "${Yellow}${command} not found; installing${NC}"
-        curl -sS ${link} | sh
+        if [ $p -eq "--sudo" ]; then
+            sudo curl -sS ${link} | sh
+        else
+            curl -sS ${link} | sh
+        fi
     fi
 }
 
@@ -43,7 +59,19 @@ install_nerd_font () {
     if ! fc-list | grep "${search_name}">/dev/null; then
         echo "${Yellow}Nerd font ${install_name} not found; installing${NC}"
         cd ~/src/nerd-fonts
-        ./install ${install_name}
+        ./install.sh ${install_name}
+    fi
+}
+
+install_zsh_plugin () {
+    plugin=$1
+    link=$2
+
+    dir=${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins
+
+    if [ ! -d $dir/$plugin ]; then
+        echo "${Green}Installing ZSH plugin ${plugin} ${NC}"
+        git clone "$link" "${dir}/${plugin}"
     fi
 }
 
@@ -52,10 +80,10 @@ link_config () {
     location=$2
 
     if [ -e ${location} -a ! -L ${location} ]; then
-        echo "${Yellow}Backing up ${location}"
+        echo "${Yellow}Backing up ${location} ${NC}"
         mv -f ${location} ${location}-BACKUP
-        ln -sf ~/.dotfiles/config/${name} ${location}
     fi
+    ln -sf ~/.dotfiles/config/${name} ${location}
 }
 
 if [ ! -d ~/.dotfiles ]; then
@@ -110,7 +138,16 @@ echo "${Green}Installing external programs${NC}"
 install_external_deb mullvad 'https://mullvad.net/download/app/deb/latest'
 install_external_deb 1password 'https://downloads.1password.com/linux/debian/amd64/stable/1password-latest.deb'
 install_external_script rustc 'https://sh.rustup.rs'
+install_zsh_plugin zsh-autosuggestions 'https://github.com/zsh-users/zsh-autosuggestions'
+install_zsh_plugin zsh-syntax-highlighting 'https://github.com/zsh-users/zsh-syntax-highlighting.git'
+install_external_script starship 'https://starship.rs/install.sh' --sudo
 
+if [ ! -d ~/.oh-my-zsh ]; then
+    echo "${Yellow}oh-my-zsh not found; installing${NC}"
+    git clone https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh
+fi
+
+# Nerd fonts
 echo "${Green}Installing nerd fonts${NC}"
 if [ ! -d ~/src/nerd-fonts ]; then
     echo "${Yellow}nerdfonts not found; installing${NC}"
@@ -122,9 +159,22 @@ install_nerd_font "Hack Nerd Font" "Hack"
 install_nerd_font "FiraCode Nerd Font" "FiraCode"
 fc-cache -fv >/dev/null
 
+# Emacs
+if [ ! -x "$(command -v emacs)" ]; then
+    echo "${Yellow}Emacs not found; building${NC}"
+    cd ~/src
+    git clone --depth 1 -b emacs-29 https://git.savannah.gnu.org/git/emacs.git
+    cd emacs
+    ./autogen.sh
+    ./configure --with-jsin --with-tree-sitter --with-x-toolkit=gtk3 --with-native-compilation=aot
+    make -j24
+    sudo make install
+fi
+
 if [ ! -d ~/.config/emacs ]; then
     echo "${Yellow}Doom emacs not found; installing${NC}"
     git clone --depth 1 https://github.com/doomemacs/doomemacs ~/.config/emacs
+    echo "n" | ~/.config/emacs/bin/doom install
 fi
 
 echo "${Green}Updating doom${NC}"

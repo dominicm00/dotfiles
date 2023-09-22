@@ -1,6 +1,6 @@
 audacity
+alacritty
 calibre
-emacs
 ffmpeg
 gimp
 handbrake
@@ -17,8 +17,12 @@ steam
 syncthing
 thunderbird
 vlc
+gnome-tweaks
+
+fonts-noto
 
 btop
+thefuck
 fd-find
 htop
 neofetch
@@ -47,3 +51,14 @@ gnuplot
 imagemagick
 sqlite
 wordnet
+
+libgtk-3-dev
+libgccjit-11-dev
+libgnutls28-dev
+libjansson-dev
+libtree-sitter-dev
+libxpm-dev
+libgif-dev
+autoconf
+texinfo
+fzf
