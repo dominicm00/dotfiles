@@ -83,6 +83,7 @@ link_config () {
         echo "${Yellow}Backing up ${location} ${NC}"
         mv -f ${location} ${location}-BACKUP
     fi
+    mkdir -p "$(dirname ${location})"
     ln -sf ~/.dotfiles/config/${name} ${location}
 }
 
