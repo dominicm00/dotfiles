@@ -105,6 +105,7 @@ link_config doom ~/.config/doom
 link_config gitconfig ~/.gitconfig
 link_config global-gitignore ~/.global-gitignore
 link_config alacritty.yml ~/.config/alacritty/alacritty.yml
+link_config profile ~/.profile
 
 # Packages
 echo "${Green}Installing APT packages${NC}"

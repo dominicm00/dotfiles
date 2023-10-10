@@ -1,3 +1,4 @@
+vscode-langservers-extracted
 bash-language-server
 vscode-css-languageservice
 vscode-html-languageservice
