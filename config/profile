@@ -31,7 +31,15 @@ if [ -d "$HOME/.config/emacs/bin" ] ; then
     PATH="$HOME/.config/emacs/bin:$PATH"
 fi
 
-. "$HOME/.cargo/env"
+# Source cargo env
+if [ -d "$HOME/.cargo" ] ; then
+    . "$HOME/.cargo/env"
+fi
+
+# Source GHCup env
+if [ -d "$HOME/.ghcup" ] ; then
+    . "$HOME/.ghcup/env"
+fi
 
 # use NVM
 export NVM_DIR="$HOME/.nvm"
