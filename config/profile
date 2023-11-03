@@ -32,12 +32,12 @@ if [ -d "$HOME/.config/emacs/bin" ] ; then
 fi
 
 # Source cargo env
-if [ -d "$HOME/.cargo" ] ; then
+if [ -f "$HOME/.cargo/env" ] ; then
     . "$HOME/.cargo/env"
 fi
 
 # Source GHCup env
-if [ -d "$HOME/.ghcup" ] ; then
+if [ -f "$HOME/.ghcup/env" ] ; then
     . "$HOME/.ghcup/env"
 fi
 
