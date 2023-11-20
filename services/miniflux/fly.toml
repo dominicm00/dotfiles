@@ -1,0 +1,32 @@
+# fly.toml app configuration file generated for dominic-miniflux on 2023-11-15T16:55:01-05:00
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = "dominic-miniflux"
+primary_region = "iad"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+[build]
+  # You can pin this to a specific version if you don't trust latest
+  image = "docker.io/miniflux/miniflux:latest"
+
+[env]
+  RUN_MIGRATIONS = "true"
+  CLEANUP_ARCHIVE_READ_DAYS = "60"
+  CLEANUP_ARCHIVE_UNREAD_DAYS = "120"
+  HTTPS = "true"
+  PORT = "8080"
+
+  # Only needed on the first deploy, but you can leave it on
+  CREATE_ADMIN = "true"
+
+  # Should be set to whatever your domain is, custom or not
+  BASE_URL = "https://reader.dominicm.dev"
