@@ -1,0 +1,18 @@
+#!/usr/bin/env sh
+
+source $DF_REPO/bin/helpers/helpers
+
+flatpak upgrade
+npm update
+rustup update
+doom upgrade
+
+if [ $DF_PACKAGE_MANAGER = "apt" ]; then
+    sudo apt update
+    sudo apt full-upgrade
+elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
+    sudo dnf update
+else
+    echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
+    exit 1
+fi

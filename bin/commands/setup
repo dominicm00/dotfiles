@@ -1,17 +1,6 @@
 #!/usr/bin/env zsh
 
-# Reset
-NC='[0m'       # Text Reset
-
-# Regular Colors
-Black='[0;30m'        # Black
-Red='[0;31m'          # Red
-Green='[0;32m'        # Green
-Yellow='[0;33m'       # Yellow
-Blue='[0;34m'         # Blue
-Purple='[0;35m'       # Purple
-Cyan='[0;36m'         # Cyan
-White='[0;37m'        # White
+source $DF_REPO/bin/helpers/helpers
 
 install_external_deb () {
     command=$1
@@ -107,56 +96,8 @@ link_config () {
     ln -sf ~/.dotfiles/config/${name} ${location}
 }
 
-user_confirmation () {
-    default_prompt="Continue?"
-    prompt=${2:-$default_prompt}
-    confirmed=2
-
-    printf "${prompt} [y/N]: "
-
-    while [ $confirmed == 2 ]; do
-        read -r option
-        case $option in
-            [yY] ) confirmed=1 ;;
-            [nN] ) confirmed=0 ;;
-        esac
-
-        if [ $confirmed == 2 ]; then
-            printf "Please enter [y/N]: "
-        fi
-    done
-
-    return $confirmed
-}
-
-USER=$(whoami)
-
-# Check common issues
-
-if [ ! $(which apt) ]; then
-    echo "${Red}apt not found; this script only supports Ubuntu-based systems${NC}"
-    exit 1
-fi
-
-if [ $USER != "dominicm" ]; then
-    echo "${Yellow}The current user is not 'dominicm'{NC}"
-    if [ ! $(user_confirmation) ]; then
-        exit 0
-    fi
-fi
-
-if [ ! -d ~/.dotfiles ]; then
-    echo "${Red}~/.dotfiles directory does not exist${NC}"
-    echo "Please run the ./init-setup script, or clone manually"
-    exit 1
-fi
-
-cd ~/.dotfiles
+cd $DF_REPO
 mkdir -p ~/src
-
-
-echo "${Green}Installing script tools${NC}"
-sudo apt install -q -y multitail
 
 # Symlink config
 echo "${Green}Adding configurations${NC}"
@@ -168,12 +109,14 @@ link_config alacritty.yml ~/.config/alacritty/alacritty.yml
 link_config profile ~/.profile
 
 # Packages
-echo "${Green}Installing APT packages${NC}"
-xargs sudo apt install -q -y <apt-packages.txt
-
-# If we are not in ZSH, re-run
-if [ $(basename $SHELL) != zsh ]; then
-    exec zsh -c '~/.dotfiles/bin/df-setup'
+echo "${Green}Installing system packages${NC}"
+if [ $DF_PACKAGE_MANAGER = "apt" ]; then
+    awk -F ',' '{ print $1 }' | tail -n +2 | xargs sudo apt install -q -y
+elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
+    awk -F ',' '{ print $2 }' | tail -n +2 | xargs sudo dnf install -q -y
+else
+    echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
+    exit 1
 fi
 
 if [ ! -d ~/.nvm ]; then

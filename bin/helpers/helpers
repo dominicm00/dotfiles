@@ -1,0 +1,43 @@
+#!/usr/bin/env zsh
+
+# Reset
+export NC='[0m'       # Text Reset
+
+# Regular Colors
+export Black='[0;30m'        # Black
+export Red='[0;31m'          # Red
+export Green='[0;32m'        # Green
+export Yellow='[0;33m'       # Yellow
+export Blue='[0;34m'         # Blue
+export Purple='[0;35m'       # Purple
+export Cyan='[0;36m'         # Cyan
+export White='[0;37m'        # White
+
+user_confirmation () {
+    default_prompt="Continue?"
+    prompt=${2:-$default_prompt}
+    confirmed=2
+
+    printf "${prompt} [y/N]: "
+
+    while [ $confirmed == 2 ]; do
+        read -r option
+        case $option in
+            [yY] ) confirmed=1 ;;
+            [nN] ) confirmed=0 ;;
+        esac
+
+        if [ $confirmed == 2 ]; then
+            printf "Please enter [y/N]: "
+        fi
+    done
+
+    return $confirmed
+}
+
+if [ $USER != "dominicm" ]; then
+    echo "${Yellow}The current user is not 'dominicm'{NC}"
+    if [ ! $(user_confirmation) ]; then
+        exit 0
+    fi
+fi

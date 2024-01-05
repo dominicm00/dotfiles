@@ -1,0 +1,26 @@
+#!/usr/bin/env zsh
+
+export DF_REPO=~/.dotfiles
+export DF_COMMANDS=$DF_REPO/bin/commands
+export USER=$(whoami)
+
+command=$1
+
+if [ $(which apt) ]; then
+    export DF_PACKAGE_MANAGER="apt"
+elif [ $(which dnf) ]; then
+    export DF_PACKAGE_MANAGER="dnf"
+else
+    echo "${Red}apt/dnf not found."
+    echo "This script only supports Ubuntu/Fedora-based systems.${NC}"
+    exit 1
+fi
+
+if [ -f $DF_COMMANDS/$command ]; then
+    exec zsh -c $DF_COMMANDS/$command
+else
+    echo "${Red}Unknown command. Expected one of:"
+    ls $DF_COMMANDS
+    echo "${NC}"
+    exit 1
+fi
