@@ -87,25 +87,57 @@ link_config () {
     ln -sf ~/.dotfiles/config/${name} ${location}
 }
 
+user_confirmation () {
+    default_prompt="Continue?"
+    prompt=${2:-$default_prompt}
+    confirmed=2
+
+    printf "${prompt} [y/N]: "
+
+    while [ $confirmed == 2 ]; do
+        read -r option
+        case $option in
+            [yY] ) confirmed=1 ;;
+            [nN] ) confirmed=0 ;;
+        esac
+
+        if [ $confirmed == 2 ]; then
+            printf "Please enter [y/N]: "
+        fi
+    done
+
+    return $confirmed
+}
+
+USER=$(whoami)
+
+# Check common issues
+
+if [ ! $(which apt) ]; then
+    echo "${Red}apt not found; this script only supports Ubuntu-based systems${NC}"
+    exit 1
+fi
+
+if [ $USER != "dominicm" ]; then
+    echo "${Yellow}The current user is not 'dominicm'{NC}"
+    if [ ! $(user_confirmation) ]; then
+        exit 0
+    fi
+fi
+
 if [ ! -d ~/.dotfiles ]; then
     echo "${Red}~/.dotfiles directory does not exist${NC}"
     echo "Please run the ./init-setup script, or clone manually"
     exit 1
 fi
+
 cd ~/.dotfiles
 mkdir -p ~/src
+
 
 echo "${Green}Installing script tools${NC}"
 sudo apt install -q -y multitail
 
-# Symlink config
-echo "${Green}Adding configurations${NC}"
-link_config zshrc ~/.zshrc
-link_config doom ~/.config/doom
-link_config gitconfig ~/.gitconfig
-link_config global-gitignore ~/.global-gitignore
-link_config alacritty.yml ~/.config/alacritty/alacritty.yml
-link_config profile ~/.profile
 
 # Packages
 echo "${Green}Installing APT packages${NC}"
@@ -131,10 +163,29 @@ xargs npm -g install <npm-packages.txt
 echo "${Green}Installing flathub packages${NC}"
 xargs flatpak install --noninteractive flathub <flatpak-packages.txt
 
+echo "${Green}Installing cargo packages${NC}"
+install_cargo zellij
+
+if [ ! -f ~/.oh-my-zsh/oh-my-zsh.sh ]; then
+    echo "${Yellow}oh-my-zsh not detected; installing${NC}"
+    rm -rf ~/.oh-my-zsh
+    RUNZSH=no KEEP_ZSHRC=yes \
+        sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+fi
+
+# Symlink config
+echo "${Green}Adding configurations${NC}"
+link_config zshrc ~/.zshrc
+link_config doom ~/.config/doom
+link_config gitconfig ~/.gitconfig
+link_config global-gitignore ~/.global-gitignore
+link_config alacritty.yml ~/.config/alacritty/alacritty.yml
+link_config profile ~/.profile
+
 # Services
 echo "${Green}Enabling services${NC}"
-sudo systemctl start syncthing@dominicm
-sudo systemctl enable syncthing@dominicm
+sudo systemctl start syncthing@${USER}
+sudo systemctl enable syncthing@${USER}
 
 # External programs
 echo "${Green}Installing external programs${NC}"
@@ -144,11 +195,7 @@ install_external_script rustc 'https://sh.rustup.rs'
 install_zsh_plugin zsh-autosuggestions 'https://github.com/zsh-users/zsh-autosuggestions'
 install_zsh_plugin zsh-syntax-highlighting 'https://github.com/zsh-users/zsh-syntax-highlighting.git'
 install_external_script starship 'https://starship.rs/install.sh' --sudo
-
-if [ ! -d ~/.oh-my-zsh ]; then
-    echo "${Yellow}oh-my-zsh not found; installing${NC}"
-    git clone https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh
-fi
+install_external_script fly 'https://fly.io/install.sh'
 
 # Nerd fonts
 echo "${Green}Installing nerd fonts${NC}"
@@ -183,6 +230,11 @@ fi
 
 echo "${Green}Updating doom${NC}"
 ~/.config/emacs/bin/doom sync
+
+if [ -f /usr/bin/zsh && $(getent passwd $LOGNAME | cut -d: -f7) != "/usr/bin/zsh" ]; then
+    echo "${Yellow}Changing login shell to ZSH${NC}"
+    chsh -s /usr/bin/zsh
+fi
 
 echo "${Green}Installation done!${NC}"
 echo "Read and apply post-installation steps in ${Yellow}System.org${NC} if needed."

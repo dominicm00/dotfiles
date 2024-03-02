@@ -1,5 +1,5 @@
 # If you come from bash you might have to change your $PATH.
-export FLYCTL_INSTALL="/home/dominicm/.fly"
+export FLYCTL_INSTALL=$HOME/.fly
 export PATH=$FLYCTL_INSTALL/bin:$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.config/emacs/bin:$PATH
 
 # Path to your oh-my-zsh installation.
@@ -71,7 +71,22 @@ zstyle ':omz:update' frequency 13
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git aliases command-not-found emacs fzf history-substring-search ripgrep thefuck zsh-autosuggestions zsh-syntax-highlighting)
+plugins=(
+    git
+    gitignore
+    aliases
+    colemak
+    command-not-found
+    emacs
+    fzf
+    history-substring-search
+    ripgrep
+    thefuck
+    zsh-autosuggestions
+    zsh-syntax-highlighting
+)
+
+bindkey -v
 
 source $ZSH/oh-my-zsh.sh
 
