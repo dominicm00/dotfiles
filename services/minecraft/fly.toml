@@ -16,10 +16,11 @@ kill_timeout = 60
   ENABLE_AUTOSTOP         = "TRUE"
   AUTOSTOP_TIMEOUT_EST    = 600
   AUTOSTOP_TIMEOUT_INIT   = 300
-  MEMORY                  = "7G"
+  MEMORY                  = "1600M"
   AUTOSTOP_PKILL_USE_SUDO = "TRUE"
   OPS                     = "dominicm00"
   SPAWN_PROTECTION        = 0
+  MAX_PLAYERS             = 10
 
 [mounts]
   source = "dominic_minecraft_data"
@@ -43,5 +44,5 @@ kill_timeout = 60
 
 [[vm]]
   cpu_kind = "shared"
-  cpus = 4
-  memory_mb = 8192
+  cpus = 2
+  memory_mb = 2048
