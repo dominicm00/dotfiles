@@ -44,8 +44,8 @@ install_external_script () {
 
     if ! [ -x "$(command -v ${command})" ]; then
         echo "${Yellow}${command} not found; installing${NC}"
-        if [ $p -eq "--sudo" ]; then
-            sudo curl -sS ${link} | sh
+        if [ $p = "--sudo" ]; then
+            curl -sS ${link} | sudo sh
         else
             curl -sS ${link} | sh
         fi
@@ -231,7 +231,7 @@ fi
 echo "${Green}Updating doom${NC}"
 ~/.config/emacs/bin/doom sync
 
-if [ -f /usr/bin/zsh && $(getent passwd $LOGNAME | cut -d: -f7) != "/usr/bin/zsh" ]; then
+if [ -f /usr/bin/zsh ] && [ $(getent passwd $LOGNAME | cut -d: -f7) != "/usr/bin/zsh" ]; then
     echo "${Yellow}Changing login shell to ZSH${NC}"
     chsh -s /usr/bin/zsh
 fi

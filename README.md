@@ -10,12 +10,6 @@ Start a fresh install with:
 curl -s "https://git.sr.ht/~dominicm/dotfiles/blob/main/init-setup.sh" | sh
 ```
 
-You can then move onto the main install with:
-
-``` shell
-~/.dotfiles/setup.sh
-```
-
 ## Post-installation
 ### Import security card GPG keys
 If you're using a smartcard, import existing keys with the following:
