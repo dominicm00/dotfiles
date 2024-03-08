@@ -1,8 +1,9 @@
-audacity
 alacritty
+audacity
 calibre
 ffmpeg
 gimp
+gnome-tweaks
 handbrake
 inkscape
 kdeconnect
@@ -17,27 +18,31 @@ steam
 syncthing
 thunderbird
 vlc
-gnome-tweaks
 
 fonts-noto
 
 btop
-thefuck
 fd-find
+gparted
 htop
 neofetch
+pavucontrol
 ripgrep
+thefuck
 trash-cli
 yubikey-manager
 
 bear
+build-essential
 clang-tidy
 clang-tools
 clangd
 cmake
+g++
 gcc
 gdb
 golang
+guile-3.0
 ispell
 perl
 python3
@@ -45,7 +50,6 @@ python3-pip
 python3-pylsp
 racket
 sbcl
-guile-3.0
 xz-utils
 
 flameshot
@@ -54,13 +58,13 @@ imagemagick
 sqlite
 wordnet
 
-libgtk-3-dev
+autoconf
+fzf
 libgccjit-11-dev
+libgif-dev
 libgnutls28-dev
+libgtk-3-dev
 libjansson-dev
 libtree-sitter-dev
 libxpm-dev
-libgif-dev
-autoconf
 texinfo
-fzf
