@@ -44,11 +44,31 @@ install_external_script () {
 
     if ! [ -x "$(command -v ${command})" ]; then
         echo "${Yellow}${command} not found; installing${NC}"
-        if [ $p = "--sudo" ]; then
+        if [ "$p" = "--sudo" ]; then
             curl -sS ${link} | sudo sh
         else
             curl -sS ${link} | sh
         fi
+    fi
+}
+
+install_external_binary () {
+    command=$1
+    link=$2
+    p=$3
+    file=$(echo $link | sed 's:.*/::')
+
+    if ! [ -x "$(command -v ${command})" ]; then
+        echo "${Yellow}${command} not found; installing${NC}"
+        pushd /tmp
+        wget $link
+        chmod +x ./$file
+        if [ "$p" = "--sudo" ]; then
+            sudo ./$file
+        else
+            ./$file
+        fi
+        popd
     fi
 }
 
@@ -138,10 +158,23 @@ mkdir -p ~/src
 echo "${Green}Installing script tools${NC}"
 sudo apt install -q -y multitail
 
+# Symlink config
+echo "${Green}Adding configurations${NC}"
+link_config zshrc ~/.zshrc
+link_config doom ~/.config/doom
+link_config gitconfig ~/.gitconfig
+link_config global-gitignore ~/.global-gitignore
+link_config alacritty.yml ~/.config/alacritty/alacritty.yml
+link_config profile ~/.profile
 
 # Packages
 echo "${Green}Installing APT packages${NC}"
 xargs sudo apt install -q -y <apt-packages.txt
+
+# If we are not in ZSH, re-run
+if [ $(basename $SHELL) != zsh ]; then
+    exec zsh -c '~/.dotfiles/bin/df-setup'
+fi
 
 if [ ! -d ~/.nvm ]; then
     echo "${Yellow}NVM is not installed; installing${NC}"
@@ -156,6 +189,17 @@ if ! [ -x "$(command -v npm)" ]; then
     echo "${Yellow}NPM not detected; installing${NC}"
     nvm install node
 fi
+
+# External programs
+echo "${Green}Installing external programs${NC}"
+install_external_binary guix 'https://git.savannah.gnu.org/cgit/guix.git/plain/etc/guix-install.sh' --sudo
+install_external_deb mullvad 'https://mullvad.net/download/app/deb/latest'
+install_external_deb 1password 'https://downloads.1password.com/linux/debian/amd64/stable/1password-latest.deb'
+install_external_script rustc 'https://sh.rustup.rs'
+install_zsh_plugin zsh-autosuggestions 'https://github.com/zsh-users/zsh-autosuggestions'
+install_zsh_plugin zsh-syntax-highlighting 'https://github.com/zsh-users/zsh-syntax-highlighting.git'
+install_external_script starship 'https://starship.rs/install.sh' --sudo
+install_external_script fly 'https://fly.io/install.sh'
 
 echo "${Green}Installing NPM packages${NC}"
 xargs npm -g install <npm-packages.txt
@@ -173,29 +217,10 @@ if [ ! -f ~/.oh-my-zsh/oh-my-zsh.sh ]; then
         sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
 fi
 
-# Symlink config
-echo "${Green}Adding configurations${NC}"
-link_config zshrc ~/.zshrc
-link_config doom ~/.config/doom
-link_config gitconfig ~/.gitconfig
-link_config global-gitignore ~/.global-gitignore
-link_config alacritty.yml ~/.config/alacritty/alacritty.yml
-link_config profile ~/.profile
-
 # Services
 echo "${Green}Enabling services${NC}"
 sudo systemctl start syncthing@${USER}
 sudo systemctl enable syncthing@${USER}
-
-# External programs
-echo "${Green}Installing external programs${NC}"
-install_external_deb mullvad 'https://mullvad.net/download/app/deb/latest'
-install_external_deb 1password 'https://downloads.1password.com/linux/debian/amd64/stable/1password-latest.deb'
-install_external_script rustc 'https://sh.rustup.rs'
-install_zsh_plugin zsh-autosuggestions 'https://github.com/zsh-users/zsh-autosuggestions'
-install_zsh_plugin zsh-syntax-highlighting 'https://github.com/zsh-users/zsh-syntax-highlighting.git'
-install_external_script starship 'https://starship.rs/install.sh' --sudo
-install_external_script fly 'https://fly.io/install.sh'
 
 # Nerd fonts
 echo "${Green}Installing nerd fonts${NC}"
@@ -207,7 +232,7 @@ fi
 
 install_nerd_font "Hack Nerd Font" "Hack"
 install_nerd_font "FiraCode Nerd Font" "FiraCode"
-install_nerd_font "Symbols Nerd Font Mono" "NerdFontsSymbolsOnly"
+install_nerd_font "Symbols Nerd Font" "NerdFontsSymbolsOnly"
 fc-cache -fv >/dev/null
 
 # Emacs

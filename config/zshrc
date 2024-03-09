@@ -1,6 +1,6 @@
 # If you come from bash you might have to change your $PATH.
 export FLYCTL_INSTALL=$HOME/.fly
-export PATH=$FLYCTL_INSTALL/bin:$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.config/emacs/bin:$PATH
+export PATH=$FLYCTL_INSTALL/bin:$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.config/emacs/bin:$HOME/.dotfiles/bin:$PATH
 
 # Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
