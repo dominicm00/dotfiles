@@ -4,6 +4,7 @@ calibre
 ffmpeg
 gimp
 gnome-tweaks
+gpick
 handbrake
 inkscape
 kdeconnect
