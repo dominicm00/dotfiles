@@ -4,21 +4,46 @@ install_external_deb () {
     command=$1
     link=$2
 
-    if ! [ -x "$(command -v ${command})" ]; then
-        echo "${Yellow}${command} not found; installing${NC}"
-        dir="/tmp/dfinstall-${command}"
-        mkdir "${dir}"
-        wget "${link}" -O "${dir}/${command}.deb"
-        sudo apt install -y "${dir}/${command}.deb"
-        rm -rf "${dir}"
+    dir="/tmp/dfinstall-${command}"
+    mkdir "${dir}"
+    wget "${link}" -O "${dir}/${command}.deb"
+    sudo apt install -y "${dir}/${command}.deb"
+    rm -rf "${dir}"
+}
+
+install_external_rpm () {
+    command=$1
+    link=$2
+
+    dir="/tmp/dfinstall-${command}"
+    mkdir "${dir}"
+    wget "${link}" -O "${dir}/${command}.rpm"
+    sudo dnf install -y "${dir}/${command}.rpm"
+    rm -rf "${dir}"
+}
+
+install_external_package () {
+    command=$1
+    apt_link=$2
+    rpm_link=$3
+
+    if [ $(which $command) ]; then
+        return 0
     fi
+
+    echo "${Yellow}${command} not found; installing from external package${NC}"
+
+    case $DF_PACKAGE_MANAGER in
+        "apt" ) install_external_deb $command $apt_link ;;
+        "dnf" ) install_external_rpm $command $rpm_link ;;
+    esac
 }
 
 install_cargo () {
     command=$1
     package=${2:-$command}
 
-    if ! [ -x "$(command -v ${command})" ]; then
+    if [ ! $(which $command) ]; then
         echo "${Yellow}${command} not found; building from cargo${NC}"
         cargo install $command
     fi
@@ -29,8 +54,8 @@ install_external_script () {
     link=$2
     p=$3
 
-    if ! [ -x "$(command -v ${command})" ]; then
-        echo "${Yellow}${command} not found; installing${NC}"
+    if [ ! $(which $command) ]; then
+        echo "${Yellow}${command} not found; installing from external script${NC}"
         if [ "$p" = "--sudo" ]; then
             curl -sS ${link} | sudo sh
         else
@@ -45,8 +70,8 @@ install_external_binary () {
     p=$3
     file=$(echo $link | sed 's:.*/::')
 
-    if ! [ -x "$(command -v ${command})" ]; then
-        echo "${Yellow}${command} not found; installing${NC}"
+    if [ ! $(which $command) ]; then
+        echo "${Yellow}${command} not found; installing from external binary${NC}"
         pushd /tmp
         wget $link
         chmod +x ./$file
@@ -128,7 +153,7 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 nvm use node
 
-if ! [ -x "$(command -v npm)" ]; then
+if [ ! $(which npm) ]; then
     echo "${Yellow}NPM not detected; installing${NC}"
     nvm install node
 fi
@@ -136,8 +161,12 @@ fi
 # External programs
 echo "${Green}Installing external programs${NC}"
 install_external_binary guix 'https://git.savannah.gnu.org/cgit/guix.git/plain/etc/guix-install.sh' --sudo
-install_external_deb mullvad 'https://mullvad.net/download/app/deb/latest'
-install_external_deb 1password 'https://downloads.1password.com/linux/debian/amd64/stable/1password-latest.deb'
+install_external_package mullvad \
+    'https://mullvad.net/download/app/deb/latest' \
+    'https://mullvad.net/download/app/rpm/latest'
+install_external_package 1password \
+    'https://downloads.1password.com/linux/debian/amd64/stable/1password-latest.deb' \
+    'https://downloads.1password.com/linux/rpm/amd64/stable/1password-latest.rpm'
 install_external_script rustc 'https://sh.rustup.rs'
 install_zsh_plugin zsh-autosuggestions 'https://github.com/zsh-users/zsh-autosuggestions'
 install_zsh_plugin zsh-syntax-highlighting 'https://github.com/zsh-users/zsh-syntax-highlighting.git'
@@ -179,7 +208,7 @@ install_nerd_font "Symbols Nerd Font" "NerdFontsSymbolsOnly"
 fc-cache -fv >/dev/null
 
 # Emacs
-if [ ! -x "$(command -v emacs)" ]; then
+if [ ! $(which emacs) ]; then
     echo "${Yellow}Emacs not found; building${NC}"
     cd ~/src
     git clone --depth 1 -b emacs-29 https://git.savannah.gnu.org/git/emacs.git
