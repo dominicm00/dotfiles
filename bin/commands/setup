@@ -1,7 +1,5 @@
 #!/usr/bin/env zsh
 
-source $DF_REPO/bin/helpers/helpers
-
 install_external_deb () {
     command=$1
     link=$2
@@ -111,9 +109,11 @@ link_config profile ~/.profile
 # Packages
 echo "${Green}Installing system packages${NC}"
 if [ $DF_PACKAGE_MANAGER = "apt" ]; then
-    awk -F ',' '{ print $1 }' | tail -n +2 | xargs sudo apt install -q -y
+    echo "Using APT"
+    awk -F ',' '{ print $1 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo apt install -q -y
 elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
-    awk -F ',' '{ print $2 }' | tail -n +2 | xargs sudo dnf install -q -y
+    echo "Using DNF"
+    awk -F ',' '{ print $2 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo dnf install -q -y
 else
     echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
     exit 1

@@ -12,8 +12,10 @@ printf "Press enter to continue once added..."
 read ans
 
 cd
-git clone git@git.sr.ht:~dominicm/dotfiles .dotfiles
+if [ ! -d ~/.dotfiles ]; then
+    git clone git@git.sr.ht:~dominicm/dotfiles .dotfiles
+fi
 cd .dotfiles
 
 echo "Initialized! Performing setup..."
-./setup.sh
+./bin/dotfile setup

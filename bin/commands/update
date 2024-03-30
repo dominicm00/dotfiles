@@ -1,7 +1,5 @@
 #!/usr/bin/env sh
 
-source $DF_REPO/bin/helpers/helpers
-
 flatpak upgrade
 npm update
 rustup update
