@@ -9,7 +9,7 @@ if [ $DF_PACKAGE_MANAGER = "apt" ]; then
     sudo apt update
     sudo apt full-upgrade
 elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
-    sudo dnf update
+    sudo dnf upgrade -y
 else
     echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
     exit 1
