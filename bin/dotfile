@@ -1,5 +1,6 @@
 export DF_REPO=~/.dotfiles
 export DF_COMMANDS=$DF_REPO/bin/commands
+export DF_HELPERS=$DF_REPO/bin/helpers
 export USER=$(whoami)
 
 command=$1
@@ -39,9 +40,9 @@ user_confirmation () {
     return $confirmed
 }
 
-if [ $(which apt) ]; then
+if command -v apt; then
     export DF_PACKAGE_MANAGER="apt"
-elif [ $(which dnf) ]; then
+elif command -v dnf; then
     export DF_PACKAGE_MANAGER="dnf"
 else
     echo "${Red}apt/dnf not found."
@@ -49,7 +50,7 @@ else
     exit 1
 fi
 
-if [ ! $(which zsh) ]; then
+if ! command -v zsh; then
     echo "${Green}Installing zsh${NC}"
     case $DF_PACKAGE_MANAGER in
         "apt" ) sudo apt install zsh -q -y ;;
@@ -65,7 +66,8 @@ if [ $USER != "dominicm" ]; then
 fi
 
 if [ -f $DF_COMMANDS/$command ]; then
-    exec $DF_COMMANDS/$command
+    shift 1
+    exec "$DF_COMMANDS/$command" "$@"
 else
     echo "${Red}Unknown command. Expected one of:"
     ls $DF_COMMANDS

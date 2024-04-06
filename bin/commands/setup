@@ -1,111 +1,6 @@
-#!/usr/bin/env zsh
+#!/usr/bin/env bash
 
-install_external_deb () {
-    command=$1
-    link=$2
-
-    dir="/tmp/dfinstall-${command}"
-    mkdir "${dir}"
-    wget "${link}" -O "${dir}/${command}.deb"
-    sudo apt install -y "${dir}/${command}.deb"
-    rm -rf "${dir}"
-}
-
-install_external_rpm () {
-    command=$1
-    link=$2
-
-    dir="/tmp/dfinstall-${command}"
-    mkdir "${dir}"
-    wget "${link}" -O "${dir}/${command}.rpm"
-    sudo dnf install -y "${dir}/${command}.rpm"
-    rm -rf "${dir}"
-}
-
-install_external_package () {
-    command=$1
-    apt_link=$2
-    rpm_link=$3
-
-    if [ $(which $command) ]; then
-        return 0
-    fi
-
-    echo "${Yellow}${command} not found; installing from external package${NC}"
-
-    case $DF_PACKAGE_MANAGER in
-        "apt" ) install_external_deb $command $apt_link ;;
-        "dnf" ) install_external_rpm $command $rpm_link ;;
-    esac
-}
-
-install_cargo () {
-    command=$1
-    package=${2:-$command}
-
-    if [ ! $(which $command) ]; then
-        echo "${Yellow}${command} not found; building from cargo${NC}"
-        cargo install $command
-    fi
-}
-
-install_external_script () {
-    command=$1
-    link=$2
-    p=$3
-
-    if [ ! $(which $command) ]; then
-        echo "${Yellow}${command} not found; installing from external script${NC}"
-        if [ "$p" = "--sudo" ]; then
-            curl -sS ${link} | sudo sh
-        else
-            curl -sS ${link} | sh
-        fi
-    fi
-}
-
-install_external_binary () {
-    command=$1
-    link=$2
-    p=$3
-    file=$(echo $link | sed 's:.*/::')
-
-    if [ ! $(which $command) ]; then
-        echo "${Yellow}${command} not found; installing from external binary${NC}"
-        pushd /tmp
-        wget $link
-        chmod +x ./$file
-        if [ "$p" = "--sudo" ]; then
-            sudo ./$file
-        else
-            ./$file
-        fi
-        popd
-    fi
-}
-
-install_nerd_font () {
-    search_name=$1
-    install_name=$2
-
-    if ! fc-list | grep "${search_name}">/dev/null; then
-        echo "${Yellow}Nerd font ${install_name} not found; installing${NC}"
-        cd ~/src/nerd-fonts
-        ./install.sh ${install_name}
-    fi
-}
-
-install_zsh_plugin () {
-    plugin=$1
-    link=$2
-
-    dir=${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins
-
-    if [ ! -d $dir/$plugin ]; then
-        echo "${Green}Installing ZSH plugin ${plugin} ${NC}"
-        git clone "$link" "${dir}/${plugin}"
-    fi
-}
+set -e
 
 link_config () {
     name=$1
@@ -119,6 +14,20 @@ link_config () {
     ln -sf ~/.dotfiles/config/${name} ${location}
 }
 
+install () {
+    $DF_COMMANDS/install $1
+}
+
+install_if_missing () {
+    command=$1
+    package=${2:-$command}
+
+    if ! command -v $1; then
+        echo "${Yellow}$1 not found; installing${NC}"
+        install $package
+    fi
+}
+
 cd $DF_REPO
 mkdir -p ~/src
 
@@ -128,8 +37,9 @@ link_config zshrc ~/.zshrc
 link_config doom ~/.config/doom
 link_config gitconfig ~/.gitconfig
 link_config global-gitignore ~/.global-gitignore
-link_config alacritty.yml ~/.config/alacritty/alacritty.yml
+link_config alacritty.toml ~/.config/alacritty/alacritty.toml
 link_config profile ~/.profile
+link_config scdaemon.conf ~/.gnupg/scdaemon.conf
 
 # Packages
 echo "${Green}Installing system packages${NC}"
@@ -138,7 +48,7 @@ if [ $DF_PACKAGE_MANAGER = "apt" ]; then
     awk -F ',' '{ print $1 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo apt install -q -y
 elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
     echo "Using DNF"
-    awk -F ',' '{ print $2 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo dnf install -y
+    awk -F ',' '{ print $2 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo dnf install -q -y
 else
     echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
     exit 1
@@ -153,40 +63,34 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 nvm use node
 
-if [ ! $(which npm) ]; then
+if ! command -v npm; then
     echo "${Yellow}NPM not detected; installing${NC}"
     nvm install node
 fi
 
 # External programs
 echo "${Green}Installing external programs${NC}"
-install_external_binary guix 'https://git.savannah.gnu.org/cgit/guix.git/plain/etc/guix-install.sh' --sudo
-install_external_package mullvad \
-    'https://mullvad.net/download/app/deb/latest' \
-    'https://mullvad.net/download/app/rpm/latest'
-install_external_package 1password \
-    'https://downloads.1password.com/linux/debian/amd64/stable/1password-latest.deb' \
-    'https://downloads.1password.com/linux/rpm/stable/x86_64/1password-latest.rpm'
-install_external_script rustc 'https://sh.rustup.rs'
-install_zsh_plugin zsh-autosuggestions 'https://github.com/zsh-users/zsh-autosuggestions'
-install_zsh_plugin zsh-syntax-highlighting 'https://github.com/zsh-users/zsh-syntax-highlighting.git'
-install_external_script starship 'https://starship.rs/install.sh' --sudo
-install_external_script fly 'https://fly.io/install.sh'
+install_if_missing guix
+install_if_missing mullvad
+install_if_missing 1password
+install_if_missing rustc rust
+install_if_missing starship
+install_if_missing fly
+install zsh-plugins
 
 echo "${Green}Installing NPM packages${NC}"
 xargs npm -g install <npm-packages.txt
 
 echo "${Green}Installing flathub packages${NC}"
-xargs flatpak install --noninteractive flathub <flatpak-packages.txt
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+xargs flatpak install flathub <flatpak-packages.txt
 
 echo "${Green}Installing cargo packages${NC}"
-install_cargo zellij
+# install zellij
 
 if [ ! -f ~/.oh-my-zsh/oh-my-zsh.sh ]; then
     echo "${Yellow}oh-my-zsh not detected; installing${NC}"
-    rm -rf ~/.oh-my-zsh
-    RUNZSH=no KEEP_ZSHRC=yes \
-        sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+    install oh-my-zsh
 fi
 
 # Services
@@ -196,34 +100,14 @@ sudo systemctl enable syncthing@${USER}
 
 # Nerd fonts
 echo "${Green}Installing nerd fonts${NC}"
-if [ ! -d ~/src/nerd-fonts ]; then
-    echo "${Yellow}nerdfonts not found; installing${NC}"
-    cd ~/src
-    git clone --depth 1 https://github.com/ryanoasis/nerd-fonts.git
-fi
-
-install_nerd_font "Hack Nerd Font" "Hack"
-install_nerd_font "FiraCode Nerd Font" "FiraCode"
-install_nerd_font "Symbols Nerd Font" "NerdFontsSymbolsOnly"
-fc-cache -fv >/dev/null
+install nerd-fonts
 
 # Emacs
-if [ ! $(which emacs) ]; then
-    echo "${Yellow}Emacs not found; building${NC}"
-    cd ~/src
-    git clone --depth 1 -b emacs-29 https://git.savannah.gnu.org/git/emacs.git
-    cd emacs
-    ./autogen.sh
-    ./configure --with-json --with-tree-sitter --with-x-toolkit=gtk3 --with-native-compilation=aot
-    make -j24
-    sudo make install
-    cd $DF_REPO
-fi
+install_if_missing emacs
 
 if [ ! -d ~/.config/emacs ]; then
     echo "${Yellow}Doom emacs not found; installing${NC}"
-    git clone --depth 1 https://github.com/doomemacs/doomemacs ~/.config/emacs
-    echo "n" | ~/.config/emacs/bin/doom install
+    install doom
 fi
 
 echo "${Green}Updating doom${NC}"

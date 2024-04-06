@@ -21,6 +21,7 @@ syncthing,syncthing
 thunderbird,thunderbird
 vlc,vlc
 zsh,zsh
+,flatpak
 ,
 fonts-noto,
 ,
@@ -65,12 +66,13 @@ wordnet,wordnet
 autoconf,autoconf
 fzf,fzf
 libgccjit-11-dev,libgccjit-devel
-libgif-dev,libcgif-devel
+libgif-dev,giflib-devel
 libgnutls28-dev,gnutls-devel
 libgtk-3-dev,gtk3-devel
 libjansson-dev,jansson-devel
 libtree-sitter-dev,libtree-sitter-devel
 libxpm-dev,libXpm-devel
 texinfo,texinfo
+,ncurses-devel
 ,
 ,util-linux-user

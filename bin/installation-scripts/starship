@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+set -e
+
+source "$DF_HELPERS/install-helpers.sh"
+
+install_external_script starship 'https://starship.rs/install.sh' --sudo

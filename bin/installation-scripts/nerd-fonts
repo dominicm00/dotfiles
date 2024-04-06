@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+set -e
+
+source "$DF_HELPERS/install-helpers.sh"
+
+if [ ! -d ~/src/nerd-fonts ]; then
+    echo "${Yellow}nerdfonts repo not found; cloning${NC}"
+    cd ~/src
+    git clone --depth 1 https://github.com/ryanoasis/nerd-fonts.git
+fi
+
+install_nerd_font "Hack Nerd Font" "Hack"
+install_nerd_font "FiraCode Nerd Font" "FiraCode"
+install_nerd_font "Symbols Nerd Font" "NerdFontsSymbolsOnly"
+fc-cache -fv >/dev/null

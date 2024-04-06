@@ -133,6 +133,5 @@ export NVM_DIR="$HOME/.nvm"
 nvm use node
 
 eval "$(starship init zsh)"
-eval "$(zellij setup --generate-auto-start zsh)"
 
 [ -f "/home/dominicm/.ghcup/env" ] && source "/home/dominicm/.ghcup/env" # ghcup-env

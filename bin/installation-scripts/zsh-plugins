@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+set -e
+
+source "$DF_HELPERS/install-helpers.sh"
+
+install_zsh_plugin zsh-autosuggestions 'https://github.com/zsh-users/zsh-autosuggestions'
+install_zsh_plugin zsh-syntax-highlighting 'https://github.com/zsh-users/zsh-syntax-highlighting.git'

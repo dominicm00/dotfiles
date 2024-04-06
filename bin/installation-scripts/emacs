@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+set -e
+
+cd ~/src
+git clone --depth 1 -b emacs-29 https://git.savannah.gnu.org/git/emacs.git || echo "Emacs source found"
+cd emacs
+./autogen.sh
+./configure --with-json --with-tree-sitter --with-x-toolkit=no --with-pgtk --with-native-compilation=aot
+make -j24
+sudo make install
+cd $DF_REPO

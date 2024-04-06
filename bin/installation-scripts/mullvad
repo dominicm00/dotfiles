@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+set -e
+
+source "$DF_HELPERS/install-helpers.sh"
+
+install_external_package mullvad \
+    'https://mullvad.net/download/app/deb/latest' \
+    'https://mullvad.net/download/app/rpm/latest'

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+set -e
+
+source "$DF_HELPERS/install-helpers.sh"
+
+install_external_binary guix \
+    'https://git.savannah.gnu.org/cgit/guix.git/plain/etc/guix-install.sh' \
+    --sudo
