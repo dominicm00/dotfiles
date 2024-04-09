@@ -40,6 +40,7 @@ link_config global-gitignore ~/.global-gitignore
 link_config alacritty.toml ~/.config/alacritty/alacritty.toml
 link_config profile ~/.profile
 link_config scdaemon.conf ~/.gnupg/scdaemon.conf
+link_config sway.conf ~/.config/sway/config
 
 # Packages
 echo "${Green}Installing system packages${NC}"
