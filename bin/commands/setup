@@ -22,7 +22,7 @@ install_if_missing () {
     command=$1
     package=${2:-$command}
 
-    if ! command -v $1; then
+    if ! command -v $1 > /dev/null; then
         echo "${Yellow}$1 not found; installing${NC}"
         install $package
     fi

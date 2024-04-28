@@ -31,6 +31,23 @@ if [ -d "$HOME/.config/emacs/bin" ] ; then
     PATH="$HOME/.config/emacs/bin:$PATH"
 fi
 
+# set PATH so it includes dotfiles helpers if they exist
+if [ -d "$HOME/.dotfiles/bin" ] ; then
+    PATH="$HOME/.dotfiles/bin:$PATH"
+fi
+
+# set PATH so it includes go if it exists
+if [ -d "/usr/local/go/bin" ] ; then
+    export GOBIN=$HOME/.local/bin
+    PATH="$PATH:/usr/local/go/bin"
+fi
+
+# set PATH so it includes fly if it exists
+if [ -d "$HOME/.fly" ] ; then
+    export FLYCTL_INSTALL=$HOME/.fly
+    PATH="$FLYCTL_INSTALL/bin:$PATH"
+fi
+
 # Source cargo env
 if [ -f "$HOME/.cargo/env" ] ; then
     . "$HOME/.cargo/env"
