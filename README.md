@@ -74,3 +74,10 @@ gpg --key-edit <key-id>
 ```
 
 Then for each key, select it (`key <num>`) and run `keytocard`.
+
+## Fixes
+### Wayland flatpak electron apps
+Flatpak electron apps generally don't work out of the box. To fix:
+1. Go to the app in Flatseal
+2. Ensure that access to the wayland socket is granted
+3. Add the environment variable `ELECTRON_OZONE_PLATFORM_HINT=wayland`
