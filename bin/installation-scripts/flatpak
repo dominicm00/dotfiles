@@ -1,0 +1,8 @@
+#!/usr/bin/env zsh
+
+source "$DF_HELPERS/common.sh"
+
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >"$INFO"
+filter_errors \
+    "is already installed" \
+    -- xargs flatpak install -y flathub <"$DF_REPO/flatpak-packages.txt" >"$INFO"

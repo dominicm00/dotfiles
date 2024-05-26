@@ -19,3 +19,34 @@ user_confirmation () {
 
     return $confirmed
 }
+
+# Some commands put text in stderr that isn't a true error.
+# This helper lets us filter them out and put them back into stdout.
+filter_errors () {
+    grep_args=()
+
+    while [ "$1" != '--' ]; do
+        if [ -z "$1" ]; then
+            echo "${Red}filter_errors failed to parse arguments${NC}" 1>&2
+            exit 1
+        fi
+
+        grep_args+=(-e "$1"); shift
+    done
+
+    shift # remove -- separator
+
+    pipe=$(mktemp --dry-run "$DF_WORKDIR/error-pipe.XXXXXXX")
+    mkfifo "$pipe" || exit 1
+
+    tee >(grep "${grep_args[@]}") \
+        >(grep --invert-match "${grep_args[@]}" 1>&2) \
+        >/dev/null \
+        <"$pipe" &
+
+    # Run command, redirecting stderr to pipe
+    "$@" 2>"$pipe"
+
+    # Cleanup
+    rm "$pipe"
+}

@@ -95,8 +95,7 @@ echo "${Green}Installing NPM packages${NC}"
 xargs npm -g install <npm-packages.txt >"$INFO"
 
 echo "${Green}Installing flathub packages${NC}"
-flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >"$INFO"
-xargs flatpak install -y flathub <flatpak-packages.txt >"$INFO"
+install flatpak
 
 echo "${Green}Installing cargo packages${NC}"
 # install zellij

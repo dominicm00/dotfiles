@@ -5,10 +5,12 @@ export DF_PROGRAM_REPOS=~/src/dotfile-repos
 export DF_WORKDIR=$(mktemp -d /tmp/df.XXXXXXX)
 export INFO=$DF_WORKDIR/df-pipe-info
 export DF_LOG=$DF_WORKDIR/df-log
+export DF_INFO_LOG=~/.df-info.log
 export USER=$(whoami)
 
 mkfifo $INFO
 touch $DF_LOG
+touch $DF_INFO_LOG
 
 export CURRENT_COMMAND=$1
 
@@ -47,8 +49,16 @@ fi
 if ! command -v zsh > /dev/null; then
     echo "${Green}Installing zsh${NC}"
     case $DF_PACKAGE_MANAGER in
-        "apt" ) sudo apt install zsh -q -y ;;
-        "dnf" ) sudo dnf install zsh -q -y ;;
+        "apt" ) sudo apt install zsh -y ;;
+        "dnf" ) sudo dnf install zsh -y ;;
+    esac
+fi
+
+if ! command -v tmux > /dev/null; then
+    echo "${Green}Installing tmux${NC}"
+    case $DF_PACKAGE_MANAGER in
+        "apt" ) sudo apt install tmux -y ;;
+        "dnf" ) sudo dnf install tmux -y ;;
     esac
 fi
 
