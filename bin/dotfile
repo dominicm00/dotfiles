@@ -1,6 +1,7 @@
 export DF_REPO=~/.dotfiles
 export DF_COMMANDS=$DF_REPO/bin/commands
 export DF_HELPERS=$DF_REPO/bin/helpers
+export DF_PROGRAM_REPOS=~/src/dotfile-repos
 export USER=$(whoami)
 
 command=$1
@@ -18,27 +19,7 @@ export Purple='[0;35m'       # Purple
 export Cyan='[0;36m'         # Cyan
 export White='[0;37m'        # White
 
-user_confirmation () {
-    default_prompt="Continue?"
-    prompt=${2:-$default_prompt}
-    confirmed=2
-
-    printf "${prompt} [y/N]: "
-
-    while [ $confirmed == 2 ]; do
-        read -r option
-        case $option in
-            [yY] ) confirmed=1 ;;
-            [nN] ) confirmed=0 ;;
-        esac
-
-        if [ $confirmed == 2 ]; then
-            printf "Please enter [y/N]: "
-        fi
-    done
-
-    return $confirmed
-}
+source "$DF_HELPERS/common.sh"
 
 if command -v apt > /dev/null; then
     export DF_PACKAGE_MANAGER="apt"
@@ -50,19 +31,19 @@ else
     exit 1
 fi
 
+if [ $USER != "dominicm" ]; then
+    echo "${Yellow}The current user is not 'dominicm'{NC}"
+    if ! user_confirmation; then
+        exit 0
+    fi
+fi
+
 if ! command -v zsh > /dev/null; then
     echo "${Green}Installing zsh${NC}"
     case $DF_PACKAGE_MANAGER in
         "apt" ) sudo apt install zsh -q -y ;;
         "dnf" ) sudo dnf install zsh -q -y ;;
     esac
-fi
-
-if [ $USER != "dominicm" ]; then
-    echo "${Yellow}The current user is not 'dominicm'{NC}"
-    if [ ! $(user_confirmation) ]; then
-        exit 0
-    fi
 fi
 
 if [ -f $DF_COMMANDS/$command ]; then

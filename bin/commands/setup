@@ -2,6 +2,8 @@
 
 set -e
 
+source "$DF_HELPERS/common.sh"
+
 link_config () {
     name=$1
     location=$2
@@ -33,7 +35,7 @@ install_if_missing () {
 }
 
 cd $DF_REPO
-mkdir -p ~/src
+mkdir -p $DF_PROGRAM_REPOS
 
 # Symlink config
 echo "${Green}Adding configurations${NC}"
@@ -110,7 +112,6 @@ sudo systemctl start syncthing@${USER}
 sudo systemctl enable syncthing@${USER}
 
 # Nerd fonts
-echo "${Green}Installing nerd fonts${NC}"
 install nerd-fonts
 
 # Emacs

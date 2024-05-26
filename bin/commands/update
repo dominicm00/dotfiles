@@ -1,4 +1,6 @@
-#!/usr/bin/env bash
+#!/usr/bin/env zsh
+
+source "$DF_HELPERS/common.sh"
 
 flatpak upgrade
 npm update

@@ -2,15 +2,27 @@
 
 set -e
 
+echo "${Green}Installing nerd-fonts${NC}"
+
+source "$DF_HELPERS/common.sh"
 source "$DF_HELPERS/install-helpers.sh"
 
-if [ ! -d ~/src/nerd-fonts ]; then
-    echo "${Yellow}nerdfonts repo not found; cloning${NC}"
-    cd ~/src
+pushd "$DF_PROGRAM_REPOS" > /dev/null
+
+if [ -d ./nerd-fonts ]; then
+    cd nerd-fonts
+    if user_confirmation "${Green}Nerd font source found${NC}; update?"; then
+        git pull
+    fi
+else
+    echo "${Yellow}Nerd font source not found; cloning${NC}"
     git clone --depth 1 https://github.com/ryanoasis/nerd-fonts.git
+    cd nerd-fonts
 fi
 
-install_nerd_font "Hack Nerd Font" "Hack"
-install_nerd_font "FiraCode Nerd Font" "FiraCode"
-install_nerd_font "Symbols Nerd Font" "NerdFontsSymbolsOnly"
+install_nerd_font "Hack Nerd Font" "Hack" "$1"
+install_nerd_font "FiraCode Nerd Font" "FiraCode" "$1"
+install_nerd_font "Symbols Nerd Font" "NerdFontsSymbolsOnly" "$1"
 fc-cache -fv >/dev/null
+
+popd > /dev/null

@@ -56,7 +56,7 @@ install_external_binary () {
     p=$3
     file=$(echo $link | sed 's:.*/::')
 
-    pushd /tmp
+    pushd /tmp > /dev/null || return
     wget $link
     chmod +x ./$file
     if [ "$p" = "--sudo" ]; then
@@ -64,18 +64,24 @@ install_external_binary () {
     else
         ./$file
     fi
-    popd
+    popd > /dev/null || return
 }
 
 install_nerd_font () {
     search_name=$1
     install_name=$2
 
-    if ! fc-list | grep "${search_name}">/dev/null; then
+    pushd "$DF_PROGRAM_REPOS/nerd-fonts" > /dev/null || return
+
+    if [ "$3" = '--force' ]; then
+        echo "${Yellow}Force installing ${install_name}${NC}"
+        ./install.sh "${install_name}"
+    elif ! fc-list | grep "${search_name}">/dev/null; then
         echo "${Yellow}Nerd font ${install_name} not found; installing${NC}"
-        cd ~/src/nerd-fonts
-        ./install.sh ${install_name}
+        ./install.sh "${install_name}"
     fi
+
+    popd > /dev/null || return
 }
 
 install_zsh_plugin () {
@@ -84,7 +90,7 @@ install_zsh_plugin () {
 
     dir=${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins
 
-    if [ ! -d $dir/$plugin ]; then
+    if [ ! -d "$dir/$plugin" ]; then
         echo "${Yellow}Installing ZSH plugin ${plugin} ${NC}"
         git clone "$link" "${dir}/${plugin}"
     fi
