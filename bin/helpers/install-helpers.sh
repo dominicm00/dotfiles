@@ -4,9 +4,9 @@ install_external_deb () {
 
     dir="/tmp/dfinstall-${command}"
     mkdir "${dir}"
-    wget "${link}" -O "${dir}/${command}.deb"
-    sudo apt install -y "${dir}/${command}.deb"
-    rm -rf "${dir}"
+    wget "${link}" -O "${dir}/${command}.deb" >"$INFO"
+    sudo apt install -y "${dir}/${command}.deb" >"$INFO"
+    rm -rf "${dir}" >"$INFO"
 }
 
 install_external_rpm () {
@@ -15,9 +15,9 @@ install_external_rpm () {
 
     dir="/tmp/dfinstall-${command}"
     mkdir "${dir}"
-    wget "${link}" -O "${dir}/${command}.rpm"
-    sudo dnf install -y "${dir}/${command}.rpm"
-    rm -rf "${dir}"
+    wget "${link}" -O "${dir}/${command}.rpm" >"$INFO"
+    sudo dnf install -y "${dir}/${command}.rpm" >"$INFO"
+    rm -rf "${dir}" >"$INFO"
 }
 
 install_external_package () {
@@ -35,7 +35,7 @@ install_cargo () {
     command=$1
     package=${2:-$command}
 
-    cargo install $package
+    cargo install $package >"$INFO"
 }
 
 install_external_script () {
@@ -44,9 +44,9 @@ install_external_script () {
     p=$3
 
     if [ "$p" = "--sudo" ]; then
-        curl -sS ${link} | sudo sh
+        curl -sS ${link} | sudo sh >"$INFO"
     else
-        curl -sS ${link} | sh
+        curl -sS ${link} | sh >"$INFO"
     fi
 }
 
@@ -60,9 +60,9 @@ install_external_binary () {
     wget $link
     chmod +x ./$file
     if [ "$p" = "--sudo" ]; then
-        sudo ./$file
+        sudo ./$file >"$INFO"
     else
-        ./$file
+        ./$file >"$INFO"
     fi
     popd > /dev/null || return
 }
@@ -75,10 +75,10 @@ install_nerd_font () {
 
     if [ "$3" = '--force' ]; then
         echo "${Yellow}Force installing ${install_name}${NC}"
-        ./install.sh "${install_name}"
+        ./install.sh "${install_name}" >"$INFO"
     elif ! fc-list | grep "${search_name}">/dev/null; then
         echo "${Yellow}Nerd font ${install_name} not found; installing${NC}"
-        ./install.sh "${install_name}"
+        ./install.sh "${install_name}" >"$INFO"
     fi
 
     popd > /dev/null || return
@@ -92,6 +92,6 @@ install_zsh_plugin () {
 
     if [ ! -d "$dir/$plugin" ]; then
         echo "${Yellow}Installing ZSH plugin ${plugin} ${NC}"
-        git clone "$link" "${dir}/${plugin}"
+        git clone "$link" "${dir}/${plugin}" >"$INFO"
     fi
 }

@@ -11,7 +11,7 @@ pushd "$DF_PROGRAM_REPOS" > /dev/null
 
 if [ -d ./nerd-fonts ]; then
     cd nerd-fonts
-    if user_confirmation "${Green}Nerd font source found${NC}; update?"; then
+    if [ "$1" != '--quiet' ] && user_confirmation "${Green}Nerd font source found${NC}; update?"; then
         git pull
     fi
 else

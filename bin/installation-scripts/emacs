@@ -11,17 +11,17 @@ pushd "$DF_PROGRAM_REPOS" > /dev/null
 if [ -d ./emacs ]; then
     cd emacs
     if user_confirmation "${Green}Emacs source found${NC}; update?"; then
-        git pull
+        git pull >"$INFO"
     fi
 else
     echo "${Yellow}Emacs source not found; cloning${NC}"
-    git clone --depth 1 -b emacs-29 https://git.savannah.gnu.org/git/emacs.git
+    git clone --depth 1 -b emacs-29 https://git.savannah.gnu.org/git/emacs.git >"$INFO"
     cd emacs
 fi
 
-./autogen.sh
-./configure --with-json --with-tree-sitter --with-x-toolkit=no --with-pgtk --with-native-compilation=aot
-make -j24
-sudo make install
+./autogen.sh >"$INFO"
+./configure --with-json --with-tree-sitter --with-x-toolkit=no --with-pgtk --with-native-compilation=aot >"$INFO"
+make -j24 >"$INFO"
+sudo make install >"$INFO"
 
 popd > /dev/null

@@ -2,9 +2,15 @@ export DF_REPO=~/.dotfiles
 export DF_COMMANDS=$DF_REPO/bin/commands
 export DF_HELPERS=$DF_REPO/bin/helpers
 export DF_PROGRAM_REPOS=~/src/dotfile-repos
+export DF_WORKDIR=$(mktemp -d /tmp/df.XXXXXXX)
+export INFO=$DF_WORKDIR/df-pipe-info
+export DF_LOG=$DF_WORKDIR/df-log
 export USER=$(whoami)
 
-command=$1
+mkfifo $INFO
+touch $DF_LOG
+
+export CURRENT_COMMAND=$1
 
 # Reset
 export NC='[0m'       # Text Reset
@@ -46,9 +52,10 @@ if ! command -v zsh > /dev/null; then
     esac
 fi
 
-if [ -f $DF_COMMANDS/$command ]; then
+if [ -f $DF_COMMANDS/$CURRENT_COMMAND ]; then
     shift 1
-    exec "$DF_COMMANDS/$command" "$@"
+    tmux new -- zsh -c "$DF_HELPERS/init-tmux.sh $@"
+    cat $DF_LOG
 else
     echo "${Red}Unknown command. Expected one of:"
     ls $DF_COMMANDS

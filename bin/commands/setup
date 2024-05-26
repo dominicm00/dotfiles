@@ -21,7 +21,7 @@ command_exists () {
 }
 
 install () {
-    $DF_COMMANDS/install $1
+    $DF_COMMANDS/install "$@"
 }
 
 install_if_missing () {
@@ -29,7 +29,7 @@ install_if_missing () {
     package=${2:-$command}
 
     if ! command_exists $command; then
-        echo "${Yellow}$1 not found; installing${NC}"
+        echo "${Yellow}$command not found; installing${NC}"
         install $package
     fi
 }
@@ -52,10 +52,10 @@ link_config sway.conf ~/.config/sway/config
 echo "${Green}Installing system packages${NC}"
 if [ $DF_PACKAGE_MANAGER = "apt" ]; then
     echo "Using APT"
-    awk -F ',' '{ print $1 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo apt install -y
+    awk -F ',' '{ print $1 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo apt install -y >"$INFO"
 elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
     echo "Using DNF"
-    awk -F ',' '{ print $2 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo dnf install -y
+    awk -F ',' '{ print $2 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo dnf install -y >"$INFO"
 else
     echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
     exit 1
@@ -63,7 +63,7 @@ fi
 
 if [ ! -d ~/.nvm ]; then
     echo "${Yellow}NVM is not installed; installing${NC}"
-    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash >"$INFO"
 fi
 
 if [ -z "$NVM_DIR" ]; then
@@ -76,10 +76,10 @@ fi
 
 if ! nvm which stable > /dev/null; then
     echo "${Yellow}Node/NPM not detected; installing${NC}"
-    nvm install --latest-npm --default stable
+    nvm install --latest-npm --default stable >"$INFO"
 fi
 
-nvm use stable
+nvm use stable >"$INFO"
 
 # External programs
 echo "${Green}Installing external programs${NC}"
@@ -92,11 +92,11 @@ install_if_missing fly
 install zsh-plugins
 
 echo "${Green}Installing NPM packages${NC}"
-xargs npm -g install <npm-packages.txt
+xargs npm -g install <npm-packages.txt >"$INFO"
 
 echo "${Green}Installing flathub packages${NC}"
-flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-xargs flatpak install -y flathub <flatpak-packages.txt
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >"$INFO"
+xargs flatpak install -y flathub <flatpak-packages.txt >"$INFO"
 
 echo "${Green}Installing cargo packages${NC}"
 # install zellij
@@ -108,11 +108,11 @@ fi
 
 # Services
 echo "${Green}Enabling services${NC}"
-sudo systemctl start syncthing@${USER}
-sudo systemctl enable syncthing@${USER}
+sudo systemctl start syncthing@${USER} >"$INFO"
+sudo systemctl enable syncthing@${USER} >"$INFO"
 
 # Nerd fonts
-install nerd-fonts
+install nerd-fonts --quiet
 
 # Emacs
 install_if_missing emacs
@@ -123,7 +123,7 @@ if [ ! -d ~/.config/emacs ]; then
 fi
 
 echo "${Green}Updating doom${NC}"
-~/.config/emacs/bin/doom sync
+~/.config/emacs/bin/doom sync >"$INFO"
 
 if [ -f /usr/bin/zsh ] && [ $(getent passwd $LOGNAME | cut -d: -f7) != "/usr/bin/zsh" ]; then
     echo "${Yellow}Changing login shell to ZSH${NC}"
