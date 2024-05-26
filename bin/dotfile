@@ -40,9 +40,9 @@ user_confirmation () {
     return $confirmed
 }
 
-if command -v apt; then
+if command -v apt > /dev/null; then
     export DF_PACKAGE_MANAGER="apt"
-elif command -v dnf; then
+elif command -v dnf > /dev/null; then
     export DF_PACKAGE_MANAGER="dnf"
 else
     echo "${Red}apt/dnf not found."
@@ -50,7 +50,7 @@ else
     exit 1
 fi
 
-if ! command -v zsh; then
+if ! command -v zsh > /dev/null; then
     echo "${Green}Installing zsh${NC}"
     case $DF_PACKAGE_MANAGER in
         "apt" ) sudo apt install zsh -q -y ;;

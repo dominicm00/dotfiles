@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env zsh
 
 set -e
 
@@ -14,6 +14,10 @@ link_config () {
     ln -sf ~/.dotfiles/config/${name} ${location}
 }
 
+command_exists () {
+    command -v $1 > /dev/null
+}
+
 install () {
     $DF_COMMANDS/install $1
 }
@@ -22,7 +26,7 @@ install_if_missing () {
     command=$1
     package=${2:-$command}
 
-    if ! command -v $1 > /dev/null; then
+    if ! command_exists $command; then
         echo "${Yellow}$1 not found; installing${NC}"
         install $package
     fi
@@ -46,10 +50,10 @@ link_config sway.conf ~/.config/sway/config
 echo "${Green}Installing system packages${NC}"
 if [ $DF_PACKAGE_MANAGER = "apt" ]; then
     echo "Using APT"
-    awk -F ',' '{ print $1 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo apt install -q -y
+    awk -F ',' '{ print $1 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo apt install -y
 elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
     echo "Using DNF"
-    awk -F ',' '{ print $2 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo dnf install -q -y
+    awk -F ',' '{ print $2 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo dnf install -y
 else
     echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
     exit 1
@@ -57,17 +61,23 @@ fi
 
 if [ ! -d ~/.nvm ]; then
     echo "${Yellow}NVM is not installed; installing${NC}"
-    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.5/install.sh | bash
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
 fi
 
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-nvm use node
-
-if ! command -v npm; then
-    echo "${Yellow}NPM not detected; installing${NC}"
-    nvm install node
+if [ -z "$NVM_DIR" ]; then
+    export NVM_DIR="$HOME/.nvm"
 fi
+
+if ! command_exists nvm; then
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+fi
+
+if ! nvm which stable > /dev/null; then
+    echo "${Yellow}Node/NPM not detected; installing${NC}"
+    nvm install --latest-npm --default stable
+fi
+
+nvm use stable
 
 # External programs
 echo "${Green}Installing external programs${NC}"
@@ -84,7 +94,7 @@ xargs npm -g install <npm-packages.txt
 
 echo "${Green}Installing flathub packages${NC}"
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-xargs flatpak install flathub <flatpak-packages.txt
+xargs flatpak install -y flathub <flatpak-packages.txt
 
 echo "${Green}Installing cargo packages${NC}"
 # install zellij

@@ -7,7 +7,7 @@ These are my humble dotfiles for apt-based systems! I used to have a much more c
 Start a fresh install with:
 
 ``` shell
-curl -s "https://git.sr.ht/~dominicm/dotfiles/blob/main/init-setup.sh" | sh
+sh <(curl -s "https://git.sr.ht/~dominicm/dotfiles/blob/main/init-setup.sh")
 ```
 
 ## Post-installation
