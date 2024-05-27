@@ -1,0 +1,46 @@
+# fly.toml app configuration file generated for muddy-mountain-7058 on 2024-05-27T11:56:45-04:00
+#
+# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
+#
+
+app = 'muddy-mountain-7058'
+primary_region = 'iad'
+kill_signal = 'SIGINT'
+kill_timeout = '5s'
+
+[experimental]
+  cmd = ['node', '--max-old-space-size=180', 'app.js']
+  auto_rollback = true
+
+[env]
+  PORT = '5006'
+  TINI_SUBREAPER = '1'
+
+[[mounts]]
+  source = 'actual_data'
+  destination = '/data'
+  processes = ['app']
+
+[[services]]
+  protocol = 'tcp'
+  internal_port = 5006
+  processes = ['app']
+
+  [[services.ports]]
+    port = 80
+    handlers = ['http']
+    force_https = true
+
+  [[services.ports]]
+    port = 443
+    handlers = ['tls', 'http']
+
+  [services.concurrency]
+    type = 'connections'
+    hard_limit = 25
+    soft_limit = 20
+
+  [[services.tcp_checks]]
+    interval = '15s'
+    timeout = '2s'
+    grace_period = '10s'
