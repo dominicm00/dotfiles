@@ -56,6 +56,8 @@ if [ $DF_PACKAGE_MANAGER = "apt" ]; then
 elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
     echo "Using DNF"
     awk -F ',' '{ print $2 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo dnf install -y >"$INFO"
+    sudo dnf swap ffmpeg-free ffmpeg --allowerasing
+    sudo dnf update @multimedia --setopt="install_weak_deps=False" --exclude=PackageKit-gstreamer-plugin
 else
     echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
     exit 1
