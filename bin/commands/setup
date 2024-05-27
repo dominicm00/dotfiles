@@ -47,6 +47,7 @@ link_config alacritty.toml ~/.config/alacritty/alacritty.toml
 link_config profile ~/.profile
 link_config scdaemon.conf ~/.gnupg/scdaemon.conf
 link_config sway.conf ~/.config/sway/config
+link_config environment.d ~/.config/environment.d
 
 # Packages
 echo "${Green}Installing system packages${NC}"
@@ -56,8 +57,8 @@ if [ $DF_PACKAGE_MANAGER = "apt" ]; then
 elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
     echo "Using DNF"
     awk -F ',' '{ print $2 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo dnf install -y >"$INFO"
-    sudo dnf swap ffmpeg-free ffmpeg --allowerasing
-    sudo dnf update @multimedia --setopt="install_weak_deps=False" --exclude=PackageKit-gstreamer-plugin
+    sudo dnf swap ffmpeg-free ffmpeg --allowerasing -y >"$INFO"
+    sudo dnf update @multimedia --setopt="install_weak_deps=False" --exclude=PackageKit-gstreamer-plugin -y >"$INFO"
 else
     echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
     exit 1

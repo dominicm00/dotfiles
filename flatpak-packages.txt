@@ -1,4 +1,5 @@
 com.discordapp.Discord
+com.github.tchx84.Flatseal
 com.spotify.Client
 com.todoist.Todoist
 eu.scarpetta.PDFMixTool

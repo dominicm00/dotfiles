@@ -65,3 +65,7 @@ export NVM_DIR="$HOME/.nvm"
 
 # add flatpak dirs
 export XDG_DATA_DIRS="$XDG_DATA_DIRS:/var/lib/flatpak/exports/share:$HOME/.local/share/flatpak/exports/share"
+
+# make apps render properly
+export ELECTRON_OZONE_PLATFORM_HINT=wayland
+export MOZ_ENABLE_WAYLAND=1
