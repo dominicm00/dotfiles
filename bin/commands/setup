@@ -132,5 +132,5 @@ if [ -f /usr/bin/zsh ] && [ $(getent passwd $LOGNAME | cut -d: -f7) != "/usr/bin
 fi
 
 echo "${Green}Installation done!${NC}"
-echo "Read and apply post-installation steps in ${Yellow}System.org${NC} if needed."
+echo "Read and apply post-installation steps in ${Yellow}README.md${NC} if needed."
 echo "If this is your first install, it's recommended to log out before proceeding."

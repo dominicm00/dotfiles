@@ -1,6 +1,6 @@
 # Dominic's dotfiles
 
-These are my humble dotfiles for apt-based systems! I used to have a much more complex setup leveraging GNU Guix, but uh...well, I got tired of it. Now it's back to where we all started; shell scripts!
+These are my humble dotfiles for APT and DNF based systems! I used to have a much more complex setup leveraging GNU Guix, but uh...well, I got tired of it (and I require software stacks that are difficult to run on Guix/Nix). Now it's back to where we all started; shell scripts!
 
 ## Getting started
 
