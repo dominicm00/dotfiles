@@ -10,8 +10,14 @@ link_config () {
 
     if [ -e ${location} -a ! -L ${location} ]; then
         echo "${Yellow}Backing up ${location} ${NC}"
-        mv -f ${location} ${location}-BACKUP
+        mv -f ${location%/} ${location%/}-BACKUP
     fi
+
+    # Prevent recursively linking directory
+    if [ -L ${location} -a -d ${location} ]; then
+        return 0
+    fi
+
     mkdir -p "$(dirname ${location})"
     ln -sf ~/.dotfiles/config/${name} ${location}
 }
@@ -48,8 +54,8 @@ link_config scdaemon.conf ~/.gnupg/scdaemon.conf
 link_config sway.conf ~/.config/sway/config
 
 # These are folders
-link_config doom ~/.config/
-link_config environment.d ~/.config/
+link_config doom ~/.config/doom
+link_config environment.d ~/.config/environment.d
 
 # Packages
 echo "${Green}Installing system packages${NC}"
