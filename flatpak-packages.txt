@@ -6,3 +6,4 @@ eu.scarpetta.PDFMixTool
 md.obsidian.Obsidian
 org.signal.Signal
 org.zotero.Zotero
+us.zoom.Zoom
