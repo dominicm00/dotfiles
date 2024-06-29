@@ -47,6 +47,8 @@ cmake,cmake
 g++,g++
 gcc,gcc
 gdb,gdb
+git,git
+git-email,git-email
 golang,golang
 guile-3.0,guile
 ispell,aspell
