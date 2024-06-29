@@ -2,7 +2,7 @@
 
 set -e
 
-echo "${Green}Installing Emacs-29${NC}"
+echo "${Green}Installing Emacs-30${NC}"
 
 source "$DF_HELPERS/common.sh"
 
@@ -11,16 +11,18 @@ pushd "$DF_PROGRAM_REPOS" > /dev/null
 if [ -d ./emacs ]; then
     cd emacs
     if user_confirmation "${Green}Emacs source found${NC}; update?"; then
+	git fetch >"$INFO"
+	git switch emacs-30 >"$INFO"
         git pull >"$INFO"
     fi
 else
     echo "${Yellow}Emacs source not found; cloning${NC}"
-    git clone --depth 1 -b emacs-29 https://git.savannah.gnu.org/git/emacs.git >"$INFO"
+    git clone -b emacs-30 https://git.savannah.gnu.org/git/emacs.git >"$INFO"
     cd emacs
 fi
 
 ./autogen.sh >"$INFO"
-./configure --with-json --with-tree-sitter --with-x-toolkit=no --with-pgtk --with-native-compilation=aot >"$INFO"
+./configure --with-tree-sitter --with-imagemagick --with-x-toolkit=no --with-pgtk --with-native-compilation=aot >"$INFO"
 make -j24 >"$INFO"
 sudo make install >"$INFO"
 

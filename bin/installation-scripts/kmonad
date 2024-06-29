@@ -1,0 +1,8 @@
+#!/usr/bin/env zsh
+
+guix install kmonad >"$INFO"
+
+KMONAD_PATH=$(guix build kmonad)
+UDEV_PATH="$KMONAD_PATH/lib/udev/rules.d"
+
+sudo cp $UDEV_PATH/* /lib/udev/rules.d/

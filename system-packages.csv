@@ -75,6 +75,9 @@ libjansson-dev,jansson-devel
 libtree-sitter-dev,libtree-sitter-devel
 libxpm-dev,libXpm-devel
 texinfo,texinfo
+,ImageMagick-devel
+,ImageMagick-libs
+,ImageMagick
 ,ncurses-devel
 ,
 ,util-linux-user

@@ -1,0 +1,10 @@
+[Unit]
+Description=framework keyboard kmonad
+
+[Service]
+Type=simple
+ExecStart=%h/.guix-profile/bin/kmonad %h/.dotfiles/config/keyboards/framework.kbd
+Restart=no
+
+[Install]
+WantedBy=default.target

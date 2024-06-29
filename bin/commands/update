@@ -5,7 +5,7 @@ source "$DF_HELPERS/common.sh"
 flatpak upgrade
 npm update
 rustup update
-doom upgrade
+guix pull
 
 if [ $DF_PACKAGE_MANAGER = "apt" ]; then
     sudo apt update

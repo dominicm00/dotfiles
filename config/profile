@@ -58,6 +58,12 @@ if [ -f "$HOME/.ghcup/env" ] ; then
     . "$HOME/.ghcup/env"
 fi
 
+# Source Guix
+GUIX_PROFILE="/home/dominicm/.guix-profile"
+if [ -d "$GUIX_PROFILE" ] ; then
+    . "$GUIX_PROFILE/etc/profile"
+fi
+
 # use NVM
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" # This loads nvm

@@ -53,9 +53,19 @@ link_config profile ~/.profile
 link_config scdaemon.conf ~/.gnupg/scdaemon.conf
 link_config sway.conf ~/.config/sway/config
 
+link_config emacs/init.el ~/.emacs.d/init.el
+link_config emacs/early-init.el ~/.emacs.d/early-init.el
+
+# kmonad keyboard remappings (1 service per keyboard)
+link_config keyboards/framework.service ~/.config/systemd/user/kmonad-framework.service
+
 # These are folders
-link_config doom ~/.config/doom
 link_config environment.d ~/.config/environment.d
+
+# Ensure groups
+sudo groupadd -f uinput
+sudo groupadd -f input
+sudo usermod -aG input,uinput "$(whoami)"
 
 # Packages
 echo "${Green}Installing system packages${NC}"
@@ -126,14 +136,6 @@ install nerd-fonts --quiet
 
 # Emacs
 install_if_missing emacs
-
-if [ ! -d ~/.config/emacs ]; then
-    echo "${Yellow}Doom emacs not found; installing${NC}"
-    install doom
-fi
-
-echo "${Green}Updating doom${NC}"
-~/.config/emacs/bin/doom sync >"$INFO"
 
 if [ -f /usr/bin/zsh ] && [ $(getent passwd $LOGNAME | cut -d: -f7) != "/usr/bin/zsh" ]; then
     echo "${Yellow}Changing login shell to ZSH${NC}"

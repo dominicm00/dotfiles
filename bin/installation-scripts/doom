@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-
-set -e
-
-source "$DF_HELPERS/install-helpers.sh"
-
-rm -rf ~/.config/emacs >"$INFO"
-git clone --depth 1 https://github.com/doomemacs/doomemacs ~/.config/emacs >"$INFO"
-~/.config/emacs/bin/doom install --no-config --env >"$INFO"
