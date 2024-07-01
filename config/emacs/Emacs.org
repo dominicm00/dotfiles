@@ -8,58 +8,8 @@
 
 #+end_src
 
-* Elpaca
-Installs and activates [[https://github.com/progfolio/elpaca][elpaca]].
+* Startup
 #+begin_src elisp
-(defvar elpaca-installer-version 0.7)
-(defvar elpaca-directory (expand-file-name "elpaca/" user-emacs-directory))
-(defvar elpaca-builds-directory (expand-file-name "builds/" elpaca-directory))
-(defvar elpaca-repos-directory (expand-file-name "repos/" elpaca-directory))
-(defvar elpaca-order '(elpaca :repo "https://github.com/progfolio/elpaca.git"
-                       :ref nil :depth 1
-                       :files (:defaults "elpaca-test.el" (:exclude "extensions"))
-                       :build (:not elpaca--activate-package)))
-(let* ((repo  (expand-file-name "elpaca/" elpaca-repos-directory))
-       (build (expand-file-name "elpaca/" elpaca-builds-directory))
-       (order (cdr elpaca-order))
-       (default-directory repo))
-  (add-to-list 'load-path (if (file-exists-p build) build repo))
-  (unless (file-exists-p repo)
-    (make-directory repo t)
-    (when (< emacs-major-version 28) (require 'subr-x))
-    (condition-case-unless-debug err
-        (if-let ((buffer (pop-to-buffer-same-window "*elpaca-bootstrap*"))
-                 ((zerop (apply #'call-process `("git" nil ,buffer t "clone"
-                                                 ,@(when-let ((depth (plist-get order :depth)))
-                                                     (list (format "--depth=%d" depth) "--no-single-branch"))
-                                                 ,(plist-get order :repo) ,repo))))
-                 ((zerop (call-process "git" nil buffer t "checkout"
-                                       (or (plist-get order :ref) "--"))))
-                 (emacs (concat invocation-directory invocation-name))
-                 ((zerop (call-process emacs nil buffer nil "-Q" "-L" "." "--batch"
-                                       "--eval" "(byte-recompile-directory \".\" 0 'force)")))
-                 ((require 'elpaca))
-                 ((elpaca-generate-autoloads "elpaca" repo)))
-            (progn (message "%s" (buffer-string)) (kill-buffer buffer))
-          (error "%s" (with-current-buffer buffer (buffer-string))))
-      ((error) (warn "%s" err) (delete-directory repo 'recursive))))
-  (unless (require 'elpaca-autoloads nil t)
-    (require 'elpaca)
-    (elpaca-generate-autoloads "elpaca" repo)
-    (load "./elpaca-autoloads")))
-(add-hook 'after-init-hook #'elpaca-process-queues)
-(elpaca `(,@elpaca-order))
-
-;; Install use-package support
-(elpaca elpaca-use-package
-  ;; Enable elpaca use-package support.
-  (elpaca-use-package-mode)
-  ;; Assume :ensure t unless otherwise specified.
-  (setq use-package-always-ensure t))
-
-;; Block until current queue processed.
-(elpaca-wait)
-
 ;; Reduce startup time for machines from the last decade
 (setq gc-cons-threshold 1000000000)
 (add-hook 'elpaca-after-init-hook #'(lambda ()
@@ -92,6 +42,8 @@ Helper libraries are loaded and installed before anything else.
 
 * Variables
 #+begin_src elisp
+(defvar dm/profile "~/.guix-home/profile/"
+  "Path to guix profile with installed applications.")
 (defvar dm/files-directory "~/Files/"
   "Path to synced files directory.")
 (defvar dm/org-directory "~/Files/Org/"
@@ -111,9 +63,6 @@ Helper libraries are loaded and installed before anything else.
   `(,dm/org-inbox-file ,dm/org-calendar-file ,dm/org-todo-file)
   "Top-level org files to include in agenda.
 Org-roam files can still be included automatically.")
-
-(defvar dm/elfeed-file "elfeed.org"
-  "Org file for RSS feed links.")
 
 (defvar dm/zotero-bibliography "~/Zotero/library.bib"
   "Path to synced Zotero bibliography.")
@@ -142,7 +91,6 @@ Org-roam files can still be included automatically.")
 
 ;; Save my bacon
 (setq delete-by-moving-to-trash t)
-(auto-save-visited-mode)
 (setq backup-by-copying t
       ;; versioned backups
       version-control t
@@ -187,7 +135,19 @@ Org-roam files can still be included automatically.")
 
 (bind-keys
  :prefix "C-c o"
- :prefix-map dm/open-map)
+ :prefix-map dm/open-map
+ :prefix-docstring "Open")
+
+(bind-keys
+ :map dm/open-map
+ :prefix "g"
+ :prefix-map dm/gtd-map
+ :prefix-docstring "GTD")
+
+(bind-keys
+ :prefix "C-c n"
+ :prefix-map dm/notes-map
+ :prefix-docstring "Notes")
 #+end_src
 
 * GPG
@@ -213,6 +173,7 @@ Org-roam files can still be included automatically.")
 
 ;; Encrypt anything with the :crypt: tag
 (use-package org-crypt
+  :after org
   :ensure nil ;; Built-in
   :config
   (org-crypt-use-before-save-magic)
@@ -231,20 +192,19 @@ Org-roam files can still be included automatically.")
   "Open a top-level note in `org-directory'."
   (interactive)
   (let* ((all-notes (directory-files org-directory nil "^.*\\.org$"))
-        (note (completing-read "Note: " all-notes))
-        (note-file (f-join org-directory note)))
+         (note (completing-read "Note: " all-notes))
+         (note-file (f-join org-directory note)))
     (find-file note-file)))
 
 (use-package org
-  :ensure nil
+  :ensure nil ;; org is already installed in init.el
   :demand t
   :config
   (bind-keys
    :map dm/open-map
    ("a" . org-agenda))
   (bind-keys
-   :prefix "C-c n"
-   :prefix-map dm/notes-map
+   :map dm/notes-map
    ("f" . dm/find-note))
 
   (setq
@@ -281,15 +241,17 @@ Org-roam files can still be included automatically.")
      (sequence "WRITE(w)"
                "LEARN(l)"
                "DRILL(r)"
-               "|")))
+               "|"))
+   )
 
   ;; GTD Files
-  (setq org-agenda-files dm/org-agenda-files
-        org-agenda-file-regexp (rx (and
-                                    (not ".")
-                                    (or (and (*? anything) ".org")
-                                        (and (* "[:digit:]")))))
-        org-archive-location "::* Archive")
+  (setq ;; org-agenda-files dm/org-agenda-files
+   ;;org-agenda-file-regexp (rx (and
+   ;;                            (not ".")
+   ;;                            (or (and (*? anything) ".org")
+   ;;                                (and (* "[:digit:]")))))
+   ;;org-archive-location "::* Archive"
+   )
 
   (setq org-confirm-babel-evaluate nil)
 
@@ -303,28 +265,6 @@ Org-roam files can still be included automatically.")
 
   (setq org-babel-python-command "python3")
 
-  (setq org-capture-templates
-        `(("i" "Inbox" entry (file ,(f-join org-directory dm/org-inbox-file))
-           "* %?
-Captured on: %U")
-          ("n" "Note" entry (file ,(f-join org-directory dm/org-inbox-file))
-           "* %^{Title}
-\#+BEGIN_QUOTE
-%i
-\#+END_QUOTE
-%?\n")
-          ("s" "Store link" entry (file ,(f-join org-directory dm/org-inbox-file))
-           "* %a
-Captured on: %U"
-           :immediate-finish t)
-
-          ("G" "Generated captures from external applications")
-          ("GB" "Bookmarklet" entry (file ,(f-join org-directory dm/org-inbox-file))
-           "* \
-[[%:link][%(transform-square-brackets\"%:description\")]]
-Captured on: %U"
-           :immediate-finish t)))
-
   ;; Fix inline latex scaling
   (if (and (display-pixel-width) (display-mm-width))
       (let* ((dpi (/ (display-pixel-width) (/ (display-mm-width) 25.4)))
@@ -336,12 +276,327 @@ Captured on: %U"
   )
 #+end_src
 
+** Bibliography
+For this to work, Zotero has to be set up with the [[https://retorque.re/zotero-better-bibtex/][Better BibTex]]
+plugin to automatically export to the correct library.
+
+Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation][Tecosaur's config]].
+#+begin_src elisp
+(use-package citar
+  :config
+  (setq org-cite-global-bibliography `(,dm/zotero-bibliography)
+        citar-bibliography org-cite-global-bibliography
+        citar-org-roam-subdir "literature"))
+
+(use-package oc-csl
+  :ensure nil
+  :config
+  (setq org-cite-csl-styles-dir dm/zotero-styles))
+
+(use-package oc
+  :ensure nil
+  :config
+  (setq org-cite-export-processors '((t csl))))
+
+(use-package citeproc)
+#+end_src
+
+** Calfw
+#+begin_src elisp
+(use-package calfw-org
+  :after org
+  :ensure (calfw-org
+           :repo "dominicm00/emacs-calfw"
+           :fetcher github
+           :files (:defaults "calfw-org.el"))
+  :bind
+  (:map dm/open-map
+        ("c" . cfw:open-org-calendar))
+  :config
+  (advice-add 'cfw:open-org-calendar :before #'dm-roam/update-todo-files))
+
+(use-package calfw
+  :ensure (calfw
+           :repo "dominicm00/emacs-calfw"
+           :fetcher github
+           :files (:defaults "calfw.el"))
+  :defer t)
+#+end_src
+
 ** Exporting
 #+begin_src elisp
 ;; Better code in latex
 (use-package engrave-faces
   :config
   (setq org-latex-src-block-backend 'engraved))
+#+end_src
+
+** Roam
+#+begin_src elisp
+(defun dm/make-roam-template (key folder)
+  `(,key ,folder plain
+    "\nSee:\n- %?"
+    :target (file+head ,(concat (file-name-as-directory folder) "%<%Y%m%d%H%M%S>-${slug}.org")
+                       "#+title: ${title}\nDrafted on: %U\n")
+    :unnarrowed t))
+
+(use-package org-roam-protocol
+  :ensure nil
+  :after org-roam)
+(use-package org-roam-db
+  :ensure nil
+  :after org-roam)
+(use-package org-roam
+  :after org
+  :demand t
+  :config
+  (bind-keys
+   :map dm/notes-map
+   ("d t" . org-roam-dailies-goto-today)
+   ("d y" . org-roam-dailies-goto-yesterday)
+   ("d n" . org-roam-dailies-goto-tomorrow)
+   ("d d" . org-roam-dailies-goto-date))
+  (bind-keys
+   :map dm/notes-map
+   :prefix "r"
+   :prefix-map dm/roam-map
+   ("f" . org-roam-node-find)
+   ("s" . org-roam-db-sync)
+   ("r" . org-roam-node-random)
+   ("e" . org-roam-extract-subtree)
+   ("i" . org-roam-node-insert))
+
+  (setq org-roam-directory dm/org-roam-directory)
+
+  (org-roam-db-autosync-mode)
+
+  (add-hook 'org-capture-before-finalize #'dm-roam/update-all-tags)
+  (add-hook 'before-save #'dm-roam/update-all-tags)
+  ;;(advice-add 'org-agenda :before #'dm-roam/update-todo-files)
+  (setq org-roam-capture-templates
+      `(,(dm/make-roam-template "w" "wiki")
+        ,(dm/make-roam-template "l" "literature")
+        ,(dm/make-roam-template "i" "index")
+        ,(dm/make-roam-template "o" "."))))
+#+end_src
+
+*** Org Agenda Integration
+When org builds the agenda buffer, it opens every available ~.org~ file to find
+relevant TODOs. While this means we could just add ~~/Org/roam~ to our agenda
+directories and call it a day, it would also be /tremendously/ slow on a large
+number of notes (i.e. how you should be using org-roam; it comes with a database
+for a reason). To fix this, we can add a tag to any org roam file that has an
+active todo and tell Org to only look there. See [[https://magnus.therning.org/2021-03-14-keeping-todo-items-in-org-roam.html][this post]] for more info.
+
+#+begin_src elisp
+(defun dm-roam/todo-p ()
+  "Return non-nil if current node has any TODO entry.
+
+TODO entries marked as done are ignored, meaning the this
+function returns nil if current buffer contains only completed
+tasks."
+  (let ((node (org-roam-node-at-point 'assert)))
+    (save-excursion
+      (goto-char (org-roam-node-point node))))
+  (org-element-map
+      (org-element-parse-buffer 'headline)
+      'headline
+    (lambda (h)
+      (eq (org-element-property :todo-type h)
+          'todo))
+    nil 'first-match))
+
+(defun dm-roam/current-file-tags ()
+  (split-string (or (cadr (assoc "FILETAGS"
+                                 (org-collect-keywords '("filetags"))))
+                    "")
+                ":" 'omit-nulls))
+
+(defun dm-roam/remove-file-tags (tags)
+  "Remove TAGS from the file"
+  (org-roam-set-keyword "filetags"
+                        (org-make-tag-string (seq-difference (dm-roam/current-file-tags)
+                                                             tags
+                                                             #'string-equal))))
+
+(defun dm-roam/add-file-tags (tags)
+  "Add TAGS to the file."
+    (org-roam-set-keyword "filetags"
+                          (org-make-tag-string (seq-uniq (append tags
+                                                                 (dm-roam/current-file-tags))))))
+
+(defun dm-roam/update-tag (predicate tag)
+  "Update tag in the current buffer."
+  (when (and (not (active-minibuffer-window))
+             (org-roam-file-p buffer-file-name))
+    (if (funcall predicate)
+        (dm-roam/add-file-tags `(,tag))
+      (dm-roam/remove-file-tags `(,tag)))))
+
+(defun dm-roam/update-all-tags ()
+  "Update all tags according to predicates."
+  (dm-roam/update-tag #'dm-roam/todo-p "todo"))
+
+(defun dm-roam/tagged-files (search-tag)
+  "Return a list of note files containing the tag."
+  (seq-uniq
+   (seq-map
+    #'car
+    (org-roam-db-query
+     [:select [nodes:file]
+      :from tags
+      :left-join nodes
+      :on (= tags:node-id nodes:id)
+      :where (like tag $r1)]
+     (concat "%\"" search-tag "\"%")))))
+
+(defun dm-roam/update-todo-files (&rest _)
+  "Update the value of `org-agenda-files' to include files in the
+org directory and org-roam files."
+  (setq org-agenda-files (append dm/org-agenda-files (dm-roam/tagged-files "todo"))))
+#+end_src
+
+*** Workflow
+Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-guide/][Jethro kuan's roam guide]].
+#+begin_src elisp
+(defun dm/tag-new-node-as-draft ()
+  (org-roam-tag-add '("draft")))
+(add-hook 'org-roam-capture-new-node-hook #'dm/tag-new-node-as-draft)
+#+end_src
+
+** Screenshots
+#+begin_src elisp
+(defun dm/org-attach-screenshot-insert (linkfilename)
+  "Insert an image link, possibly as an org attachment"
+  (if (string-match (f-base org-attach-id-dir) linkfilename)
+      (insert (concat "[[attachment:" (f-filename linkfilename) "]]"))
+    (org-attach-screenshot-defaultinsert linkfilename)))
+
+(use-package org-attach-screenshot
+  :after org
+  :bind
+  (:map org-mode-map
+	("C-c C-S-s" . org-attach-screenshot))
+  :config
+  (setq org-attach-screenshot-command-line "df-screenshot gui %f"
+        org-attach-screenshot-insertfunction #'dm/org-attach-screenshot-insert))
+#+end_src
+
+** SRS
+All SRS functions temporarily modify the drill scope.
+
+#+begin_src elisp
+(defvar dm/org-fc-latex-scale-factor 1.5
+  "Scale latex by this amount during review.")
+(defun dm/org-fc-scale-latex (scale-factor)
+  (setq org-format-latex-options
+        (plist-put org-format-latex-options
+                   :scale (* dm/org-fc-latex-old-scale scale-factor))))
+
+(use-package org-fc-hydra
+  :ensure nil
+  :after org-fc)
+(use-package org-fc-keymap-hint
+  :ensure nil
+  :after org-fc)
+(use-package org-fc
+  :after (org-roam writeroom-mode)
+  :ensure (org-fc :repo "https://git.sr.ht/~l3kn/org-fc"
+                  :files ("*" (:exclude "README*" "tests*")))
+  :bind
+  (:map dm/open-map
+        ("f" . org-fc-review))
+  :config
+  (add-hook 'org-fc-before-review-hook
+            (lambda ()
+              (global-writeroom-mode 1)
+              (setq dm/org-fc-latex-old-scale
+                    (plist-get org-format-latex-options :scale))
+              (dm/org-fc-scale-latex dm/org-fc-latex-scale-factor)))
+  (add-hook 'org-fc-after-review-hook
+            (lambda ()
+              (global-writeroom-mode -1)
+              (dm/org-fc-scale-latex 1)))
+
+  (setq org-fc-directories `(,org-roam-directory)))
+#+end_src
+
+** Media
+#+begin_src elisp
+(use-package pdf-tools
+  :mode ("\\.pdf\\'" . pdf-view-mode)
+  :magic ("%PDF" . pdf-view-mode)
+  :config
+  (pdf-tools-install t)
+
+  (setq pdf-view-display-size 'fit-page)
+  ;; Enable hiDPI support, but at the cost of memory! See politza/pdf-tools#51
+  (setq pdf-view-use-scaling t
+        pdf-view-use-imagemagick nil))
+
+(use-package nov
+  :mode ("\\.epub\\'" . nov-mode))
+
+(defun dm/calibredb-find-book ()
+  (interactive)
+  (let* (
+	 (book-collection (calibredb-candidates))
+	 (book-name (completing-read "Book: " book-collection nil t))
+	 (candidate (cdr (assoc book-name book-collection))))
+    (calibredb-find-file candidate)))
+
+(use-package calibredb
+  :commands (calibredb-candidates calibredb-find-file)
+  :bind
+  (:map dm/open-map
+	:prefix "b"
+	:prefix-map dm/book-map
+	:prefix-docstring "Books"
+	("b" . dm/calibredb-find-book)
+	("l" . calibredb))
+  :config
+  (set-face-attribute 'calibredb-title-face nil
+		      :inherit nil)
+  (setq
+   calibredb-title-width 70
+   calibredb-format-width 12
+   calibredb-root-dir (f-join dm/files-directory "Calibre_library/")
+   calibredb-db-dir (expand-file-name "metadata.db" calibredb-root-dir)
+   calibredb-library-alist `((,calibredb-root-dir))))
+
+(use-package org-noter :after org)
+(use-package org-noter-pdftools
+  :after (org-noter pdf-tools))
+#+end_src
+
+** GTD
+#+begin_src elisp
+(use-package org-edna
+  :config
+  (setq org-edna-use-inheritance t)
+  (org-edna-mode))
+
+(use-package org-gtd
+  :after (org org-edna)
+  :init
+  (setq org-gtd-update-ack "3.0.0"
+	org-gtd-directory (f-join org-directory "gtd"))
+   
+  :config
+  (org-gtd-mode)
+  
+  :bind
+  (
+   :map dm/gtd-map
+   ("c" . org-gtd-capture)
+   ("e" . org-gtd-engage)
+   ("p" . org-gtd-process-inbox)
+   ("n" . org-gtd-show-all-next)
+   ("s" . org-gtd-review-stuck-projects)
+   :map org-gtd-clarify-map
+   ("C-c c" . org-gtd-organize)
+   )
+  )
 #+end_src
 
 * Editing
@@ -506,9 +761,9 @@ Popup completions.
   :config
   (setq
    ;; Aggressive autocomplete
-   corfu-auto t
-   corfu-auto-delay 0
-   corfu-auto-prefix 1
+   ;; corfu-auto t
+   ;; corfu-auto-delay 0
+   ;; corfu-auto-prefix 1
    ;; TAB cycling
    corfu-cycle t
    corfu-preselect 'first)
@@ -560,9 +815,36 @@ Enable rich annotations in completions.
 Snippets.
 #+begin_src elisp
 (use-package tempel
-  :commands (tempel-expand tempel-complete tempel-insert)
+  ;; Require trigger prefix before template name when completing.
+  :custom
+  (tempel-trigger-prefix "<")
+
+  :bind (("M-+" . tempel-complete) ;; Alternative tempel-expand
+         ("M-*" . tempel-insert))
+
   :init
-  (add-to-list 'completion-at-point-functions #'tempel-complete))
+  ;; Setup completion at point
+  (defun tempel-setup-capf ()
+    ;; Add the Tempel Capf to `completion-at-point-functions'.
+    ;; `tempel-expand' only triggers on exact matches. Alternatively use
+    ;; `tempel-complete' if you want to see all matches, but then you
+    ;; should also configure `tempel-trigger-prefix', such that Tempel
+    ;; does not trigger too often when you don't expect it. NOTE: We add
+    ;; `tempel-expand' *before* the main programming mode Capf, such
+    ;; that it will be tried first.
+    (setq-local completion-at-point-functions
+                (cons #'tempel-expand
+                      completion-at-point-functions)))
+
+  (add-hook 'conf-mode-hook 'tempel-setup-capf)
+  (add-hook 'prog-mode-hook 'tempel-setup-capf)
+  (add-hook 'text-mode-hook 'tempel-setup-capf)
+
+  ;; Optionally make the Tempel templates available to Abbrev,
+  ;; either locally or globally. `expand-abbrev' is bound to C-x '.
+  ;; (add-hook 'prog-mode-hook #'tempel-abbrev-mode)
+  ;; (global-tempel-abbrev-mode)
+  )
 
 ;; Optional: Add tempel-collection.
 ;; The package is young and doesn't have comprehensive coverage.
@@ -795,16 +1077,6 @@ Supports keyboard configuration files from [[https://github.com/kmonad/kmonad][k
   (("C-h D" . devdocs-lookup)))
 #+end_src
 
-** RSS
-#+begin_src elisp
-(use-package elfeed
-  :config
-  (add-hook 'elfeed-search-mode-hook #'elfeed-update))
-(use-package elfeed-org
-  :after elfeed
-  :config
-  (setq rmh-elfeed-org-files (list (f-join org-directory dm/elfeed-file))))
-#+end_src
 ** Eat
 #+begin_src elisp
 (use-package eat)
@@ -821,7 +1093,7 @@ Manage system trash can.
 
 * Theme
 #+begin_src elisp
-(load-theme 'modus-operandi-tinted)
+(load-theme 'modus-operandi)
 
 (set-face-attribute 'default nil
 		   :font "FiraCode Nerd Font")

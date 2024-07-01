@@ -75,6 +75,20 @@ gpg --key-edit <key-id>
 
 Then for each key, select it (`key <num>`) and run `keytocard`.
 
+### Swapping desktop environments
+There may be times (glares at Nvidia) when using Sway is not
+viable. In these cases, you can manually swap desktop environments
+within Fedora:
+```shell
+sudo dnf grouplist --hidden -v | grep environment # Lists desktop environments
+sudo dnf swap @sway-desktop-environment @workstation-product-environment # Swaps sway for default desktop
+sudo dnf group install kde-desktop-environment # Install another desktop environment alongside the current one
+
+# Swap between SDDM/GDM
+sudo systemctl disable sddm
+sudo systemctl enable gdm
+```
+
 ## Fixes
 ### Wayland flatpak electron apps
 Flatpak electron apps generally don't work out of the box. To fix:
