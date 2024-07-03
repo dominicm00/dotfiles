@@ -13,8 +13,8 @@
 ;; Reduce startup time for machines from the last decade
 (setq gc-cons-threshold 1000000000)
 (add-hook 'elpaca-after-init-hook #'(lambda ()
-				      ;; restore after startup
-				      (setq gc-cons-threshold 800000)))
+                                      ;; restore after startup
+                                      (setq gc-cons-threshold 800000)))
 
 ;; Benchmark startup
 (if (featurep 'benchmark-init)
@@ -126,14 +126,6 @@ Org-roam files can still be included automatically.")
 * Generic keybindings
 #+begin_src elisp
 (bind-keys
- ;; swap `set-fill-column' and `find-file'
- ("C-x C-f" . set-fill-column)
- ("C-x f" . find-file)
- ;; swap `save-some-buffers' and `save-buffer'
- ("C-x C-s" . save-some-buffers)
- ("C-x s" . save-buffer))
-
-(bind-keys
  :prefix "C-c o"
  :prefix-map dm/open-map
  :prefix-docstring "Open")
@@ -148,6 +140,9 @@ Org-roam files can still be included automatically.")
  :prefix "C-c n"
  :prefix-map dm/notes-map
  :prefix-docstring "Notes")
+
+(bind-keys
+ ("C-x C-b" . ibuffer))
 #+end_src
 
 * GPG
@@ -476,7 +471,7 @@ Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-
   :after org
   :bind
   (:map org-mode-map
-	("C-c C-S-s" . org-attach-screenshot))
+        ("C-c C-S-s" . org-attach-screenshot))
   :config
   (setq org-attach-screenshot-command-line "df-screenshot gui %f"
         org-attach-screenshot-insertfunction #'dm/org-attach-screenshot-insert))
@@ -540,23 +535,23 @@ All SRS functions temporarily modify the drill scope.
 (defun dm/calibredb-find-book ()
   (interactive)
   (let* (
-	 (book-collection (calibredb-candidates))
-	 (book-name (completing-read "Book: " book-collection nil t))
-	 (candidate (cdr (assoc book-name book-collection))))
+         (book-collection (calibredb-candidates))
+         (book-name (completing-read "Book: " book-collection nil t))
+         (candidate (cdr (assoc book-name book-collection))))
     (calibredb-find-file candidate)))
 
 (use-package calibredb
   :commands (calibredb-candidates calibredb-find-file)
   :bind
   (:map dm/open-map
-	:prefix "b"
-	:prefix-map dm/book-map
-	:prefix-docstring "Books"
-	("b" . dm/calibredb-find-book)
-	("l" . calibredb))
+        :prefix "b"
+        :prefix-map dm/book-map
+        :prefix-docstring "Books"
+        ("b" . dm/calibredb-find-book)
+        ("l" . calibredb))
   :config
   (set-face-attribute 'calibredb-title-face nil
-		      :inherit nil)
+                      :inherit nil)
   (setq
    calibredb-title-width 70
    calibredb-format-width 12
@@ -580,11 +575,11 @@ All SRS functions temporarily modify the drill scope.
   :after (org org-edna)
   :init
   (setq org-gtd-update-ack "3.0.0"
-	org-gtd-directory (f-join org-directory "gtd"))
-   
+        org-gtd-directory (f-join org-directory "gtd"))
+
   :config
   (org-gtd-mode)
-  
+
   :bind
   (
    :map dm/gtd-map
@@ -612,7 +607,11 @@ All SRS functions temporarily modify the drill scope.
 
 ** Avy
 #+begin_src elisp
-(use-package avy)
+(use-package avy
+  :bind
+  (("M-C" . avy-goto-char)
+   ("M-W" . avy-goto-word-1)
+   ("M-L" . avy-goto-line)))
 #+end_src
 
 ** Diff-hl
@@ -657,6 +656,29 @@ All SRS functions temporarily modify the drill scope.
   (setq undo-tree-history-directory-alist '(("." . "~/.emacs.d/undo/"))))
 #+end_src
 
+** Tab bar
+#+begin_src elisp
+(use-package tab-bar
+  :ensure nil
+  :bind (:map tab-prefix-map ("p" . dm/new-project-tab))
+  :init
+  (tab-bar-mode)
+  (tab-bar-history-mode)
+
+  (defun dm/new-project-tab ()
+    "Opens a project in a new tab."
+    (interactive)
+    (other-tab-prefix)
+    (call-interactively #'project-switch-project)
+    (tab-rename (project-name (project-current))))
+
+  :config
+  (defhydra hydra-tab-navigation (tab-prefix-map)
+    "Navigate tabs"
+    ("<left>" tab-previous)
+    ("<right>" tab-next)))
+#+end_src
+
 ** Treesit
 Automatically install treesit grammars, and use enhanced ~*-ts-*~ modes.
 #+begin_src elisp
@@ -674,7 +696,7 @@ Automatically install treesit grammars, and use enhanced ~*-ts-*~ modes.
   :bind ("C-c r" . whisper-run)
   :config
   (setq whisper-model "small"
-	whisper-use-threads (/ (num-processors) 2)))
+        whisper-use-threads (/ (num-processors) 2)))
 #+end_src
 
 ** Writeroom mode
@@ -688,6 +710,9 @@ Automatically install treesit grammars, and use enhanced ~*-ts-*~ modes.
 (setq
  ;; Sync clipboard and kill ring
  yank-pop-change-selection t)
+
+;; Sane window movement (S-<arrow-key>)
+(windmove-default-keybindings)
 #+end_src
 
 * Completion
@@ -729,6 +754,7 @@ Completion at point functions.
   ;;(add-to-list 'completion-at-point-functions #'cape-line)
   )
 #+end_src
+
 ** Corfu
 Popup completions.
 #+begin_src elisp
@@ -859,7 +885,7 @@ Snippets.
   :config
   (setq vertico-count 18)
   (set-face-attribute 'vertico-current nil
-		      :background "gainsboro"))
+                      :background "gainsboro"))
 #+end_src
 
 ** Which-key
@@ -1010,7 +1036,7 @@ Embark/consult integration.
   :init (magit-wip-mode)
   :config
   (set-face-attribute 'magit-section-highlight nil
-		      :background "gainsboro"))
+                      :background "gainsboro"))
 #+end_src
 
 ** Gnuplot
@@ -1088,7 +1114,7 @@ Manage system trash can.
 (use-package trashed
   :bind
   (:map dm/open-map
-	("t" . trashed)))
+        ("t" . trashed)))
 #+end_src
 
 * Theme
@@ -1096,7 +1122,7 @@ Manage system trash can.
 (load-theme 'modus-operandi)
 
 (set-face-attribute 'default nil
-		   :font "FiraCode Nerd Font")
+                   :font "FiraCode Nerd Font")
 
 (add-hook 'prog-mode-hook #'display-line-numbers-mode)
 (add-hook 'text-mode-hook #'display-line-numbers-mode)
