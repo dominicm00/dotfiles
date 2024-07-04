@@ -13,6 +13,10 @@ if [ -d ./emacs ]; then
     if user_confirmation "${Green}Emacs source found${NC}; update?"; then
 	git fetch >"$INFO"
     fi
+
+    if user_confirmation "Clean before building?"; then
+	make distclean >"$INFO"
+    fi
 else
     echo "${Yellow}Emacs source not found; cloning${NC}"
     git clone https://git.savannah.gnu.org/git/emacs.git >"$INFO"
@@ -23,7 +27,7 @@ git checkout emacs-29.4 >"$INFO"
 
 ./autogen.sh >"$INFO"
 ./configure --with-tree-sitter --with-imagemagick --with-x-toolkit=no --with-pgtk --with-native-compilation=aot >"$INFO"
-make -j24 >"$INFO"
+make -j$(nproc) >"$INFO"
 sudo make install >"$INFO"
 
 popd > /dev/null

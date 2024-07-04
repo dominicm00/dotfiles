@@ -142,7 +142,17 @@ Org-roam files can still be included automatically.")
  :prefix-docstring "Notes")
 
 (bind-keys
- ("C-x C-b" . ibuffer))
+ ("C-x C-b" . ibuffer)
+ ("M-i" . imenu))
+
+;; C-m and C-i are traditionally indistinguishable from
+;; RET and TAB respectively. In GUI Emacs, we can forcefully
+;; rebind them.
+(when (window-system)
+  (define-key input-decode-map [?\C-i] [C-i])
+  (define-key input-decode-map [?\C-m] [C-m])
+  (global-set-key (kbd "<C-i>") 'indent-region)
+  (global-set-key (kbd "<C-m>") 'set-mark-command))
 #+end_src
 
 * GPG
@@ -611,7 +621,11 @@ All SRS functions temporarily modify the drill scope.
   :bind
   (("M-C" . avy-goto-char)
    ("M-W" . avy-goto-word-1)
-   ("M-L" . avy-goto-line)))
+   ("M-L" . avy-goto-line))
+
+  :config
+  ;; Rebind to home-row keys in Colemak-DH
+  (setq avy-keys '(?a ?r ?s ?t ?g ?m ?n ?e ?i ?o)))
 #+end_src
 
 ** Diff-hl
@@ -651,9 +665,7 @@ All SRS functions temporarily modify the drill scope.
 ** Undo
 #+begin_src elisp
 (use-package undo-tree
-  :init (global-undo-tree-mode)
-  :config
-  (setq undo-tree-history-directory-alist '(("." . "~/.emacs.d/undo/"))))
+  :init (global-undo-tree-mode))
 #+end_src
 
 ** Tab bar
@@ -676,7 +688,9 @@ All SRS functions temporarily modify the drill scope.
   (defhydra hydra-tab-navigation (tab-prefix-map)
     "Navigate tabs"
     ("<left>" tab-previous)
-    ("<right>" tab-next)))
+    ("<right>" tab-next)
+    ("o" tab-next)
+    ("O" tab-previous)))
 #+end_src
 
 ** Treesit
@@ -709,10 +723,37 @@ Automatically install treesit grammars, and use enhanced ~*-ts-*~ modes.
 #+begin_src elisp
 (setq
  ;; Sync clipboard and kill ring
- yank-pop-change-selection t)
+ yank-pop-change-selection t
+ ;; Sorry Emacs, it's not the 70's anymore
+ sentence-end-double-space nil
+ ;; Allow motion keys in isearch
+ isearch-allow-motion t
+ ;; Improve window use/selection
+ help-window-keep-selected t)
+
+;; Have C-w kill line if no region is active
+(use-package whole-line-or-region
+  :init (whole-line-or-region-global-mode))
 
 ;; Sane window movement (S-<arrow-key>)
 (windmove-default-keybindings)
+
+;; Hydra for window commands
+(defhydra hydra-window (ctl-x-map)
+  "Manage windows"
+  ("0" delete-window)
+  ("1" delete-other-windows)
+  ("2" split-window-below)
+  ("3" split-window-right)
+  ("o" other-window)
+  ("+" balance-windows)
+  ("-" shrink-window-if-larger-than-buffer)
+  ("^" enlarge-window)
+  ("{" shrink-window-horizontally)
+  ("}" enlarge-window-horizontally))
+
+;; Better word movement with CamelCase
+(global-subword-mode)
 #+end_src
 
 * Completion
@@ -882,6 +923,11 @@ Snippets.
 (use-package vertico
   :init
   (vertico-mode)
+
+  :bind
+  (:map vertico-map
+	("M-<backspace>" . vertico-directory-up))
+  
   :config
   (setq vertico-count 18)
   (set-face-attribute 'vertico-current nil
@@ -1032,6 +1078,7 @@ Embark/consult integration.
 * Programming
 ** Git
 #+begin_src elisp
+(use-package transient) ; Magit requires a newer version than is built-in
 (use-package magit
   :init (magit-wip-mode)
   :config
@@ -1124,16 +1171,16 @@ Manage system trash can.
 (set-face-attribute 'default nil
                    :font "FiraCode Nerd Font")
 
-(add-hook 'prog-mode-hook #'display-line-numbers-mode)
-(add-hook 'text-mode-hook #'display-line-numbers-mode)
-(setq display-line-numbers 'visual)
-
 ;; Clean up GUI elements
 (tool-bar-mode -1)
 (menu-bar-mode -1)
 (scroll-bar-mode -1)
 (tooltip-mode -1)
 (setq use-dialog-box nil)
+
+;; Line/column in modeline
+(line-number-mode)
+(column-number-mode)
 
 (use-package doom-modeline
   :demand t

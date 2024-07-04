@@ -56,8 +56,7 @@ Use the below template for each layer
 
 (defalias
   sym (layer-toggle symbols)
-  nav (around lmet (layer-toggle navigation))
-  nmet (tap-hold-next-release 300 @smet @nav))
+  nav (layer-toggle navigation))
 
 (deflayer colemak
   esc   f1    f2    f3    f4    f5    f6    f7    f8    f9    f10   f11   f12
@@ -65,7 +64,7 @@ Use the below template for each layer
   tab   q     w     f     p     b     j     l     u     y     ;     [     ]     ret
   @sym  a     r     s     t     g     m     n     e     i     o     @sym  #
   lsft  z     x     c     d     v     \\    k     h     ,     .     /     rsft  up
-  caps  @smet @salt             @cspc                   @salt @nmet       left  down  rght
+  caps  @smet @salt             @cspc                   @salt @nav        left  down  rght
  )
 
 (deflayer symbols
@@ -77,11 +76,11 @@ Use the below template for each layer
   _     \_    =                 _                       _     _           _     _     _
   )
 
-(deflayer navigation ;; This layer expects lmet to be held
+(deflayer navigation
   _     _     _     _     _     _     _     _     _     _     _     _     _
   _     _     _     _     _     _     _     _     _     _     _     _     _     _
-  _     S-n   S-e   S-i   S-o   _     _     _     _     _     _     _     _     _
-  _     n     e     i     o     _     _     _     _     _     _     _     _
-  _     1     2     3     4     _     _     _     _     _     _     _     _     _
+  _     M-S-n M-S-e M-S-i M-S-o _     _     _     _     _     _     _     _     _
+  _     M-n   M-e   M-i   M-o   _     _     _     _     _     _     _     _
+  _     M-1   M-2   M-3   M-4   _     _     _     _     _     _     _     _     _
   _     _     _                 _                       _     _           _     _     _
  )
