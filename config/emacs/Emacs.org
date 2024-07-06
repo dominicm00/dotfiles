@@ -143,7 +143,8 @@ Org-roam files can still be included automatically.")
 
 (bind-keys
  ("C-x C-b" . ibuffer)
- ("M-i" . imenu))
+ ("M-i" . imenu)
+ ("M-/" . hippie-expand))
 
 ;; C-m and C-i are traditionally indistinguishable from
 ;; RET and TAB respectively. In GUI Emacs, we can forcefully
@@ -151,7 +152,7 @@ Org-roam files can still be included automatically.")
 (when (window-system)
   (define-key input-decode-map [?\C-i] [C-i])
   (define-key input-decode-map [?\C-m] [C-m])
-  (global-set-key (kbd "<C-i>") 'indent-region)
+  (global-set-key (kbd "<C-i>") 'completion-at-point)
   (global-set-key (kbd "<C-m>") 'set-mark-command))
 #+end_src
 
@@ -290,8 +291,7 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
 (use-package citar
   :config
   (setq org-cite-global-bibliography `(,dm/zotero-bibliography)
-        citar-bibliography org-cite-global-bibliography
-        citar-org-roam-subdir "literature"))
+        citar-bibliography org-cite-global-bibliography))
 
 (use-package oc-csl
   :ensure nil
@@ -337,6 +337,7 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
 #+end_src
 
 ** Roam
+*** General config
 #+begin_src elisp
 (defun dm/make-roam-template (key folder)
   `(,key ,folder plain
@@ -383,6 +384,15 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
         ,(dm/make-roam-template "l" "literature")
         ,(dm/make-roam-template "i" "index")
         ,(dm/make-roam-template "o" "."))))
+#+end_src
+
+*** Roam bibliography
+#+begin_src elisp
+(use-package citar-org-roam
+  :after (citar org-roam)
+  :config (citar-org-roam-mode)
+  :custom
+  (citar-org-roam-subdir "literature"))
 #+end_src
 
 *** Org Agenda Integration
@@ -619,9 +629,12 @@ All SRS functions temporarily modify the drill scope.
 #+begin_src elisp
 (use-package avy
   :bind
-  (("M-C" . avy-goto-char)
-   ("M-W" . avy-goto-word-1)
-   ("M-L" . avy-goto-line))
+  (("M-s M-c" . avy-goto-char)
+   ("M-s M-w" . avy-goto-word-1)
+   ("M-s M-l" . avy-goto-line)
+
+   ;; Add an accessible keybinding for avy-goto-char
+   ("C-z" . avy-goto-char))
 
   :config
   ;; Rebind to home-row keys in Colemak-DH
@@ -634,6 +647,13 @@ All SRS functions temporarily modify the drill scope.
   :init
   (global-diff-hl-mode)
   (diff-hl-dired-mode))
+#+end_src
+
+** Dired
+#+begin_src elisp
+(use-package dired-x
+  :ensure nil ;; built-in
+  )
 #+end_src
 
 ** Editorconfig
@@ -665,7 +685,9 @@ All SRS functions temporarily modify the drill scope.
 ** Undo
 #+begin_src elisp
 (use-package undo-tree
-  :init (global-undo-tree-mode))
+  :init (global-undo-tree-mode)
+  :custom
+  (undo-tree-enable-undo-in-region t))
 #+end_src
 
 ** Tab bar
@@ -781,9 +803,9 @@ Completion at point functions.
          ("C-c p r" . cape-rfc1345))
   :init
   ;; Add `completion-at-point-functions', used by `completion-at-point'.
-  ;; (add-to-list 'completion-at-point-functions #'cape-dabbrev)
+  (add-to-list 'completion-at-point-functions #'cape-dabbrev)
   (add-to-list 'completion-at-point-functions #'cape-file)
-  ;;(add-to-list 'completion-at-point-functions #'cape-history)
+  (add-to-list 'completion-at-point-functions #'cape-history)
   (add-to-list 'completion-at-point-functions #'cape-keyword)
   (add-to-list 'completion-at-point-functions #'cape-tex)
   ;;(add-to-list 'completion-at-point-functions #'cape-sgml)
@@ -803,10 +825,12 @@ Popup completions.
 (use-package corfu-info
   :ensure nil
   :after corfu)
+
 (use-package corfu-popupinfo
   :ensure nil
   :after corfu
   :init (corfu-popupinfo-mode 1))
+
 ;; Quick selection
 (use-package corfu-quick
   :ensure nil
@@ -815,33 +839,18 @@ Popup completions.
   (:map corfu-map
         ("M-q" . corfu-quick-complete)
         ("C-q" . corfu-quick-insert)))
+
 ;; Sort by history position
 (use-package corfu-history
   :ensure nil
   :after (corfu savehist)
   :init (corfu-history-mode)
   :config (add-to-list 'savehist-additional-variables 'corfu-history))
+
 (use-package corfu
   :ensure (corfu :files (:defaults "extensions/*"))
   :init
-  (global-corfu-mode)
-  :config
-  (setq
-   ;; Aggressive autocomplete
-   ;; corfu-auto t
-   ;; corfu-auto-delay 0
-   ;; corfu-auto-prefix 1
-   ;; TAB cycling
-   corfu-cycle t
-   corfu-preselect 'first)
-
-  ;; Use TAB for cycling, default is `corfu-complete'.
-  :bind
-  (:map corfu-map
-        ("TAB" . corfu-next)
-        ([tab] . corfu-next)
-        ("S-TAB" . corfu-previous)
-        ([backtab] . corfu-previous)))
+  (global-corfu-mode))
 #+end_src
 
 ** Marginalia
