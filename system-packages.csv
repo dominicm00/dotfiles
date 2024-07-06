@@ -37,6 +37,7 @@ thunar-archive-plugin,thunar-archive-plugin
 tmux,tmux
 trash-cli,trash-cli
 yubikey-manager,yubikey-manager
+,hut
 ,
 bear,bear
 build-essential,

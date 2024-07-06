@@ -926,8 +926,8 @@ Snippets.
 
   :bind
   (:map vertico-map
-	("M-<backspace>" . vertico-directory-up))
-  
+        ("M-<backspace>" . vertico-directory-up))
+
   :config
   (setq vertico-count 18)
   (set-face-attribute 'vertico-current nil
@@ -1196,4 +1196,3 @@ Manage system trash can.
 (setq custom-file "~/.emacs.d/custom.el")
 (load custom-file t)
 #+end_src
-
