@@ -289,9 +289,32 @@ plugin to automatically export to the correct library.
 Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation][Tecosaur's config]].
 #+begin_src elisp
 (use-package citar
-  :config
-  (setq org-cite-global-bibliography `(,dm/zotero-bibliography)
-        citar-bibliography org-cite-global-bibliography))
+  :custom
+  (org-cite-global-bibliography `(,dm/zotero-bibliography))
+  (citar-bibliography org-cite-global-bibliography)
+  (org-cite-insert-processor 'citar)
+  (org-cite-follow-processor 'citar)
+  (org-cite-activate-processor 'citar)
+
+  :hook
+  (LaTeX-mode . citar-capf-setup)
+  (org-mode . citar-capf-setup)
+
+  ;; optional: org-cite-insert is also bound to C-c C-x C-@
+  :bind
+  (:map org-mode-map :package org ("C-c b" . #'org-cite-insert)))
+
+(use-package citar-embark
+  :after citar embark
+  :no-require
+  :config (citar-embark-mode))
+
+(use-package citar-org-roam
+  :after citar org-roam
+  :config (citar-org-roam-mode)
+  :custom
+  (citar-org-roam-subdir "literature")
+  (citar-org-roam-capture-template-key "c"))
 
 (use-package oc-csl
   :ensure nil
@@ -302,8 +325,37 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   :ensure nil
   :config
   (setq org-cite-export-processors '((t csl))))
+#+end_src
 
-(use-package citeproc)
+** Super agenda
+#+begin_src elisp
+(use-package org-super-agenda
+  :after org
+  :init (org-super-agenda-mode)
+  :config
+  (setq org-agenda-skip-scheduled-if-done t)
+  (setq org-super-agenda-groups
+        '((:name "Habits"
+           :habit t
+           :order 4)
+          (:name "Today"
+           :scheduled today
+           :order 0)
+          (:name "Deadlines"
+           :deadline today
+           :deadline past
+           :order 1)
+          (:name "Scheduled"
+           :scheduled future
+           :order 3)
+          (:name "Previously scheduled"
+           :scheduled past
+           :order 6)
+          (:name "Notes"
+           :todo ("WRITE" "DRILL")
+           :order 5)
+          (:auto-parent t
+           :order 2))))
 #+end_src
 
 ** Calfw
@@ -341,10 +393,10 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
 #+begin_src elisp
 (defun dm/make-roam-template (key folder)
   `(,key ,folder plain
-    "\nSee:\n- %?"
-    :target (file+head ,(concat (file-name-as-directory folder) "%<%Y%m%d%H%M%S>-${slug}.org")
-                       "#+title: ${title}\nDrafted on: %U\n")
-    :unnarrowed t))
+	 "\nSee:\n- %?"
+	 :target (file+head ,(concat (file-name-as-directory folder) "%<%Y%m%d%H%M%S>-${slug}.org")
+			    "#+title: ${title}\nDrafted on: %U\n")
+	 :unnarrowed t))
 
 (use-package org-roam-protocol
   :ensure nil
@@ -380,19 +432,18 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   (add-hook 'before-save #'dm-roam/update-all-tags)
   ;;(advice-add 'org-agenda :before #'dm-roam/update-todo-files)
   (setq org-roam-capture-templates
-      `(,(dm/make-roam-template "w" "wiki")
-        ,(dm/make-roam-template "l" "literature")
-        ,(dm/make-roam-template "i" "index")
-        ,(dm/make-roam-template "o" "."))))
-#+end_src
-
-*** Roam bibliography
-#+begin_src elisp
-(use-package citar-org-roam
-  :after (citar org-roam)
-  :config (citar-org-roam-mode)
-  :custom
-  (citar-org-roam-subdir "literature"))
+        `(,(dm/make-roam-template "w" "wiki")
+          ,(dm/make-roam-template "l" "literature")
+          ,(dm/make-roam-template "i" "index")
+          ,(dm/make-roam-template "o" ".")
+          ("c" "citation" plain
+           "See:\n- %?"
+           :target
+           (file+head
+            "%(expand-file-name (or citar-org-roam-subdir \"\") org-roam-directory)/@${citar-citekey}.org"
+            "#+title: ${citar-citekey} (${citar-date}). ${note-title}.\n#+created: %U\n\n")
+           :unnarrowed t)
+          )))
 #+end_src
 
 *** Org Agenda Integration
@@ -1196,8 +1247,10 @@ Manage system trash can.
   :config
   (setq doom-modeline-mu4e t)
   (doom-modeline-mode))
-(use-package all-the-icons
-  :if (display-graphic-p))
+(use-package nerd-icons
+  :if (display-graphic-p)
+  :custom
+  (nerd-icons-font-family "FiraCode Nerd Font"))
 #+end_src
 
 * Customization
