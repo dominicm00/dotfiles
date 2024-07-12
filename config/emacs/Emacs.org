@@ -105,7 +105,10 @@ Org-roam files can still be included automatically.")
 (setq vc-follow-symlinks t)
 
 ;; Praise spaces
-(setq indent-tabs-mode nil)
+(setq-default indent-tabs-mode nil)
+
+;; I can see cleaaaarly now, the rain is goneeee
+(global-visual-line-mode)
 
 ;; Emacs 28: Hide commands in M-x which do not apply to the current mode.
 ;; Corfu commands are hidden, since they are not supposed to be used via M-x.
@@ -154,6 +157,12 @@ Org-roam files can still be included automatically.")
   (define-key input-decode-map [?\C-m] [C-m])
   (global-set-key (kbd "<C-i>") 'completion-at-point)
   (global-set-key (kbd "<C-m>") 'set-mark-command))
+#+end_src
+
+* Mac setup
+#+begin_src elisp
+(if (eq system-type 'darwin)
+    (setq ns-command-modifier 'control))
 #+end_src
 
 * GPG
@@ -393,10 +402,10 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
 #+begin_src elisp
 (defun dm/make-roam-template (key folder)
   `(,key ,folder plain
-	 "\nSee:\n- %?"
-	 :target (file+head ,(concat (file-name-as-directory folder) "%<%Y%m%d%H%M%S>-${slug}.org")
-			    "#+title: ${title}\nDrafted on: %U\n")
-	 :unnarrowed t))
+         "\nSee:\n- %?"
+         :target (file+head ,(concat (file-name-as-directory folder) "%<%Y%m%d%H%M%S>-${slug}.org")
+                            "#+title: ${title}\nDrafted on: %U\n")
+         :unnarrowed t))
 
 (use-package org-roam-protocol
   :ensure nil
@@ -590,6 +599,7 @@ All SRS functions temporarily modify the drill scope.
 ** Media
 #+begin_src elisp
 (use-package pdf-tools
+  :if (eq system-type 'gnu/linux) ; Compiling the pdf server fails on other systems
   :mode ("\\.pdf\\'" . pdf-view-mode)
   :magic ("%PDF" . pdf-view-mode)
   :config
@@ -632,6 +642,7 @@ All SRS functions temporarily modify the drill scope.
 
 (use-package org-noter :after org)
 (use-package org-noter-pdftools
+  :if (eq system-type 'gnu/linux) ; Compiling the pdf server fails on other systems
   :after (org-noter pdf-tools))
 #+end_src
 
@@ -1200,6 +1211,24 @@ Supports keyboard configuration files from [[https://github.com/kmonad/kmonad][k
 #+begin_src elisp
 (use-package kbd-mode
   :ensure (kbd-mode :host github :repo "kmonad/kbd-mode"))
+#+end_src
+
+** General configuration
+Most programming needs are handled automatically now by treesitter and eglot (yay!)
+Here we add some remaining tweaks to get everything working right.
+#+begin_src elisp
+;; Fix monorepos
+(setq project-vc-extra-root-markers
+      '("package.json" "autogen.sh" "requirements.txt"))
+
+;; Auto-enable eglot on some modes
+(mapc (lambda (mode)
+        (add-hook mode #'eglot-ensure))
+      '(
+        ;; Javascript (ew)
+        typescript-ts-base-mode
+        javascript-base-mode)
+      )
 #+end_src
 
 * Utilities
