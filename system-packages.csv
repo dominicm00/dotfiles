@@ -78,6 +78,8 @@ libjansson-dev,jansson-devel
 libtree-sitter-dev,libtree-sitter-devel
 libxpm-dev,libXpm-devel
 texinfo,texinfo
+,librsvg2
+,librsvg2-devel
 ,ImageMagick-devel
 ,ImageMagick-libs
 ,ImageMagick

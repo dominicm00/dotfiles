@@ -76,7 +76,6 @@ plugins=(
     emacs
     fzf
     history-substring-search
-    ripgrep
     thefuck
     zsh-autosuggestions
     zsh-syntax-highlighting

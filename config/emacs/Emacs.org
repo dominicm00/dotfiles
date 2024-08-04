@@ -909,6 +909,16 @@ Popup completions.
   :init (corfu-history-mode)
   :config (add-to-list 'savehist-additional-variables 'corfu-history))
 
+;; Purty icons
+(use-package kind-icon
+  :ensure t
+  :after corfu
+  :custom
+  (kind-icon-blend-background t)
+  (kind-icon-default-face 'corfu-default) ; only needed with blend-background
+  :config
+  (add-to-list 'corfu-margin-formatters #'kind-icon-margin-formatter))
+
 (use-package corfu
   :ensure (corfu :files (:defaults "extensions/*"))
   :init
@@ -1152,6 +1162,8 @@ Embark/consult integration.
 (use-package transient) ; Magit requires a newer version than is built-in
 (use-package magit
   :init (magit-wip-mode)
+  :custom
+  (magit-display-buffer-function #'magit-display-buffer-same-window-except-diff-v1)
   :config
   (set-face-attribute 'magit-section-highlight nil
                       :background "gainsboro"))
