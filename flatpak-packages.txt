@@ -1,5 +1,6 @@
 com.discordapp.Discord
 com.github.tchx84.Flatseal
+com.modrinth.ModrinthApp
 com.spotify.Client
 com.todoist.Todoist
 eu.scarpetta.PDFMixTool
