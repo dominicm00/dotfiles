@@ -39,6 +39,12 @@ For bibliography:
 - In Preferences > Better Bibtex > Open preferences > Automatic
   export, change "Add URLs to BibTeX export" to "in the url field".
 
+### Firewall management
+You may want to configure the firewall, e.g. for a local Calibre
+content server. Install the firewall config tool with `sudo dnf
+install firewall-config`. Also see:
+https://docs.fedoraproject.org/en-US/quick-docs/firewalld/
+
 ## Occasional setup
 ### Yubikey configuration
 - Default pin: 123456

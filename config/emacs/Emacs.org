@@ -1225,6 +1225,16 @@ Supports keyboard configuration files from [[https://github.com/kmonad/kmonad][k
   :ensure (kbd-mode :host github :repo "kmonad/kbd-mode"))
 #+end_src
 
+** Kotlin
+#+begin_src elisp
+(use-package kotlin-ts-mode
+  :after treesit
+  :if (treesit-available-p)
+  :init
+  (add-to-list 'treesit-language-source-alist '(kotlin . ("https://github.com/fwcd/tree-sitter-kotlin")))
+  (add-to-list 'org-src-lang-modes '("kotlin" . kotlin-ts)))
+#+end_src
+
 ** General configuration
 Most programming needs are handled automatically now by treesitter and eglot (yay!)
 Here we add some remaining tweaks to get everything working right.
