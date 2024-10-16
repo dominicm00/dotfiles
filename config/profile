@@ -64,6 +64,11 @@ if [ -d "$GUIX_PROFILE" ] ; then
     . "$GUIX_PROFILE/etc/profile"
 fi
 
+# Source deno
+if [ -f "/home/dominicm/.deno/env" ] ; then
+   . "/home/dominicm/.deno/env"
+fi
+
 # use NVM
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" # This loads nvm
