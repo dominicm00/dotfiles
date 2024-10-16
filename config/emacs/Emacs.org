@@ -1229,12 +1229,7 @@ Supports keyboard configuration files from [[https://github.com/kmonad/kmonad][k
 
 ** Kotlin
 #+begin_src elisp
-(use-package kotlin-ts-mode
-  :after treesit
-  :if (treesit-available-p)
-  :init
-  (add-to-list 'treesit-language-source-alist '(kotlin . ("https://github.com/fwcd/tree-sitter-kotlin")))
-  (add-to-list 'org-src-lang-modes '("kotlin" . kotlin-ts)))
+(use-package kotlin-mode)
 #+end_src
 
 ** General configuration
