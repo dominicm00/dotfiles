@@ -16,6 +16,10 @@ kill_timeout = '5s'
   PORT = '5006'
   TINI_SUBREAPER = '1'
 
+[build]
+  # You can pin this to a specific version if you don't trust latest
+  image = "actualbudget/actual-server:latest"
+
 [[mounts]]
   source = 'actual_data'
   destination = '/data'
