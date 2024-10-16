@@ -447,6 +447,11 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
           ,(dm/make-roam-template "l" "literature")
           ,(dm/make-roam-template "i" "index")
           ,(dm/make-roam-template "o" ".")
+          ("r" "recipe" plain
+           "\n* Ingredients\n-\n\n* Instructions\n-"
+           :target (file+head "recipe/%<%Y%m%d%H%M%S>-${slug}.org"
+                              "#+title: ${title}\n")
+           :unnarrowed t)
           ("c" "citation" plain
            "See:\n- %?"
            :target
