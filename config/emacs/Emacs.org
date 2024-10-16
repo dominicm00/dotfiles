@@ -46,6 +46,8 @@ Helper libraries are loaded and installed before anything else.
   "Path to guix profile with installed applications.")
 (defvar dm/files-directory "~/Files/"
   "Path to synced files directory.")
+(defvar dm/custom-file "~/Files/custom.el"
+  "Path to synced customize file")
 (defvar dm/org-directory "~/Files/Org/"
   "Path to org mode files.")
 (defvar dm/org-roam-directory "~/Files/Org/roam/"
@@ -1306,6 +1308,6 @@ Manage system trash can.
 
 * Customization
 #+begin_src elisp
-(setq custom-file "~/.emacs.d/custom.el")
+(setq custom-file dm/custom-file)
 (load custom-file t)
 #+end_src
