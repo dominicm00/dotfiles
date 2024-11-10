@@ -1,3 +1,5 @@
 # Ignore emacs artifacts
 *~
 \#*\#
+
+.env.sh

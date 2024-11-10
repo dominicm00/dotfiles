@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+set -e
+
+echo "${Green}Installing system packages${NC}"
+
+source "$DF_HELPERS/common.sh"
+
+# Ensure groups
+sudo groupadd -f uinput
+sudo groupadd -f input
+sudo usermod -aG input,uinput "$(whoami)"
+
+if [ $DF_PACKAGE_MANAGER = "apt" ]; then
+    echo "Using APT"
+    awk -F ',' '{ print $1 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo apt install -y >"$INFO"
+elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
+    echo "Using DNF"
+    awk -F ',' '{ print $2 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo dnf install -y >"$INFO"
+    sudo dnf swap ffmpeg-free ffmpeg --allowerasing -y >"$INFO"
+    sudo dnf update @multimedia --setopt="install_weak_deps=False" --exclude=PackageKit-gstreamer-plugin -y >"$INFO"
+else
+    echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
+    exit 1
+fi
+
+if [ -f /usr/bin/zsh ] && [ $(getent passwd $LOGNAME | cut -d: -f7) != "/usr/bin/zsh" ]; then
+    echo "${Yellow}Changing login shell to ZSH${NC}"
+    chsh -s /usr/bin/zsh
+fi

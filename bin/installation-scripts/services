@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+set -e
+
+source "$DF_HELPERS/common.sh"
+
+echo "${Green}Enabling services${NC}"
+sudo systemctl start syncthing@${USER} >"$INFO"
+sudo systemctl enable syncthing@${USER} >"$INFO"

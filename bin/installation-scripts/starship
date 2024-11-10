@@ -2,6 +2,8 @@
 
 set -e
 
+echo "${Green}Installing starship${NC}"
+
 source "$DF_HELPERS/install-helpers.sh"
 
 install_external_script starship 'https://starship.rs/install.sh' --sudo

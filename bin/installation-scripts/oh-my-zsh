@@ -2,6 +2,8 @@
 
 set -e
 
+echo "${Green}Installing oh-my-zsh${NC}"
+
 source "$DF_HELPERS/install-helpers.sh"
 
 rm -rf ~/.oh-my-zsh

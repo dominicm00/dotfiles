@@ -50,3 +50,7 @@ filter_errors () {
     # Cleanup
     rm "$pipe"
 }
+
+command_exists () {
+    command -v $1 > /dev/null
+}

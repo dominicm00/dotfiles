@@ -1,14 +1,11 @@
 APT (Debian/Ubuntu),DNF (Fedora)
-alacritty,alacritty
 audacity,audacity
 calibre,calibre
 ffmpeg,
 gimp,gimp
-gnome-tweaks,gnome-tweaks
 gpick,gpick
 handbrake,
 inkscape,inkscape
-kdeconnect,kdeconnectd
 libreoffice,libreoffice
 mpv,mpv
 neovim,neovim
@@ -21,7 +18,7 @@ syncthing,syncthing
 thunderbird,thunderbird
 vlc,vlc
 zsh,zsh
-,flatpak
+flatpak,flatpak
 ,
 fonts-noto,
 ,

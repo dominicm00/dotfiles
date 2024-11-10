@@ -2,6 +2,8 @@
 
 set -e
 
+echo "${Green}Installing mullvad${NC}"
+
 source "$DF_HELPERS/install-helpers.sh"
 
 install_external_package mullvad \

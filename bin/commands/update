@@ -2,7 +2,10 @@
 
 source "$DF_HELPERS/common.sh"
 
-flatpak upgrade
+if [ $LITE == 0 ]; then
+    flatpak upgrade
+fi
+
 npm update
 rustup update
 guix pull

@@ -1,3 +1,7 @@
+#!/usr/bin/env bash
+
+set -e
+
 export DF_REPO=~/.dotfiles
 export DF_COMMANDS=$DF_REPO/bin/commands
 export DF_HELPERS=$DF_REPO/bin/helpers
@@ -26,6 +30,15 @@ export Blue='[0;34m'         # Blue
 export Purple='[0;35m'       # Purple
 export Cyan='[0;36m'         # Cyan
 export White='[0;37m'        # White
+
+if [ ! -f $DF_REPO/.env.sh ]; then
+   echo "${Red}No .env.sh found."
+   echo "Please make a copy of .env.sh.sample and change options as needed.${NC}"
+   exit 1
+fi
+
+source "$DF_REPO/.env.sh"
+export LITE=${LITE:-0}
 
 source "$DF_HELPERS/common.sh"
 
@@ -62,13 +75,18 @@ if ! command -v tmux > /dev/null; then
     esac
 fi
 
+mkdir -p $DF_PROGRAM_REPOS
+pushd $DF_REPO >/dev/null
+
 if [ -f $DF_COMMANDS/$CURRENT_COMMAND ]; then
     shift 1
     tmux new -- zsh -c "$DF_HELPERS/init-tmux.sh $@"
     cat $DF_LOG
+    popd >/dev/null
 else
     echo "${Red}Unknown command. Expected one of:"
     ls $DF_COMMANDS
     echo "${NC}"
+    popd >/dev/null
     exit 1
 fi

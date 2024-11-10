@@ -1,4 +1,8 @@
-#!/usr/bin/env zsh
+#!/usr/bin/env bash
+
+set -e
+
+echo "${Green}Installing fly${NC}"
 
 guix install kmonad >"$INFO"
 

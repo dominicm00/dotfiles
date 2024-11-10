@@ -93,5 +93,9 @@ install_zsh_plugin () {
     if [ ! -d "$dir/$plugin" ]; then
         echo "${Yellow}Installing ZSH plugin ${plugin} ${NC}"
         git clone "$link" "${dir}/${plugin}" >"$INFO"
+    else
+        pushd "$dir/$plugin" >/dev/null
+        git pull >"$INFO"
+        popd >/dev/null
     fi
 }

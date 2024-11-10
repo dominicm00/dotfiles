@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+
+set -e
+
+link_config () {
+    name=$1
+    location=$2
+
+    if [ -e ${location} -a ! -L ${location} ]; then
+        echo "${Yellow}Backing up ${location} ${NC}"
+        mv -f ${location%/} ${location%/}-BACKUP
+    fi
+
+    # Prevent recursively linking directory
+    if [ -L ${location} -a -d ${location} ]; then
+        return 0
+    fi
+
+    mkdir -p "$(dirname ${location})"
+    ln -sf ~/.dotfiles/config/${name} ${location}
+}
+
+echo "${Green}Installing config files${NC}"
+
+source "$DF_HELPERS/common.sh"
+
+link_config zshrc ~/.zshrc
+link_config gitconfig ~/.gitconfig
+link_config global-gitignore ~/.global-gitignore
+link_config alacritty.toml ~/.config/alacritty/alacritty.toml
+link_config profile ~/.profile
+link_config scdaemon.conf ~/.gnupg/scdaemon.conf
+link_config sway.conf ~/.config/sway/config
+
+link_config emacs/init.el ~/.emacs.d/init.el
+link_config emacs/early-init.el ~/.emacs.d/early-init.el
+
+# kmonad keyboard remappings (1 service per keyboard)
+link_config keyboards/framework.service ~/.config/systemd/user/kmonad-framework.service
+
+# These are folders
+link_config environment.d ~/.config/environment.d

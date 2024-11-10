@@ -2,6 +2,8 @@
 
 set -e
 
+echo "${Green}Installing fly${NC}"
+
 source "$DF_HELPERS/install-helpers.sh"
 
 install_external_script fly 'https://fly.io/install.sh'

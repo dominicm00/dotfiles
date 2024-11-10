@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+set -e
+
+echo "${Green}Installing node/nvm${NC}"
+
+source "$DF_HELPERS/common.sh"
+
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash >"$INFO"
+
+if [ -z "$NVM_DIR" ]; then
+    export NVM_DIR="$HOME/.nvm"
+fi
+
+if ! command_exists nvm; then
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+fi
+
+if ! nvm which stable > /dev/null; then
+    echo "${Yellow}Node/NPM not detected; installing${NC}"
+    nvm install --latest-npm --default stable >"$INFO"
+fi
+
+nvm use stable >"$INFO"
+
+echo "${Green}Installing NPM packages${NC}"
+xargs npm -g install <npm-packages.txt >"$INFO"

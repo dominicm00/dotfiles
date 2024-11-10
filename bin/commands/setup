@@ -1,147 +1,57 @@
-#!/usr/bin/env zsh
+#!/usr/bin/env bash
 
 set -e
 
 source "$DF_HELPERS/common.sh"
 
-link_config () {
-    name=$1
-    location=$2
-
-    if [ -e ${location} -a ! -L ${location} ]; then
-        echo "${Yellow}Backing up ${location} ${NC}"
-        mv -f ${location%/} ${location%/}-BACKUP
-    fi
-
-    # Prevent recursively linking directory
-    if [ -L ${location} -a -d ${location} ]; then
-        return 0
-    fi
-
-    mkdir -p "$(dirname ${location})"
-    ln -sf ~/.dotfiles/config/${name} ${location}
-}
-
-command_exists () {
-    command -v $1 > /dev/null
-}
-
 install () {
     $DF_COMMANDS/install "$@"
 }
 
-install_if_missing () {
+install_if_missing_cmd () {
     command=$1
     package=${2:-$command}
 
     if ! command_exists $command; then
-        echo "${Yellow}$command not found; installing${NC}"
+        echo "${Yellow}$command not found; installing $package${NC}"
         install $package
     fi
 }
 
-cd $DF_REPO
-mkdir -p $DF_PROGRAM_REPOS
+install_if_missing_path () {
+    path=$1
+    package=$2
 
-# Symlink config
-echo "${Green}Adding configurations${NC}"
-link_config zshrc ~/.zshrc
-link_config gitconfig ~/.gitconfig
-link_config global-gitignore ~/.global-gitignore
-link_config alacritty.toml ~/.config/alacritty/alacritty.toml
-link_config profile ~/.profile
-link_config scdaemon.conf ~/.gnupg/scdaemon.conf
-link_config sway.conf ~/.config/sway/config
+    if [ ! -e "$path" ]; then
+        echo "${Yellow}$path not found; installing $package${NC}"
+        install $package
+    fi
+}
 
-link_config emacs/init.el ~/.emacs.d/init.el
-link_config emacs/early-init.el ~/.emacs.d/early-init.el
-
-# kmonad keyboard remappings (1 service per keyboard)
-link_config keyboards/framework.service ~/.config/systemd/user/kmonad-framework.service
-
-# These are folders
-link_config environment.d ~/.config/environment.d
-
-# Ensure groups
-sudo groupadd -f uinput
-sudo groupadd -f input
-sudo usermod -aG input,uinput "$(whoami)"
-
-# Packages
-echo "${Green}Installing system packages${NC}"
-if [ $DF_PACKAGE_MANAGER = "apt" ]; then
-    echo "Using APT"
-    awk -F ',' '{ print $1 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo apt install -y >"$INFO"
-elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
-    echo "Using DNF"
-    awk -F ',' '{ print $2 }' $DF_REPO/system-packages.csv | tail -n +2 | xargs sudo dnf install -y >"$INFO"
-    sudo dnf swap ffmpeg-free ffmpeg --allowerasing -y >"$INFO"
-    sudo dnf update @multimedia --setopt="install_weak_deps=False" --exclude=PackageKit-gstreamer-plugin -y >"$INFO"
-else
-    echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
-    exit 1
-fi
-
-if [ ! -d ~/.nvm ]; then
-    echo "${Yellow}NVM is not installed; installing${NC}"
-    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash >"$INFO"
-fi
-
-if [ -z "$NVM_DIR" ]; then
-    export NVM_DIR="$HOME/.nvm"
-fi
-
-if ! command_exists nvm; then
-    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-fi
-
-if ! nvm which stable > /dev/null; then
-    echo "${Yellow}Node/NPM not detected; installing${NC}"
-    nvm install --latest-npm --default stable >"$INFO"
-fi
-
-nvm use stable >"$INFO"
+install configs
+install system-packages
 
 # External programs
-echo "${Green}Installing external programs${NC}"
-install_if_missing guix
-install_if_missing mullvad
-install_if_missing 1password
-install_if_missing rustc rust
-install_if_missing starship
-install_if_missing fly
+install_if_missing_cmd node
+install_if_missing_cmd guix
+install_if_missing_cmd mullvad
+install_if_missing_cmd 1password
+install_if_missing_cmd rustc rust
+install_if_missing_cmd starship
+install_if_missing_cmd fly
+install_if_missing_path ~/.oh-my-zsh/oh-my-zsh.sh oh-my-zsh
 install zsh-plugins
 
-echo "${Green}Installing NPM packages${NC}"
-xargs npm -g install <npm-packages.txt >"$INFO"
-
-echo "${Green}Installing flathub packages${NC}"
-install flatpak
-
-echo "${Green}Installing cargo packages${NC}"
-# install zellij
-
-if [ ! -f ~/.oh-my-zsh/oh-my-zsh.sh ]; then
-    echo "${Yellow}oh-my-zsh not detected; installing${NC}"
-    install oh-my-zsh
+if [ $LITE == 0 ]; then
+    install flathub-packages
 fi
 
-# Services
-echo "${Green}Enabling services${NC}"
-sudo systemctl start syncthing@${USER} >"$INFO"
-sudo systemctl enable syncthing@${USER} >"$INFO"
-
-# Nerd fonts
+# --quiet auto-declines prompt to update font repo
 install nerd-fonts --quiet
 
 # Emacs
-install_if_missing emacs
+install_if_missing_cmd emacs
 
-if [ -f /usr/bin/zsh ] && [ $(getent passwd $LOGNAME | cut -d: -f7) != "/usr/bin/zsh" ]; then
-    echo "${Yellow}Changing login shell to ZSH${NC}"
-    chsh -s /usr/bin/zsh
-fi
-
-echo "${Green}Installation done!${NC}"
+echo "${Green}Setup done!${NC}"
 echo "Read and apply post-installation steps in ${Yellow}README.md${NC} if needed."
 echo "If this is your first install, it's recommended to log out before proceeding."
