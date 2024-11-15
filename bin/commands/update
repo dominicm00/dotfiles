@@ -2,7 +2,7 @@
 
 source "$DF_HELPERS/common.sh"
 
-if [ $LITE == 0 ]; then
+if [ $LITE = 0 ]; then
     flatpak upgrade
 fi
 

@@ -42,7 +42,7 @@ install_if_missing_cmd fly
 install_if_missing_path ~/.oh-my-zsh/oh-my-zsh.sh oh-my-zsh
 install zsh-plugins
 
-if [ $LITE == 0 ]; then
+if [ $LITE = 0 ]; then
     install flathub-packages
 fi
 

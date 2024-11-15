@@ -39,6 +39,7 @@ fi
 
 source "$DF_REPO/.env.sh"
 export LITE=${LITE:-0}
+export REFORM=${REFORM:-0}
 
 source "$DF_HELPERS/common.sh"
 

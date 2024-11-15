@@ -24,13 +24,16 @@ echo "${Green}Installing config files${NC}"
 
 source "$DF_HELPERS/common.sh"
 
+if [ $REFORM = 0 ]; then
+    link_config sway.conf ~/.config/sway/config
+fi
+
 link_config zshrc ~/.zshrc
 link_config gitconfig ~/.gitconfig
 link_config global-gitignore ~/.global-gitignore
 link_config alacritty.toml ~/.config/alacritty/alacritty.toml
 link_config profile ~/.profile
 link_config scdaemon.conf ~/.gnupg/scdaemon.conf
-link_config sway.conf ~/.config/sway/config
 
 link_config emacs/init.el ~/.emacs.d/init.el
 link_config emacs/early-init.el ~/.emacs.d/early-init.el
