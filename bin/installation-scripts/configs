@@ -28,7 +28,12 @@ if [ $REFORM = 0 ]; then
     link_config sway.conf ~/.config/sway/config
 fi
 
-link_config zshrc ~/.zshrc
+if [ $LITE = 0 ]; then
+    link_config zshrc ~/.zshrc
+else
+    link_config zshrc-lite ~/.zshrc
+fi
+
 link_config gitconfig ~/.gitconfig
 link_config global-gitignore ~/.global-gitignore
 link_config alacritty.toml ~/.config/alacritty/alacritty.toml
