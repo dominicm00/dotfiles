@@ -24,4 +24,4 @@ fi
 nvm use stable >"$INFO"
 
 echo "${Green}Installing NPM packages${NC}"
-xargs npm -g install <npm-packages.txt >"$INFO"
+xargs npm -g install <$DF_REPO/packages/npm-packages.txt >"$INFO"

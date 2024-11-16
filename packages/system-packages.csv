@@ -13,7 +13,6 @@ obs-studio,obs-studio
 okular,okular
 scdaemon,
 speedcrunch,speedcrunch
-steam,steam
 syncthing,syncthing
 thunderbird,thunderbird
 vlc,vlc
@@ -62,7 +61,7 @@ xz-utils,xz
 flameshot,flameshot
 gnuplot,gnuplot
 imagemagick,ImageMagick
-sqlite,sqlite
+sqlite3,sqlite
 wordnet,wordnet
 ,
 autoconf,autoconf

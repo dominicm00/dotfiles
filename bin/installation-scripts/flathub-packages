@@ -9,4 +9,4 @@ echo "${Green}Installing flathub packages${NC}"
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >"$INFO"
 filter_errors \
     "is already installed" \
-    -- xargs flatpak install -y flathub <"$DF_REPO/flatpak-packages.txt" >"$INFO"
+    -- xargs flatpak install -y flathub <"$DF_REPO/packages/flatpak-packages.txt" >"$INFO"
