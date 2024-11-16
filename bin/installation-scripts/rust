@@ -6,4 +6,4 @@ echo "${Green}Installing rust${NC}"
 
 source "$DF_HELPERS/install-helpers.sh"
 
-install_external_script rustc 'https://sh.rustup.rs'
+install_external_script rustc 'https://sh.rustup.rs' -y --no-modify-path

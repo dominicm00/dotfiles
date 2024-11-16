@@ -35,22 +35,20 @@ install system-packages
 install_if_missing_cmd node
 install_if_missing_cmd guix
 install_if_missing_cmd mullvad
-install_if_missing_cmd 1password
 install_if_missing_cmd rustc rust
 install_if_missing_cmd fly
 install_if_missing_path ~/.oh-my-zsh/oh-my-zsh.sh oh-my-zsh
 install zsh-plugins
 
-if [ $LITE = 0 ]; then
-    install_if_missing_cmd starship
-    install flathub-packages
-fi
-
 # --quiet auto-declines prompt to update font repo
 install nerd-fonts --quiet
 
-# Emacs
-install_if_missing_cmd emacs
+if [ $LITE = 0 ]; then
+    install_if_missing_cmd starship
+    install_if_missing_cmd 1password
+    install flathub-packages
+    install_if_missing_cmd emacs
+fi
 
 echo "${Green}Setup done!${NC}"
 echo "Read and apply post-installation steps in ${Yellow}README.md${NC} if needed."

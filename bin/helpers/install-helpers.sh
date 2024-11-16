@@ -44,9 +44,11 @@ install_external_script () {
     p=$3
 
     if [ "$p" = "--sudo" ]; then
-        curl -sS ${link} | sudo sh >"$INFO"
+        shift 3
+        curl -sS ${link} | sudo sh -s -- $@ >"$INFO"
     else
-        curl -sS ${link} | sh >"$INFO"
+        shift 2
+        curl -sS ${link} | sh -s -- $@ >"$INFO"
     fi
 }
 

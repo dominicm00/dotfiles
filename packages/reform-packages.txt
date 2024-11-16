@@ -1,4 +1,5 @@
 calibre
+emacs-pgtk
 ffmpeg
 gpick
 libreoffice
