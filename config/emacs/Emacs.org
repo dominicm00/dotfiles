@@ -648,9 +648,6 @@ All SRS functions temporarily modify the drill scope.
    calibredb-library-alist `((,calibredb-root-dir))))
 
 (use-package org-noter :after org)
-(use-package org-noter-pdftools
-  :if (eq system-type 'gnu/linux) ; Compiling the pdf server fails on other systems
-  :after (org-noter pdf-tools))
 #+end_src
 
 ** GTD
