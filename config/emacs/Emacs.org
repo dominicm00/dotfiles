@@ -399,151 +399,27 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   (setq org-latex-src-block-backend 'engraved))
 #+end_src
 
-** Roam
-*** General config
+** Node
 #+begin_src elisp
-(defun dm/make-roam-template (key folder)
-  `(,key ,folder plain
-         "\nSee:\n- %?"
-         :target (file+head ,(concat (file-name-as-directory folder) "%<%Y%m%d%H%M%S>-${slug}.org")
-                            "#+title: ${title}\nDrafted on: %U\n")
-         :unnarrowed t))
-
-(use-package org-roam-protocol
-  :ensure nil
-  :after org-roam)
-(use-package org-roam-db
-  :ensure nil
-  :after org-roam)
-(use-package org-roam
+(use-package org-node
   :after org
   :demand t
   :config
+  (org-node-cache-mode)
+  (org-node-backlink-mode)
+  
+  (setq org-node-extra-id-dirs dm/org-roam-directory
+        org-node-backlink-aggressive t)
+  
   (bind-keys
    :map dm/notes-map
-   ("d t" . org-roam-dailies-goto-today)
-   ("d y" . org-roam-dailies-goto-yesterday)
-   ("d n" . org-roam-dailies-goto-tomorrow)
-   ("d d" . org-roam-dailies-goto-date))
-  (bind-keys
-   :map dm/notes-map
-   :prefix "r"
-   :prefix-map dm/roam-map
-   ("f" . org-roam-node-find)
-   ("s" . org-roam-db-sync)
-   ("r" . org-roam-node-random)
-   ("e" . org-roam-extract-subtree)
-   ("i" . org-roam-node-insert))
-
-  (setq org-roam-directory dm/org-roam-directory)
-
-  (org-roam-db-autosync-mode)
-
-  (add-hook 'org-capture-before-finalize #'dm-roam/update-all-tags)
-  (add-hook 'before-save #'dm-roam/update-all-tags)
-  ;;(advice-add 'org-agenda :before #'dm-roam/update-todo-files)
-  (setq org-roam-capture-templates
-        `(,(dm/make-roam-template "w" "wiki")
-          ,(dm/make-roam-template "l" "literature")
-          ,(dm/make-roam-template "i" "index")
-          ,(dm/make-roam-template "o" ".")
-          ("r" "recipe" plain
-           "\n* Ingredients\n-\n\n* Instructions\n-"
-           :target (file+head "recipe/%<%Y%m%d%H%M%S>-${slug}.org"
-                              "#+title: ${title}\n")
-           :unnarrowed t)
-          ("c" "citation" plain
-           "See:\n- %?"
-           :target
-           (file+head
-            "%(expand-file-name (or citar-org-roam-subdir \"\") org-roam-directory)/@${citar-citekey}.org"
-            "#+title: ${citar-citekey} (${citar-date}). ${note-title}.\n#+created: %U\n\n")
-           :unnarrowed t)
-          )))
-#+end_src
-
-*** Org Agenda Integration
-When org builds the agenda buffer, it opens every available ~.org~ file to find
-relevant TODOs. While this means we could just add ~~/Org/roam~ to our agenda
-directories and call it a day, it would also be /tremendously/ slow on a large
-number of notes (i.e. how you should be using org-roam; it comes with a database
-for a reason). To fix this, we can add a tag to any org roam file that has an
-active todo and tell Org to only look there. See [[https://magnus.therning.org/2021-03-14-keeping-todo-items-in-org-roam.html][this post]] for more info.
-
-#+begin_src elisp
-(defun dm-roam/todo-p ()
-  "Return non-nil if current node has any TODO entry.
-
-TODO entries marked as done are ignored, meaning the this
-function returns nil if current buffer contains only completed
-tasks."
-  (let ((node (org-roam-node-at-point 'assert)))
-    (save-excursion
-      (goto-char (org-roam-node-point node))))
-  (org-element-map
-      (org-element-parse-buffer 'headline)
-      'headline
-    (lambda (h)
-      (eq (org-element-property :todo-type h)
-          'todo))
-    nil 'first-match))
-
-(defun dm-roam/current-file-tags ()
-  (split-string (or (cadr (assoc "FILETAGS"
-                                 (org-collect-keywords '("filetags"))))
-                    "")
-                ":" 'omit-nulls))
-
-(defun dm-roam/remove-file-tags (tags)
-  "Remove TAGS from the file"
-  (org-roam-set-keyword "filetags"
-                        (org-make-tag-string (seq-difference (dm-roam/current-file-tags)
-                                                             tags
-                                                             #'string-equal))))
-
-(defun dm-roam/add-file-tags (tags)
-  "Add TAGS to the file."
-    (org-roam-set-keyword "filetags"
-                          (org-make-tag-string (seq-uniq (append tags
-                                                                 (dm-roam/current-file-tags))))))
-
-(defun dm-roam/update-tag (predicate tag)
-  "Update tag in the current buffer."
-  (when (and (not (active-minibuffer-window))
-             (org-roam-file-p buffer-file-name))
-    (if (funcall predicate)
-        (dm-roam/add-file-tags `(,tag))
-      (dm-roam/remove-file-tags `(,tag)))))
-
-(defun dm-roam/update-all-tags ()
-  "Update all tags according to predicates."
-  (dm-roam/update-tag #'dm-roam/todo-p "todo"))
-
-(defun dm-roam/tagged-files (search-tag)
-  "Return a list of note files containing the tag."
-  (seq-uniq
-   (seq-map
-    #'car
-    (org-roam-db-query
-     [:select [nodes:file]
-      :from tags
-      :left-join nodes
-      :on (= tags:node-id nodes:id)
-      :where (like tag $r1)]
-     (concat "%\"" search-tag "\"%")))))
-
-(defun dm-roam/update-todo-files (&rest _)
-  "Update the value of `org-agenda-files' to include files in the
-org directory and org-roam files."
-  (setq org-agenda-files (append dm/org-agenda-files (dm-roam/tagged-files "todo"))))
-#+end_src
-
-*** Workflow
-Tag all new nodes as drafts. Taken from [[https://jethrokuan.github.io/org-roam-guide/][Jethro kuan's roam guide]].
-#+begin_src elisp
-(defun dm/tag-new-node-as-draft ()
-  (org-roam-tag-add '("draft")))
-(add-hook 'org-roam-capture-new-node-hook #'dm/tag-new-node-as-draft)
+   :prefix "n"
+   :prefix-map dm/org-node-map
+   ("f" . org-node-find)
+   ("l" . org-node-insert-link)
+   ("h" . org-node-insert-heading)
+   ("r" . org-node-visit-random)
+   ("e" . org-node-extract-subtree)))
 #+end_src
 
 ** Screenshots
@@ -661,7 +537,10 @@ All SRS functions temporarily modify the drill scope.
   :after (org org-edna)
   :init
   (setq org-gtd-update-ack "3.0.0"
-        org-gtd-directory (f-join org-directory "gtd"))
+        org-gtd-directory org-directory
+        org-gtd-horizons-file "Horizons.org"
+        org-gtd-default-file-name "Tasks"
+        org-gtd-archive-file-format "Archive_%s")
 
   :config
   (org-gtd-mode)
