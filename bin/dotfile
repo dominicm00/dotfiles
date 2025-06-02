@@ -81,7 +81,7 @@ pushd $DF_REPO >/dev/null
 
 if [ -f $DF_COMMANDS/$CURRENT_COMMAND ]; then
     shift 1
-    tmux new -- zsh -c "$DF_HELPERS/init-tmux.sh $@"
+    tmux new -- zsh -c "$DF_HELPERS/init-tmux.sh \"\$@\"" _ "$@"
     cat $DF_LOG
     popd >/dev/null
 else
