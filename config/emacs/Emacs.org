@@ -50,8 +50,8 @@ Helper libraries are loaded and installed before anything else.
   "Path to synced customize file")
 (defvar dm/org-directory "~/Files/Org/"
   "Path to org mode files.")
-(defvar dm/org-roam-directory "~/Files/Org/roam/"
-  "Path to org-roam files.")
+(defvar dm/org-node-directory "~/Files/Org/node/"
+  "Path to org-node files.")
 (defvar dm/org-attach-directory "~/Files/Org/.attach/"
   "Path to org attachments.")
 
@@ -64,7 +64,7 @@ Helper libraries are loaded and installed before anything else.
 (defvar dm/org-agenda-files
   `(,dm/org-inbox-file ,dm/org-calendar-file ,dm/org-todo-file)
   "Top-level org files to include in agenda.
-Org-roam files can still be included automatically.")
+Org-node files can still be included automatically.")
 
 (defvar dm/zotero-bibliography "~/Zotero/library.bib"
   "Path to synced Zotero bibliography.")
@@ -320,13 +320,6 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   :no-require
   :config (citar-embark-mode))
 
-(use-package citar-org-roam
-  :after citar org-roam
-  :config (citar-org-roam-mode)
-  :custom
-  (citar-org-roam-subdir "literature")
-  (citar-org-roam-capture-template-key "c"))
-
 (use-package oc-csl
   :ensure nil
   :config
@@ -405,11 +398,13 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   :after org
   :demand t
   :config
+  (setq org-mem-watch-dirs (list dm/org-node-directory)
+        org-mem-do-sync-with-org-id t
+        org-node-backlink-aggressive t)
+
+  (org-mem-updater-mode)
   (org-node-cache-mode)
   (org-node-backlink-mode)
-  
-  (setq org-node-extra-id-dirs dm/org-roam-directory
-        org-node-backlink-aggressive t)
   
   (bind-keys
    :map dm/notes-map
@@ -458,7 +453,7 @@ All SRS functions temporarily modify the drill scope.
   :ensure nil
   :after org-fc)
 (use-package org-fc
-  :after (org-roam writeroom-mode)
+  :after (org-node writeroom-mode)
   :ensure (org-fc :repo "https://git.sr.ht/~l3kn/org-fc"
                   :files ("*" (:exclude "README*" "tests*")))
   :bind
@@ -476,7 +471,7 @@ All SRS functions temporarily modify the drill scope.
               (global-writeroom-mode -1)
               (dm/org-fc-scale-latex 1)))
 
-  (setq org-fc-directories `(,org-roam-directory)))
+  (setq org-fc-directories `(,org-node-directory)))
 #+end_src
 
 ** Media
@@ -586,12 +581,25 @@ All SRS functions temporarily modify the drill scope.
   (setq avy-keys '(?a ?r ?s ?t ?g ?m ?n ?e ?i ?o)))
 #+end_src
 
+** Combobulate
+#+begin_src elisp
+(use-package combobulate
+  :ensure (combobulate :host github :repo "mickeynp/combobulate"))
+#+end_src
+
 ** Diff-hl
 #+begin_src elisp
 (use-package diff-hl
   :init
   (global-diff-hl-mode)
   (diff-hl-dired-mode))
+#+end_src
+
+** Difftastic
+#+begin_src elisp
+(use-package difftastic
+  :config
+  (difftastic-bindings-mode))
 #+end_src
 
 ** Dired
@@ -604,6 +612,7 @@ All SRS functions temporarily modify the drill scope.
 ** Editorconfig
 #+begin_src elisp
 (use-package editorconfig
+  :ensure nil
   :config
   (editorconfig-mode 1))
 #+end_src
@@ -730,8 +739,7 @@ Completion at point functions.
 (use-package cape
   ;; Bind dedicated completion commands
   ;; Alternative prefix keys: C-c p, M-p, M-+, ...
-  :bind (("C-c p p" . completion-at-point) ;; capf
-         ("C-c p t" . complete-tag)        ;; etags
+  :bind (("C-c p t" . complete-tag)        ;; etags
          ("C-c p d" . cape-dabbrev)        ;; or dabbrev-completion
          ("C-c p h" . cape-history)
          ("C-c p f" . cape-file)
@@ -902,10 +910,12 @@ Snippets.
 #+begin_src elisp
 ;; Display keybindings
 (use-package which-key
+  :ensure nil
   :init
   (which-key-mode)
   :config
-  (setq which-key-frame-max-height 50))
+  (setq which-key-frame-max-height 50
+        which-key-idle-delay 0.5))
 #+end_src
 
 * Consult
@@ -1151,6 +1161,14 @@ Manage system trash can.
   :bind
   (:map dm/open-map
         ("t" . trashed)))
+#+end_src
+
+** GPTel
+#+begin_src elisp
+(use-package gptel
+  :config
+  (setq gptel-default-mode #'org-mode
+        gptel-include-reasoning 'ignore))
 #+end_src
 
 * Theme

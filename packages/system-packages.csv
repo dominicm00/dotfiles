@@ -22,10 +22,11 @@ flatpak,flatpak
 fonts-noto,
 ,
 btop,btop
+difftastic,difftastic
 fd-find,fd-find
 gparted,gparted
 htop,htop
-neofetch,neofetch
+fastfetch,fastfetch
 pavucontrol,pavucontrol
 ripgrep,ripgrep
 thefuck,thefuck

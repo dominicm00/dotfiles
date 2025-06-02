@@ -113,3 +113,8 @@ fi
 
 source ~/.profile
 eval "$(starship init zsh)"
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/home/dominicm/.lmstudio/bin"
+# End of LM Studio CLI section
+

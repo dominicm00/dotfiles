@@ -2,6 +2,8 @@
 
 set -e
 
+NF_VERSION=v3.4.0
+
 echo "${Green}Installing nerd-fonts${NC}"
 
 source "$DF_HELPERS/common.sh"
@@ -11,14 +13,15 @@ pushd "$DF_PROGRAM_REPOS" > /dev/null
 
 if [ -d ./nerd-fonts ]; then
     cd nerd-fonts
-    if [ "$1" != '--quiet' ] && user_confirmation "${Green}Nerd font source found${NC}; update?"; then
-        git pull
-    fi
+    echo "${Green}Nerd font source found${NC}"
 else
     echo "${Yellow}Nerd font source not found; cloning${NC}"
-    git clone --depth 1 https://github.com/ryanoasis/nerd-fonts.git
+    git clone --branch $NF_VERSION --depth 1 https://github.com/ryanoasis/nerd-fonts.git
     cd nerd-fonts
 fi
+
+git fetch origin tag $NF_VERSION
+git checkout "tags/${NF_VERSION}"
 
 install_nerd_font "Hack Nerd Font" "Hack" "$1"
 install_nerd_font "FiraCode Nerd Font" "FiraCode" "$1"
