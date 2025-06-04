@@ -56,10 +56,10 @@ install_external_binary () {
     command=$1
     link=$2
     p=$3
-    file=$(echo $link | sed 's:.*/::')
+    file="install-${command}"
 
     pushd /tmp > /dev/null || return
-    wget $link
+    wget $link -O $file
     chmod +x ./$file
     if [ "$p" = "--sudo" ]; then
         sudo ./$file >"$INFO"
