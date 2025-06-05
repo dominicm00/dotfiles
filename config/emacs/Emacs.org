@@ -1073,6 +1073,7 @@ Embark/consult integration.
 ** Markdown
 #+begin_src elisp
 (use-package markdown-mode
+  :mode "\\.md\\'"
   :config
   (add-hook 'markdown-mode-hook
             (lambda () (setq imenu-create-index-function
@@ -1097,7 +1098,8 @@ Embark/consult integration.
 
 ** SML
 #+begin_src elisp
-(use-package sml-mode)
+(use-package sml-mode
+  :mode "\\.sml\\'")
 (use-package sml-basis
   :commands (
              sml-basis-lookup-type
@@ -1123,7 +1125,8 @@ Supports keyboard configuration files from [[https://github.com/kmonad/kmonad][k
 
 ** Kotlin
 #+begin_src elisp
-(use-package kotlin-mode)
+(use-package kotlin-mode
+  :mode "\\.kt\\'")
 #+end_src
 
 ** General configuration
