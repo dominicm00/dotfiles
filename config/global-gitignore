@@ -50,3 +50,6 @@ flycheck_*.el
 # clangd
 compile_commands.json*
 .cache/
+
+# Tools
+.claude/
