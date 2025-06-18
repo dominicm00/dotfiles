@@ -225,7 +225,8 @@ Org-node files can still be included automatically.")
    ("a" . org-agenda))
   (bind-keys
    :map dm/notes-map
-   ("f" . dm/find-note))
+   ("f" . dm/find-note)
+   ("c" . org-capture))
 
   (setq
    org-directory dm/org-directory
