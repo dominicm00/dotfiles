@@ -117,6 +117,9 @@ Org-node files can still be included automatically.")
 (setq read-extended-command-predicate
       #'command-completion-default-include-p)
 
+;; Lockfiles are a bit of a nuisance for single-user systems
+(setq create-lockfiles nil)
+
 ;; Some other niceties
 (setq help-window-select t)
 
@@ -143,11 +146,6 @@ Org-node files can still be included automatically.")
  :prefix "g"
  :prefix-map dm/gtd-map
  :prefix-docstring "GTD")
-
-(bind-keys
- :prefix "C-c n"
- :prefix-map dm/notes-map
- :prefix-docstring "Notes")
 
 (bind-keys
  ("C-x C-b" . ibuffer)
@@ -222,9 +220,7 @@ Org-node files can still be included automatically.")
   :config
   (bind-keys
    :map dm/open-map
-   ("a" . org-agenda))
-  (bind-keys
-   :map dm/notes-map
+   ("a" . org-agenda)
    ("f" . dm/find-note)
    ("c" . org-capture))
 
@@ -247,6 +243,8 @@ Org-node files can still be included automatically.")
    org-src-preserve-indentation nil
    org-edit-src-content-indentation 0
    org-return-follows-link t
+   ;; Don't show drawers by default
+   org-startup-folded 'nofold
 
    org-log-done 'time
 
@@ -402,22 +400,29 @@ Mainly taken from [[https://tecosaur.github.io/emacs-config/config.html#citation
   :after org
   :demand t
   :config
-  (setq org-mem-watch-dirs (list dm/org-node-directory)
+  (setq org-node-file-directory-ask dm/org-node-directory
+        org-mem-watch-dirs (list dm/org-node-directory)
         org-mem-do-sync-with-org-id t
-        org-node-backlink-aggressive t)
+        org-node-backlink-aggressive t
+        org-node-creation-fn #'org-capture)
 
   (org-mem-updater-mode)
   (org-node-cache-mode)
   (org-node-backlink-mode)
+
+  (bind-keys
+   :map dm/open-map
+   ("n" . org-node-find))
   
   (bind-keys
-   :map dm/notes-map
-   :prefix "n"
-   :prefix-map dm/org-node-map
-   ("f" . org-node-find)
+   :map org-mode-map
+   :prefix "C-c n"
+   :prefix-map org-node
+   :prefix-docstring "Org-node org keybindings"
    ("l" . org-node-insert-link)
    ("h" . org-node-insert-heading)
-   ("r" . org-node-visit-random)
+   ("r" . org-node-refile)
+   ("n" . org-node-nodeify-entry)
    ("e" . org-node-extract-subtree)))
 #+end_src
 
