@@ -1,6 +1,7 @@
 APT (Debian/Ubuntu),DNF (Fedora)
 audacity,audacity
 calibre,calibre
+emacs,emacs
 ffmpeg,
 gimp,gimp
 gpick,gpick
@@ -8,7 +9,6 @@ handbrake,
 inkscape,inkscape
 libreoffice,libreoffice
 mpv,mpv
-neovim,neovim
 obs-studio,obs-studio
 okular,okular
 scdaemon,
@@ -48,7 +48,7 @@ gdb,gdb
 git,git
 git-email,git-email
 golang,golang
-guile-3.0,guile
+guile-3.0,guile30
 ispell,aspell
 ,aspell-en
 perl,perl

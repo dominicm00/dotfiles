@@ -47,7 +47,6 @@ if [ $LITE = 0 ]; then
     install_if_missing_cmd starship
     install_if_missing_cmd 1password
     install flathub-packages
-    install_if_missing_cmd emacs
 fi
 
 echo "${Green}Setup done!${NC}"
