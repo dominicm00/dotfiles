@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+echo "${Green}Installing npm packages${NC}"
+
+source "$DF_HELPERS/install-helpers.sh"
+
+npm i -g vscode-langservers-extracted \
+    bash-language-server \
+    vscode-css-languageservice \
+    vscode-html-languageservice \
+    dockerfile-language-server-nodejs \
+    vscode-json-languageserver \
+    typescript-language-server \
+    prettier

@@ -1,8 +1,0 @@
-vscode-langservers-extracted
-bash-language-server
-vscode-css-languageservice
-vscode-html-languageservice
-dockerfile-language-server-nodejs
-vscode-json-languageserver
-typescript-language-server
-prettier

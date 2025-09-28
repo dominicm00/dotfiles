@@ -36,8 +36,11 @@ install_if_missing_cmd guix
 install_if_missing_cmd mullvad
 install_if_missing_cmd rustc rust
 install_if_missing_cmd fly
+install_if_missing_cmd asdf
 install_if_missing_path ~/.oh-my-zsh/oh-my-zsh.sh oh-my-zsh
+
 install zsh-plugins
+install npm-packages
 
 # --quiet auto-declines prompt to update font repo
 install nerd-fonts --quiet
