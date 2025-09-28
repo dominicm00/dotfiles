@@ -88,7 +88,4 @@ if command -v reform-help >/dev/null; then
     fi
 fi
 
-# Added by LM Studio CLI (lms)
-export PATH="$PATH:/home/dominicm/.lmstudio/bin"
-# End of LM Studio CLI section
 
