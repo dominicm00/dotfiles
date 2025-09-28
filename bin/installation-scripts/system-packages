@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
 echo "${Green}Installing system packages${NC}"
 
@@ -19,8 +19,6 @@ elif [ $DF_PACKAGE_MANAGER = "apt" ]; then
 elif [ $DF_PACKAGE_MANAGER = "dnf" ]; then
     echo "Using DNF"
     awk -F ',' '{ print $2 }' $DF_REPO/packages/system-packages.csv | tail -n +2 | xargs sudo dnf install -y >"$INFO"
-    sudo dnf swap ffmpeg-free ffmpeg --allowerasing -y >"$INFO"
-    sudo dnf update @multimedia --setopt="install_weak_deps=False" --exclude=PackageKit-gstreamer-plugin -y >"$INFO"
 else
     echo "${Red}Unknown package manager ${DF_PACKAGE_MANAGER}${NC}"
     exit 1

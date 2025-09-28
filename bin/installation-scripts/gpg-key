@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+cert_key=$1
+identity="dom@dominicm.dev"
+
+if [[ -z "${cert_key}" || ! -f "${cert_key}" ]] ; then
+    echo "${Red}$cert_key is not a valid path; please provide cert key${NC}"
+    exit 1
+fi
+
+echo "${Green}Installing GPG key${NC}"
+
+# 1) Import certification key
+gpg --batch --import "$cert_key"
+
+# Resolve primary key fingerprint/id
+KEYID=$(gpg -k --with-colons "$IDENTITY" | \
+            awk -F: '/^pub:/ { print $5; exit }')
+
+KEYFP=$(gpg -k --with-colons "$IDENTITY" | \
+            awk -F: '/^fpr:/ { print $10; exit }')
+
+if [[ -z "$KEYFP" || -z "$KEYID" ]]; then
+  echo "Could not extract fingerprint/id from $cert_key" >&2
+  exit 1
+fi
+
+# Mark as ultimate trust
+printf '%s:6:\n' "$KEYFP" | gpg --import-ownertrust
+
+# 2) Create auth, signing, and encryption subkeys
+#   - Signing: ed25519  (usage S)
+#   - Encryption: cv25519 (usage E)
+#   - Authentication: ed25519 (usage A)
+#   - No expiry (0). Adjust if you want expirations.
+gpg --batch --yes --quick-add-key "$KEYFP" ed25519 sign 0
+gpg --batch --yes --quick-add-key "$KEYFP" cv25519 encrypt 0
+gpg --batch --yes --quick-add-key "$KEYFP" ed25519 auth 0
+
+# 3) Delete the certification private key while keeping subkeys
+gpg --delete-secret-keys "$KEYID\!"
+
+# Verify: primary secret key should be a stub, subkeys present
+echo "${Green}Key imported & subkeys created!${NC}"
+echo "Primary fingerprint: $KEYFP"
+echo "Secret keys:"
+gpg --list-secret-keys --keyid-format long "$KEYFP"
+
+# Remove cert key file
+rm "$cert_key"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
 source "$DF_HELPERS/install-helpers.sh"
 

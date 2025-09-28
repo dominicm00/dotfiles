@@ -54,3 +54,15 @@ filter_errors () {
 command_exists () {
     command -v $1 > /dev/null
 }
+
+normalize_path_args() {
+    local out=() a
+    for a in "$@"; do
+        if [ -e "$a" ]; then
+            out+=("$(realpath -e "$a")")
+        else
+            out+=("$a")
+        fi
+    done
+    echo "${out[@]}"
+}
