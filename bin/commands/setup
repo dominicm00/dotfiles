@@ -32,7 +32,6 @@ install configs
 install system-packages
 
 # External programs
-install_if_missing_cmd node
 install_if_missing_cmd guix
 install_if_missing_cmd mullvad
 install_if_missing_cmd rustc rust

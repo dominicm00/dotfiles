@@ -76,6 +76,7 @@ if ! command -v tmux > /dev/null; then
     esac
 fi
 
+mkdir -p ~/.local/bin
 mkdir -p $DF_PROGRAM_REPOS
 pushd $DF_REPO >/dev/null
 

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+set -e
+
+echo "${Green}Installing asdf${NC}"
+
+source "$DF_HELPERS/install-helpers.sh"
+
+go install github.com/asdf-vm/asdf/cmd/asdf@v0.18.0
+asdf plugin add nodejs https://github.com/asdf-vm/asdf-nodejs.git
+
+asdf_install_if_missing_cmd () {
+    command=$1
+    package=${2:-$command}
+
+    if ! command_exists $command; then
+        echo "${Yellow}$command not found; installing $package via ASDF${NC}"
+        asdf install $package latest
+        asdf set -u $package latest
+    fi
+}
+
+asdf_install_if_missing_cmd node nodejs
