@@ -78,6 +78,7 @@ plugins=(
     fzf
     history-substring-search
     thefuck
+    zoxide
     zsh-autosuggestions
     zsh-syntax-highlighting
 )

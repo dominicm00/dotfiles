@@ -35,6 +35,7 @@ tmux,tmux
 trash-cli,trash-cli
 yubikey-manager,yubikey-manager
 ,hut
+zoxide,zoxide
 ,
 bear,bear
 build-essential,
