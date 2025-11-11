@@ -120,3 +120,12 @@ eval "$(starship init zsh)"
 export PATH="$PATH:/home/dominicm/.lmstudio/bin"
 # End of LM Studio CLI section
 
+
+# >>> juliaup initialize >>>
+
+# !! Contents within this block are managed by juliaup !!
+
+path=('/home/dominicm/.juliaup/bin' $path)
+export PATH
+
+# <<< juliaup initialize <<<
