@@ -90,6 +90,15 @@ output "Dell Inc. AW3225QF DL30YZ3" {
     // Transform allows to rotate the output counter-clockwise, valid values are:
     // normal, 90, 180, 270, flipped, flipped-90, flipped-180 and flipped-270.
     transform "normal"
+
+    position x=1440 y=1450
+}
+
+output "LG Electronics 34GN850 005NTBK9K917" {
+    mode "3440x1440@143.923"
+    transform "90"
+
+    position x=0 y=0
 }
 
 // Settings that influence how windows are positioned and sized.
