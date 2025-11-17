@@ -40,6 +40,7 @@ link_config alacritty.toml ~/.config/alacritty/alacritty.toml
 link_config profile ~/.profile
 link_config scdaemon.conf ~/.gnupg/scdaemon.conf
 link_config npmrc ~/.npmrc
+link_config niri.kdl ~/.config/niri/config.kdl
 
 link_config emacs/init.el ~/.emacs.d/init.el
 link_config emacs/early-init.el ~/.emacs.d/early-init.el
