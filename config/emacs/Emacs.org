@@ -1197,7 +1197,7 @@ Manage system trash can.
 
 * Theme
 #+begin_src elisp
-(load-theme 'modus-operandi-tinted)
+(load-theme 'modus-vivendi)
 
 (set-face-attribute 'default nil
                    :font "FiraCode Nerd Font")
