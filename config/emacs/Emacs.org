@@ -910,9 +910,7 @@ Snippets.
         ("M-<backspace>" . vertico-directory-up))
 
   :config
-  (setq vertico-count 18)
-  (set-face-attribute 'vertico-current nil
-                      :background "gainsboro"))
+  (setq vertico-count 18))
 #+end_src
 
 ** Which-key
@@ -1065,10 +1063,7 @@ Embark/consult integration.
 (use-package magit
   :init (magit-wip-mode)
   :custom
-  (magit-display-buffer-function #'magit-display-buffer-same-window-except-diff-v1)
-  :config
-  (set-face-attribute 'magit-section-highlight nil
-                      :background "gainsboro"))
+  (magit-display-buffer-function #'magit-display-buffer-same-window-except-diff-v1))
 #+end_src
 
 ** Gnuplot
