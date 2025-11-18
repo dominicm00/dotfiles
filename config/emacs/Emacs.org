@@ -1124,13 +1124,6 @@ Supports keyboard configuration files from [[https://github.com/kmonad/kmonad][k
   :ensure (kbd-mode :host github :repo "kmonad/kbd-mode"))
 #+end_src
 
-** KDL mode
-Supports [[https://github.com/YaLTeR/niri][niri]] configuration files.
-#+begin_src elisp
-(use-package kdl-ts-mode
-  :ensure (kdl-ts-mode :host github :repo "merrickluo/kdl-ts-mode"))
-#+end_src
-
 ** Kotlin
 #+begin_src elisp
 (use-package kotlin-mode
